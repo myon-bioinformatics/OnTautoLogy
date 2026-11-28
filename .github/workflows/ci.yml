@@ -66,6 +66,15 @@ jobs:
           consumer/bin/python -I "$GITHUB_WORKSPACE/examples/shared_taxonomy.py"
       - run: uv run --no-project python -S -m unittest discover -s tests -v
         if: steps.paths.outputs.docs_only != 'true'
+      - name: Check bytecode coverage on intermediate CPython versions
+        if: matrix.python == '3.11'
+        env:
+          PYTHONPATH: tests
+        run: |
+          for version in 3.12 3.13 3.14; do
+            uv run --no-project --python "$version" python -S -m unittest \
+              test_branch_trace test_paths test_sibling_format test_z_graphs
+          done
       - run: uv run --no-project python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       - run: uv run --no-project python -S gh_audit/gh_audit.py check /tmp/graph.json

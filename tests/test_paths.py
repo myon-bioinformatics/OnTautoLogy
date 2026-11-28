@@ -1,5 +1,4 @@
 """checkout の解決順。配置は一時ディレクトリで、実在の隣の checkout は見ない。"""
-import dis
 import importlib.util
 import os
 import subprocess
@@ -10,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from branch_trace import executable_lines, read_trace, static_arcs, trace_command
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -18,17 +19,6 @@ import onto_path  # noqa: E402
 ROOT_ENVS = (onto_path.ONTO_ENV, onto_path.TAXONTOY_ENV, onto_path.TOPONTOLOGY_ENV)
 MARKER = onto_path.ONTO_MARKER
 STUB = "value = 1\n"
-_JUMP_PREFIXES = (
-    "POP_JUMP_IF_",
-    "POP_JUMP_FORWARD_IF_",
-    "POP_JUMP_BACKWARD_IF_",
-    "JUMP_IF_",
-)
-_UNTRACED_OPS = {"CACHE", "END_FOR", "EXTENDED_ARG", "RESUME"}
-
-
-def _conditional(opname):
-    return opname == "FOR_ITER" or opname.startswith(_JUMP_PREFIXES)
 
 
 def _touch(path, text="marker\n"):
@@ -416,96 +406,6 @@ class ConftestTests(PathCase):
                     module.activate(folder / "tool.py")
 
 
-def _static_arcs(code):
-    arcs = set()
-    blocks = []
-
-    def walk(block):
-        blocks.append(block)
-        for const in block.co_consts:
-            if hasattr(const, "co_code"):
-                walk(const)
-
-    walk(code)
-    for block in blocks:
-        insns = [ins for ins in dis.get_instructions(block) if ins.opname not in {"CACHE", "EXTENDED_ARG"}]
-        ident = f"{block.co_firstlineno}:{block.co_qualname}"
-        for index, ins in enumerate(insns):
-            if not _conditional(ins.opname):
-                continue
-            fall = next(item.offset for item in insns[index + 1:] if item.opname not in _UNTRACED_OPS)
-            target = next(item.offset for item in insns if item.offset >= ins.argval and item.opname not in _UNTRACED_OPS)
-            arcs.add((ident, ins.offset, fall))
-            arcs.add((ident, ins.offset, target))
-    return arcs
-
-
-_WRAPPER = r"""
-import dis, functools, os, runpy, sys
-from pathlib import Path
-realpath = functools.lru_cache(maxsize=None)(os.path.realpath)  # ⚡ one realpath per file, not one per traced call (the hook runs on every call of every test)
-script, dest, targets = sys.argv[1], sys.argv[2], sys.argv[3]
-sys.argv = [script, *sys.argv[4:]]
-wanted = {os.path.realpath(item) for item in targets.split(",")}
-lines, arcs, pending = {}, {}, {}
-prefixes = ("POP_JUMP_IF_", "POP_JUMP_FORWARD_IF_", "POP_JUMP_BACKWARD_IF_", "JUMP_IF_")
-
-def conditional(opname):
-    return opname == "FOR_ITER" or opname.startswith(prefixes)
-
-def qual(code):
-    return f"{code.co_firstlineno}:{code.co_qualname}"
-
-def hook(frame, event, arg):
-    filename = realpath(frame.f_code.co_filename)
-    if filename not in wanted:
-        return None
-    frame.f_trace_opcodes = True
-    bucket_lines = lines.setdefault(filename, set())
-    bucket_arcs = arcs.setdefault(filename, set())
-    if event == "line":
-        bucket_lines.add(frame.f_lineno)
-    elif event == "opcode":
-        code = frame.f_code
-        key = id(frame)
-        offset = frame.f_lasti
-        prev = pending.get(key)
-        if prev is not None:
-            bucket_arcs.add((prev[0], prev[1], offset))
-            del pending[key]
-        real = offset
-        name = dis.opname[code.co_code[real]]
-        while name == "EXTENDED_ARG":
-            real += 2
-            name = dis.opname[code.co_code[real]]
-        if conditional(name):
-            pending[key] = (qual(code), real, filename)
-    elif event == "return":
-        pending.pop(id(frame), None)
-    return hook
-
-sys.settrace(hook)
-status = 0
-try:
-    runpy.run_path(script, run_name="__main__")
-except SystemExit as exc:
-    status = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
-finally:
-    sys.settrace(None)
-    body = []
-    for filename in sorted(wanted):
-        body.append("FILE")
-        body.append(filename)
-        body.append("LINES")
-        body.extend(str(number) for number in sorted(lines.get(filename, ())))
-        body.append("ARCS")
-        body.extend(
-            f"{ident}\t{src}\t{dst}" for ident, src, dst in sorted(arcs.get(filename, ()))
-        )
-    Path(dest).write_text("\n".join(body) + "\n", encoding="utf-8")
-raise SystemExit(status)
-"""
-
 _DRIVER = r"""
 import os, sys, unittest
 from pathlib import Path
@@ -529,22 +429,6 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
 """
 
 
-def _executable_lines(source, filename):
-    compiled = compile(source, filename, "exec")
-    found = set()
-
-    def walk(block):
-        for _start, _end, lineno in block.co_lines():
-            if lineno:
-                found.add(lineno)
-        for const in block.co_consts:
-            if hasattr(const, "co_lines"):
-                walk(const)
-
-    walk(compiled)
-    return compiled, found
-
-
 class ZCoverageTests(unittest.TestCase):
     def test_statements_and_branches_are_fully_executed(self):
         if os.environ.get("OTL_PATH_COVERAGE_CHILD"):
@@ -562,41 +446,23 @@ class ZCoverageTests(unittest.TestCase):
             env["OTL_PATH_REPO"] = str(ROOT)
             env.pop("PYTHONPATH", None)
             child = subprocess.run(
-                [sys.executable, "-S", "-c", _WRAPPER, str(driver), str(dest), ",".join(targets)],
+                trace_command(driver, dest, targets),
                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", env=env,
             )
             self.assertEqual(child.returncode, 0, child.stdout + child.stderr)
-            recorded = {}
-            current = None
-            section = None
-            for line in dest.read_text(encoding="utf-8").splitlines():
-                if line == "FILE":
-                    current = None
-                    section = "FILE"
-                    continue
-                if line in {"LINES", "ARCS"}:
-                    section = line
-                    continue
-                if section == "FILE":
-                    current = line
-                    recorded[current] = {"lines": set(), "arcs": set()}
-                elif section == "LINES":
-                    recorded[current]["lines"].add(int(line))
-                elif section == "ARCS":
-                    ident, src, dst = line.split("\t")
-                    recorded[current]["arcs"].add((ident, int(src), int(dst)))
+            recorded = read_trace(dest)
             report = []
             for path in targets:
                 source = Path(path).read_text(encoding="utf-8")
                 total = len(source.splitlines())
-                compiled, executable = _executable_lines(source, path)
-                seen_lines = recorded.get(path, {}).get("lines", set())
+                compiled = compile(source, path, "exec")
+                executable = executable_lines(compiled)
+                seen_lines, seen_arcs = recorded[path]
                 executed = executable & seen_lines
                 excluded = set(range(1, total + 1)) - executable
                 unexecuted = executable - seen_lines
                 self.assertEqual(len(executed) + len(excluded) + len(unexecuted), total)
-                arcs = _static_arcs(compiled)
-                seen_arcs = recorded.get(path, {}).get("arcs", set())
+                arcs = static_arcs(compiled)
                 executed_arcs = arcs & seen_arcs
                 unexecuted_arcs = arcs - seen_arcs
                 self.assertEqual(len(executed_arcs) + len(unexecuted_arcs), len(arcs))
