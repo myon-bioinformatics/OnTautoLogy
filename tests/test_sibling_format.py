@@ -1,10 +1,7 @@
 """TOO の分類表と TOL のグラフ入力へ渡す投影。閉路検出は呼ばない。"""
 import importlib.util
-import dis
-import functools
 import io
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -12,6 +9,8 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
+
+from branch_trace import BranchTrace, executable_lines, read_trace, static_arcs, trace_command
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -30,55 +29,8 @@ def load_vendored(name, relpath):
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 
 _TARGET = str((ROOT / "examples" / "sibling_format.py").resolve())
-_SEEN_LINES = set()
-_SEEN_ARCS = set()
-_PENDING = {}
-_COVER_DIR = Path(tempfile.mkdtemp(prefix="sibling-format-cover-"))
-_JUMP_PREFIXES = (
-    "POP_JUMP_IF_",
-    "POP_JUMP_FORWARD_IF_",
-    "POP_JUMP_BACKWARD_IF_",
-    "JUMP_IF_",
-)
-_UNTRACED_OPS = {"CACHE", "END_FOR", "EXTENDED_ARG", "RESUME"}
-_realpath = functools.lru_cache(maxsize=None)(os.path.realpath)  # ⚡ one realpath per file, not one per traced call (the hook runs on every call of every test)
-
-
-def _conditional(opname):
-    return opname == "FOR_ITER" or opname.startswith(_JUMP_PREFIXES)
-
-
-def _qual(code):
-    return f"{code.co_firstlineno}:{code.co_qualname}"
-
-
-def _hook(frame, event, arg):
-    if _realpath(frame.f_code.co_filename) != _TARGET:
-        return None
-    frame.f_trace_opcodes = True
-    if event == "line":
-        _SEEN_LINES.add(frame.f_lineno)
-    elif event == "opcode":
-        code = frame.f_code
-        key = id(frame)
-        offset = frame.f_lasti
-        pending = _PENDING.get(key)
-        if pending is not None:
-            _SEEN_ARCS.add((pending[0], pending[1], offset))
-            del _PENDING[key]
-        real = offset
-        name = dis.opname[code.co_code[real]]
-        while name == "EXTENDED_ARG":
-            real += 2
-            name = dis.opname[code.co_code[real]]
-        if _conditional(name):
-            _PENDING[key] = (_qual(code), real)
-    elif event == "return":
-        _PENDING.pop(id(frame), None)
-    return _hook
-
-
-sys.settrace(_hook)
+_TRACE = BranchTrace([_TARGET])
+_TRACE.start()
 from examples.sibling_format import (  # noqa: E402
     SCHEMA, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, TOL_COMMIT, TOO_COMMIT, classification, counts_agree,
     export_graph, main, project, relation_groups, render_relations_page, source_graph, tol_table,
@@ -779,127 +731,32 @@ class RelationTableV2Tests(unittest.TestCase):
                     main(["check", str(graph), str(table), "audit"])
 
 
-_WRAPPER = r"""
-import dis, functools, os, runpy, sys
-from pathlib import Path
-realpath = functools.lru_cache(maxsize=None)(os.path.realpath)  # ⚡ one realpath per file, not one per traced call (the hook runs on every call of every test)
-script, dest = sys.argv[1], sys.argv[2]
-sys.argv = [script, *sys.argv[3:]]
-target = os.path.realpath(script)
-lines, arcs, pending = set(), set(), {}
-prefixes = ("POP_JUMP_IF_", "POP_JUMP_FORWARD_IF_", "POP_JUMP_BACKWARD_IF_", "JUMP_IF_")
-
-def conditional(opname):
-    return opname == "FOR_ITER" or opname.startswith(prefixes)
-
-def qual(code):
-    return f"{code.co_firstlineno}:{code.co_qualname}"
-
-def hook(frame, event, arg):
-    if realpath(frame.f_code.co_filename) != target:
-        return None
-    frame.f_trace_opcodes = True
-    if event == "line":
-        lines.add(frame.f_lineno)
-    elif event == "opcode":
-        code = frame.f_code
-        key = id(frame)
-        offset = frame.f_lasti
-        prev = pending.get(key)
-        if prev is not None:
-            arcs.add((prev[0], prev[1], offset))
-            del pending[key]
-        real = offset
-        name = dis.opname[code.co_code[real]]
-        while name == "EXTENDED_ARG":
-            real += 2
-            name = dis.opname[code.co_code[real]]
-        if conditional(name):
-            pending[key] = (qual(code), real)
-    elif event == "return":
-        pending.pop(id(frame), None)
-    return hook
-
-sys.settrace(hook)
-status = 0
-try:
-    runpy.run_path(script, run_name="__main__")
-except SystemExit as exc:
-    status = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
-finally:
-    sys.settrace(None)
-    body = ["LINES", *(str(number) for number in sorted(lines)), "ARCS"]
-    body.extend(f"{ident}\t{src}\t{dst}" for ident, src, dst in sorted(arcs))
-    Path(dest).write_text("\n".join(body) + "\n", encoding="utf-8")
-raise SystemExit(status)
-"""
-
-
-def _static_arcs(code):
-    arcs = set()
-    blocks = []
-
-    def walk(block):
-        blocks.append(block)
-        for const in block.co_consts:
-            if hasattr(const, "co_code"):
-                walk(const)
-
-    walk(code)
-    for block in blocks:
-        insns = [ins for ins in dis.get_instructions(block) if ins.opname not in {"CACHE", "EXTENDED_ARG"}]
-        ident = _qual(block)
-        for index, ins in enumerate(insns):
-            if not _conditional(ins.opname):
-                continue
-            fall = next(item.offset for item in insns[index + 1:] if item.opname not in _UNTRACED_OPS)
-            target = next(item.offset for item in insns if item.offset >= ins.argval and item.opname not in _UNTRACED_OPS)
-            arcs.add((ident, ins.offset, fall))
-            arcs.add((ident, ins.offset, target))
-    return arcs
-
-
 class ZCoverageTests(unittest.TestCase):
     def test_statements_and_branches_are_fully_executed(self):
-        dest = _COVER_DIR / "cli.txt"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        dest = Path(folder.name) / "cli.json"
         cli = subprocess.run(
-            [sys.executable, "-S", "-c", _WRAPPER, _TARGET, str(dest),
-             "export", "cases", str(ROOT / "examples" / "concepts-20261115.json")],
+            trace_command(
+                _TARGET, dest, [_TARGET], "export", "cases",
+                str(ROOT / "examples" / "concepts-20261115.json"),
+            ),
             cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(cli.returncode, 0, cli.stderr)
-        child_lines, child_arcs, section = set(), set(), None
-        for line in dest.read_text(encoding="utf-8").splitlines():
-            if line in {"LINES", "ARCS"}:
-                section = line
-                continue
-            if section == "LINES":
-                child_lines.add(int(line))
-            elif section == "ARCS":
-                ident, src, dst = line.split("\t")
-                child_arcs.add((ident, int(src), int(dst)))
+        child_lines, child_arcs = read_trace(dest)[_TARGET]
         self.assertTrue(child_lines, "CLI subprocesses did not record executed lines")
         source = Path(_TARGET).read_text(encoding="utf-8")
         total = len(source.splitlines())
         compiled = compile(source, _TARGET, "exec")
-        executable = set()
-
-        def walk(block):
-            for _start, _end, lineno in block.co_lines():
-                if lineno:
-                    executable.add(lineno)
-            for const in block.co_consts:
-                if hasattr(const, "co_lines"):
-                    walk(const)
-
-        walk(compiled)
-        seen_lines = set(_SEEN_LINES) | child_lines
+        executable = executable_lines(compiled)
+        seen_lines = _TRACE.lines[_TARGET] | child_lines
         executed = executable & seen_lines
         excluded = set(range(1, total + 1)) - executable
         unexecuted = executable - seen_lines
         self.assertEqual(len(executed) + len(excluded) + len(unexecuted), total)
-        arcs = _static_arcs(compiled)
-        seen_arcs = set(_SEEN_ARCS) | child_arcs
+        arcs = static_arcs(compiled)
+        seen_arcs = _TRACE.arcs[_TARGET] | child_arcs
         executed_arcs = arcs & seen_arcs
         excluded_arcs = set()
         unexecuted_arcs = arcs - seen_arcs
