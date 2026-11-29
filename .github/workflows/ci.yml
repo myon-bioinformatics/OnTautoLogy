@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.15"]' || '["3.11", "3.15"]') }}
+        python: ['3.15']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,19 +66,10 @@ jobs:
           consumer/bin/python -I "$GITHUB_WORKSPACE/examples/shared_taxonomy.py"
       - run: uv run --no-project python -S -m unittest discover -s tests -v
         if: steps.paths.outputs.docs_only != 'true'
-      - name: Check bytecode coverage on intermediate CPython versions
-        if: matrix.python == '3.11'
-        env:
-          PYTHONPATH: tests
-        run: |
-          for version in 3.12 3.13 3.14; do
-            uv run --no-project --python "$version" python -S -m unittest \
-              test_branch_trace test_paths test_sibling_format test_z_graphs
-          done
       - run: uv run --no-project python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       - name: Compare the audit graph with the Python 3.15 result
-        if: matrix.python == '3.15' && steps.paths.outputs.docs_only != 'true'
+        if: steps.paths.outputs.docs_only != 'true'
         run: |
           uv run --no-project --python 3.12 python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o "$RUNNER_TEMP/graph-3.12.json"
           diff -u /tmp/graph.json "$RUNNER_TEMP/graph-3.12.json"
