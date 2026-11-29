@@ -114,6 +114,8 @@ docs/                   🖼️ 概念図（repository-concept.png）、📝 方
 
 ## 🚀 すぐ試す
 
+🐍 Python 3.11 以降（✅ 3.12 は SHA 照合で確認済み ／ 🧪 実装とテストは最新の 3.x ／ ⭐ 推奨: 最新の 3.x）
+
 ```sh
 # 🧩 第二弾
 python -S tools/tautology.py rules examples/concepts-20261115.json             # ⚖️ seeds の〇〇ごとに規則を判定し、可逆な定義を出す
