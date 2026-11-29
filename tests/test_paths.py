@@ -34,35 +34,27 @@ def load_path_mutant(old, new):
         raise AssertionError(f"mutant anchor count {source.count(old)} for {old!r}")
     spec = importlib.util.spec_from_loader("onto_path_mutant", loader=None)
     module = importlib.util.module_from_spec(spec)
-    filename = str(Path(tempfile.mkdtemp(prefix="onto-mutant-")) / "onto_path_mutant.py")
-    exec(compile(source.replace(old, new, 1), filename, "exec"), module.__dict__)
+    exec(compile(source.replace(old, new, 1), "<onto_path_mutant>", "exec"), module.__dict__)
     return module
 
 
 class PathCase(unittest.TestCase):
     def setUp(self):
-        self._saved_env = {name: os.environ.get(name) for name in ROOT_ENVS}
+        self.enterContext(patch.dict(os.environ))
         for name in ROOT_ENVS:
             os.environ.pop(name, None)
         self._saved_modules = {
             name: sys.modules.get(name) for name in ("knowledgegraph", "pytest")
         }
-        self._saved_path = list(sys.path)
-        onto_path.RESOLVED.clear()
+        self.enterContext(patch.object(sys, "path", sys.path.copy()))
+        self.enterContext(patch.object(onto_path, "RESOLVED", {}))
 
     def tearDown(self):
-        sys.path[:] = self._saved_path
         for name, module in self._saved_modules.items():
             if module is None:
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = module
-        for name, value in self._saved_env.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
-        onto_path.RESOLVED.clear()
 
 
 class LayoutTests(PathCase):
