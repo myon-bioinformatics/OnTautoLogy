@@ -1,5 +1,5 @@
 {
-  "schema": "web-ui-page/1",
+  "schema": "pswb-page/1",
   "title": "🧮 OnTautoLogy 利用ガイド",
   "theme": "modern",
   "description": "オントロジーをトートロジーの水準まで持っていく、小さなナレッジグラフ。主張を 🤔 候補 → 🧮 規則で導出 → 👀 観測 → ✅ 証明 の段で積みます。",
