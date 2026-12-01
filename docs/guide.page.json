@@ -23,34 +23,17 @@
           "blocks": [
             {
               "type": "section",
-              "title": "🧭 ブラウザで開く",
+              "title": "📥 取得",
               "blocks": [
                 {
-                  "type": "links",
-                  "items": [
-                    {
-                      "label": "🕸 第一弾〜第三弾の知識グラフ（図・TTL）",
-                      "href": "./atlas/"
-                    },
-                    {
-                      "label": "📊 TOO の分類で見た構造集計",
-                      "href": "./relations/"
-                    },
-                    {
-                      "label": "🤖 第二弾 AI搭載botの関係候補",
-                      "href": "./concepts/"
-                    },
-                    {
-                      "label": "🧭 第三弾 設計・評価ワークボード",
-                      "href": "./third-design/"
-                    }
-                  ]
+                  "type": "output",
+                  "text": "git clone https://github.com/myon-bioinformatics/OnTautoLogy.git\ncd OnTautoLogy"
                 }
               ]
             },
             {
               "type": "section",
-              "title": "▶️ 手元で動かす",
+              "title": "▶️ 実行",
               "blocks": [
                 {
                   "type": "card",
@@ -93,6 +76,33 @@
                     {
                       "type": "output",
                       "text": "python -S ontautology.py define --help"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "🧭 ブラウザで開く",
+              "blocks": [
+                {
+                  "type": "links",
+                  "items": [
+                    {
+                      "label": "🕸 第一弾〜第三弾の知識グラフ（図・TTL）",
+                      "href": "./atlas/"
+                    },
+                    {
+                      "label": "📊 TOO の分類で見た構造集計",
+                      "href": "./relations/"
+                    },
+                    {
+                      "label": "🤖 第二弾 AI搭載botの関係候補",
+                      "href": "./concepts/"
+                    },
+                    {
+                      "label": "🧭 第三弾 設計・評価ワークボード",
+                      "href": "./third-design/"
                     }
                   ]
                 }
