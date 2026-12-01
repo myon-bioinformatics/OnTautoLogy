@@ -26,7 +26,7 @@ def fixture():
             "source_sha256": "a"*64, "parameters_sha256": "b"*64,
             "energy_kj_mol": {"total": 1, "bond": 1},
             "visualization": {"nodes": ["a0","a1"], "edges": [], "values": [0,0],
-                              "positions": positions},
+                              "positions": copy.deepcopy(positions)},
         },
     }
 
