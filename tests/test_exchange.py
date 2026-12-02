@@ -25,7 +25,8 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 try:
     from rdflib import BNode, Graph, Literal, Namespace, RDF
     from rdflib.compare import isomorphic
-    from ontautology_shared._onto.ontology import arcade, main as exchange_cli, statements
+    from ontautology_shared._onto.graph_query import arcade
+    from ontautology_shared._onto.ontology import main as exchange_cli, statements
     from ontautology import exchange
 except ModuleNotFoundError as exc:
     if exc.name != "rdflib" or os.getenv(onto_path.OTL_LIVE_ENV):
@@ -224,9 +225,7 @@ class Exchange(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv(onto_path.OTL_LIVE_ENV), "requires both databases")
     def test_both_directions(self):
-        for command in ("CREATE VERTEX TYPE OtlTerm IF NOT EXISTS",
-                        "CREATE EDGE TYPE OtlStatement IF NOT EXISTS"):
-            arcade("sql", command, {})
+        self.assertEqual(arcade("opencypher", "RETURN 1 AS one", {}), [{"one": 1}])  # 🔗 QueRyu speaks openCypher only
         original = case_graph()
         expected = set(original.query(QUERY))
         for route in (("neo4j", "arcade", "neo4j"), ("arcade", "neo4j", "arcade")):

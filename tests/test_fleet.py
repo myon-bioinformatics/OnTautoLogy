@@ -44,9 +44,9 @@ def launch(*args):
 class FleetContracts(unittest.TestCase):
     def test_vendor_lock_matches_checked_in_bytes(self):
         onto_dir = Path("ontautology_shared/_onto")
-        onto_sources = {(onto_dir / name).as_posix(): ("myon-bioinformatics/ONTO", upstream) for name, upstream in (
-            ("ontology.py", "ontology.py"),
-            ("knowledgegraph.py", "knowledgegraph.py"), ("LICENSE", "LICENSE"))}
+        onto_sources = {(onto_dir / name).as_posix(): (f"myon-bioinformatics/{repository}", upstream) for name, repository, upstream in (
+            ("ontology.py", "ONTO", "ontology.py"), ("knowledgegraph.py", "ONTO", "knowledgegraph.py"), ("LICENSE", "ONTO", "LICENSE"),
+            ("graph_query.py", "QueRyu", "graph_query.py"), ("QueRyu-LICENSE", "QueRyu", "LICENSE"))}  # 🔗 ONTO's transfer imports it
         rows = fleet.check_lock(ROOT, sources={
             **onto_sources,
             "vendor/pythdragoras.py": ("myon-bioinformatics/PythDRagoras", "pythdragoras.py"),
