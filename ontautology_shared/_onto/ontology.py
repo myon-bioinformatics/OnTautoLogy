@@ -1,11 +1,8 @@
 """Validate vocabularies and identities, and exchange named RDF statements."""
 import argparse
-import base64
 import json
-import os
 import sys
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 __all__ = ["classes", "violations", "identity", "read_graph", "statements", "graph_json", "transfer"]
 
@@ -81,19 +78,6 @@ def identity(items, candidates):
     return {"key": list(key) if key else None, "report": report}
 
 
-WRITE = """
-UNWIND $rows AS row
-MERGE (s:OtlTerm {scope: $scope, term: row.subject})
-MERGE (o:OtlTerm {scope: $scope, term: row.object})
-MERGE (s)-[:OtlStatement {predicate: row.predicate}]->(o)
-"""
-READ = """
-MATCH (s:OtlTerm)-[r:OtlStatement]->(o:OtlTerm)
-WHERE s.scope = $scope AND o.scope = $scope
-RETURN s.term AS subject, r.predicate AS predicate, o.term AS object
-"""
-
-
 def read_graph(path):
     """Read one local RDF graph using its filename to select the syntax."""
     from rdflib import Graph
@@ -149,16 +133,6 @@ def graph_json(graph):
     return {"nodes": nodes, "rels": rels}
 
 
-def arcade(language, command, params):
-    endpoint = os.environ["ARCADE_COMMAND_URL"]
-    auth = base64.b64encode(os.environ["ARCADE_CREDENTIALS"].encode()).decode()
-    body = json.dumps(dict(language=language, command=command, params=params)).encode()
-    req = Request(endpoint, data=body, headers={"Authorization": "Basic " + auth,
-                                                "Content-Type": "application/json"})
-    with urlopen(req, timeout=30) as response:
-        return json.load(response)["result"]
-
-
 def _statement_from_row(row):
     """Parse one stored N3 statement without normalizing literal spellings."""
     from rdflib import Graph, Literal
@@ -187,27 +161,32 @@ def _statement_from_row(row):
     return next(iter(graph))
 
 
+def _query_engine():
+    """Queries and database transport are QueRyu's responsibility, not ONTO's."""
+    try:
+        import graph_query
+    except ModuleNotFoundError as exc:
+        if exc.name != "graph_query":
+            raise
+        raise ModuleNotFoundError(
+            "Query language execution requires QueRyu graph_query.py on PYTHONPATH",
+            name="graph_query",
+        ) from exc
+    return graph_query
+
+
 def transfer(backend, scope, graph=None):
-    """Append idempotently to a scope, or export it when graph is omitted."""
+    """Bridge ONTO's lexical RDF statements to QueRyu's query transport.
+
+    ONTO owns RDF encoding/decoding; QueRyu owns parameterized Cypher, network
+    access and query results. No graph semantics are inferred by this bridge.
+    """
     from rdflib import Graph
 
     rows = statements(graph) if graph is not None else None
-    if backend == "neo4j":
-        from neo4j import GraphDatabase
-        auth = (os.environ.get("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"])
-        with GraphDatabase.driver(os.environ["NEO4J_URI"], auth=auth) as driver:
-            with driver.session(database=os.environ.get("NEO4J_DATABASE", "neo4j")) as session:
-                if rows is not None:
-                    session.execute_write(lambda tx: tx.run(WRITE, scope=scope, rows=rows).consume())
-                    return
-                result = session.run(READ, scope=scope).data()
-    elif backend == "arcade":
-        if rows is not None:
-            arcade("opencypher", WRITE, dict(scope=scope, rows=rows))
-            return
-        result = arcade("opencypher", READ, dict(scope=scope))
-    else:
-        raise ValueError(f"Unknown backend {backend}")
+    result = _query_engine().execute(backend, scope, rows)
+    if rows is not None:
+        return None
     output = Graph()
     for row in result:
         triple = _statement_from_row(row)
@@ -263,9 +242,48 @@ def main(argv=None, *, prog="ontautology exchange"):
         if args.action == "import":
             transfer(args.backend, args.scope, graph)
         else:
-            print(graph.query(args.select).serialize(format="json").decode())
+            print(_query_engine().sparql_select(graph, args.select))
     return 0
 
 
+
+
+# OWL/RDFS authoring and inspection stay in ONTO.
+# Deliberately no reasoner, imports fetch, SWRL evaluator or closed-world validation.
+def named_axioms(graph):
+    """Read asserted *named* OWL/RDFS binary axioms from an rdflib.Graph.
+
+    This is a bounded RDF projection, not OWL 2 DL parsing or entailment.
+    Anonymous class expressions (blank nodes) cannot be represented in this
+    format and raise rather than silently pretending to be complete.
+    All IRI spellings survive unchanged.
+    """
+    from rdflib import URIRef
+    from rdflib.namespace import OWL, RDFS
+
+    predicates = {
+        RDFS.subClassOf: "subClassOf",
+        RDFS.subPropertyOf: "subPropertyOf",
+        OWL.equivalentClass: "equivalentClass",
+        OWL.disjointWith: "disjointWith",
+        OWL.equivalentProperty: "equivalentProperty",
+        OWL.inverseOf: "inverseOf",
+        OWL.sameAs: "sameAs",
+        OWL.differentFrom: "differentFrom",
+    }
+    axioms = []
+    for predicate, kind in predicates.items():
+        for subject, obj in graph.subject_objects(predicate):
+            if not isinstance(subject, URIRef) or not isinstance(obj, URIRef):
+                raise ValueError(f"{kind} uses an anonymous or complex OWL expression; "
+                                 "named_axioms only supports named IRI endpoints")
+            axioms.append({
+                "kind": kind, "subject": str(subject),
+                "predicate": str(predicate), "object": str(obj),
+            })
+    return sorted(axioms, key=lambda row: (row["subject"], row["predicate"], row["object"]))
+
+
+__all__ += ["named_axioms"]
 if __name__ == "__main__":
     raise SystemExit(main(prog="python -m ontology"))
