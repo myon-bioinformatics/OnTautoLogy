@@ -133,7 +133,7 @@ jobs:
       - name: Wait for both query engines
         run: |
           for attempt in {1..40}; do
-            if uv run python -c 'from ontautology_shared._onto.ontology import transfer, arcade; transfer("neo4j", "ready"); arcade("sql", "select 1", {})'; then exit 0; fi
+            if uv run python -c 'from ontautology_shared._onto.ontology import transfer; from ontautology_shared._onto.graph_query import arcade; transfer("neo4j", "ready"); arcade("opencypher", "RETURN 1", {})'; then exit 0; fi
             sleep 3
           done
           exit 1
@@ -170,6 +170,6 @@ jobs:
         uv run --no-project python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
         rm -rf too tol
       check: |
-        # 🧱 the graph exchange needs ONTO's transfer · arcade: stop instead of pushing a copy without them (ONTO#55 moved them to QueRyu)
-        uv run --no-project python -S -c 'from ontautology_shared._onto.ontology import transfer, arcade'
+        # 🧱 the graph exchange needs ONTO's transfer and QueRyu's arcade: stop instead of pushing copies that lost them
+        uv run --no-project python -S -c 'from ontautology_shared._onto.ontology import transfer; from ontautology_shared._onto.graph_query import arcade'
         uv run --no-project python -S -m unittest discover -s tests
