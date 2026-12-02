@@ -159,5 +159,15 @@ jobs:
       contents: write
     with:
       node-version: "26"
+      # 🧩 examples/wave-profiles.json and site/relations carry the vendored ONTO's digest: rebuild them from wave-relations.yml's 📌 TOO · TOL
+      after: |
+        for pin in "too TaxOntOy TOO_COMMIT" "tol TopOntoLogy TOL_COMMIT"; do
+          set -- $pin
+          sha=$(grep -oE "ref: [0-9a-f]{40} # 📌 $3" .github/workflows/wave-relations.yml | cut -d' ' -f2)
+          git init -q "$1" && git -C "$1" fetch -q --depth=1 "https://github.com/myon-bioinformatics/$2.git" "$sha" && git -C "$1" checkout -q --detach "$sha"
+        done
+        ONTO_ROOT=ontautology_shared/_onto OTL_ROOT=. uv run --no-project python -S examples/wave_relations.py too/otl-relations.json > examples/wave-profiles.json
+        uv run --no-project python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
+        rm -rf too tol
       check: |
         uv run --no-project python -S -m unittest discover -s tests
