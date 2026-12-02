@@ -170,4 +170,6 @@ jobs:
         uv run --no-project python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
         rm -rf too tol
       check: |
+        # 🧱 the graph exchange needs ONTO's transfer · arcade: stop instead of pushing a copy without them (ONTO#55 moved them to QueRyu)
+        uv run --no-project python -S -c 'from ontautology_shared._onto.ontology import transfer, arcade'
         uv run --no-project python -S -m unittest discover -s tests
