@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import sys
 
-from ontautology_shared import ontology
+from tautolib import ontology
 
 VOCABULARY = {
     "usesStructure": (["OptimizationRun"], "InputStructure"),

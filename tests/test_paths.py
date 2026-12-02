@@ -14,7 +14,7 @@ from branch_trace import executable_lines, read_trace, static_arcs, trace_comman
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import onto_path  # noqa: E402
+from tautolib import onto_path  # noqa: E402
 
 ROOT_ENVS = (onto_path.ONTO_ENV, onto_path.TAXONTOY_ENV, onto_path.TOPONTOLOGY_ENV)
 MARKER = onto_path.ONTO_MARKER
@@ -74,7 +74,7 @@ class LayoutTests(PathCase):
             tool = _touch(folder / "app" / "tool.py", "")
             self.assertEqual(onto_path._anchor_dir(tool), tool.parent.resolve())
             self.assertEqual(onto_path._anchor_dir(tool.parent), tool.parent.resolve())
-        self.assertEqual(onto_path._anchor_dir(None), Path(onto_path.__file__).resolve().parent)
+        self.assertEqual(onto_path._anchor_dir(None), Path(onto_path.__file__).resolve().parent.parent)
 
     def test_explicit_beats_env_and_env_beats_inference(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -412,7 +412,7 @@ suite = unittest.TestSuite()
 for name in ("LayoutTests", "FlagTests", "MutationTests", "ConftestTests"):
     suite.addTests(loader.loadTestsFromTestCase(getattr(test_paths, name)))
 result = unittest.TextTestRunner(verbosity=0).run(suite)
-import onto_path
+from tautolib import onto_path
 builtin_tuple = tuple
 onto_path.tuple = lambda items: builtin_tuple(items)
 onto_path.import_roots()
@@ -431,7 +431,7 @@ class ZCoverageTests(unittest.TestCase):
             dest = folder / "cover.txt"
             driver.write_text(_DRIVER, encoding="utf-8")
             targets = [
-                str((ROOT / "onto_path.py").resolve()),
+                str((ROOT / "tautolib/onto_path.py").resolve()),
                 str((ROOT / "conftest.py").resolve()),
             ]
             env = os.environ.copy()

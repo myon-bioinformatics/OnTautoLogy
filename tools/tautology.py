@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ontautology as ot  # noqa: E402
 from ontautology import OPS, _assignments, atoms, classify, holds  # noqa: E402
-from ontautology_shared.markers import MARKERS, marker_slots
+from tautolib.markers import MARKERS, marker_slots
 
 
 def load_vendored(name, relpath):
@@ -520,7 +520,7 @@ def _classify(args):
     rule = _input_rule(args)
     result = classify(rule)
     if args.ttl:
-        from ontautology_shared.truth import formula_graph
+        from tautolib.truth import formula_graph
         return formula_graph(rule, result).serialize(format="turtle"), False
     return result, False
 
@@ -637,7 +637,7 @@ def _cases(args):
     found = cases(corpus, sure=args.sure, require_markers=args.require_markers)
     disputed = bool(found["summary"]["disputed"])
     if args.ttl:
-        from ontautology_shared.truth import judgment_graph
+        from tautolib.truth import judgment_graph
         return judgment_graph(corpus, found["cases"]).serialize(format="turtle"), disputed
     if not args.as_graph:
         return found, disputed

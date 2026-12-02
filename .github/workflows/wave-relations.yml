@@ -33,4 +33,4 @@ jobs:
           python3 -S examples/check_wave_report.py report.json
         env:
           ONTO_ROOT: ontautology_shared/_onto
-          OTL_ROOT: .
+          OTL_ROOT: tautolib

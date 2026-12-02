@@ -389,7 +389,7 @@ def source_graph(profile, document):
     if profile == "audit":
         if document.get("schema") in ("ontautology/1", SCHEMA):
             return document
-        from gh_audit.gh_audit import audit
+        from tautolib.gh_audit import audit
         return audit([document])
     if profile == "concepts":
         if document.get("schema") in ("ontautology-concept-graph/1", SCHEMA):
@@ -415,7 +415,7 @@ def relation_groups(graph, classes, directions=None):
     """
     edges = graph["edges"]
     if directions:
-        from ontautology_graphs import collapse_reciprocal
+        from tautolib.ontautology_graphs import collapse_reciprocal
         edges = collapse_reciprocal(edges, directions)["edges"]
     counts = {category: 0 for category in sorted(set(classes.values()))}
     unclassified = 0

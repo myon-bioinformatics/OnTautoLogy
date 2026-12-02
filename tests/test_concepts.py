@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ontautology as ot  # noqa: E402
-from gh_audit import gh_audit as ga  # noqa: E402
+from tautolib import gh_audit as ga  # noqa: E402
 from test_ontautology import run_cli  # noqa: E402
 
 EXAMPLE_PATH = Path(__file__).resolve().parent.parent / "examples/concepts-20261115.json"

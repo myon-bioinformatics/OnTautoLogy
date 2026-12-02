@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
-import onto_path
+from tautolib import onto_path
 
 
 def load_vendored(name, relpath):
@@ -134,7 +134,7 @@ class Exchange(unittest.TestCase):
 
     def test_event_is_the_shared_object_of_judgments_not_the_recipient(self):
         from tools.tautology import cases
-        from ontautology_shared.truth import judgment_graph
+        from tautolib.truth import judgment_graph
         corpus = json.loads((ROOT / "examples/concepts-20261115.json").read_text())
         share = next(j for j in corpus["judgments"] if j["case"] == "K002-share-only")
         corpus["judgments"].append({**share, "actor": "担当F", "holds": False})
@@ -154,8 +154,8 @@ class Exchange(unittest.TestCase):
         self.assertFalse(list(graph.objects(OTL["case:K003-shift-change"], OTL.event)))
 
     def test_markers_keep_repeated_roles_missing_values_and_empty_slots(self):
-        from ontautology_shared.markers import MARKERS, marker_slots
-        from ontautology_shared.truth import add_markers
+        from tautolib.markers import MARKERS, marker_slots
+        from tautolib.truth import add_markers
         from urllib.parse import quote
         slots = marker_slots({"to": [{"role": "recipient", "value": v} for v in ("A", "B")],
                               "@none": [{"role": "content", "value": "report"}], "for": [],
@@ -174,8 +174,8 @@ class Exchange(unittest.TestCase):
         self.assertEqual(graph.value(graph.value(event, predicate("@none")), RDF.value), Literal("report"))
 
     def test_marker_expressions_share_only_explicit_local_meanings(self):
-        from ontautology_shared.markers import marker_slots
-        from ontautology_shared.truth import add_markers
+        from tautolib.markers import marker_slots
+        from tautolib.truth import add_markers
         arg = {"role": "channel", "value": "chat", "meaning": "relay"}
         slots = marker_slots({"via": [{**arg, "expression": "via chat"}, {**arg, "expression": "via the chat"}],
                               "through": [{**arg, "expression": "through chat"}],
@@ -255,7 +255,7 @@ class Exchange(unittest.TestCase):
 
 class PagesGraph(unittest.TestCase):
     def test_published_mermaid_matches_turtle(self):
-        from ontautology_shared.knowledgegraph import rdf_mermaid
+        from tautolib.knowledgegraph import rdf_mermaid
 
         root = ROOT / "site" / "concepts"
         diagram = (root / "bot.mmd").read_text(encoding="utf-8")

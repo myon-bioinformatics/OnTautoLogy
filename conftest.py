@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import onto_path
+from tautolib import onto_path
 
 # 裸の pytest が、隣の checkout や build をこのリポジトリの検査として集めない。
 collect_ignore = ["ONTO", "TaxOntOy", "TopOntoLogy", "too", "tol", "otl", "build"]

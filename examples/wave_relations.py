@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import onto_path  # noqa: E402
+from tautolib import onto_path  # noqa: E402
 from examples.sibling_format import PROFILES, classification, counts_agree, export_graph, relation_groups
 from tools.tautology import cases
 

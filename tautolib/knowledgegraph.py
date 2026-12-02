@@ -3,15 +3,15 @@ import argparse
 from pathlib import Path
 
 import ontautology as ot
-from ._onto import knowledgegraph as shared
-from ._onto.knowledgegraph import relation_cycles, topological_order
+from ontautology_shared._onto import knowledgegraph as shared
+from ontautology_shared._onto.knowledgegraph import relation_cycles, topological_order
 
 __all__ = ["relation_cycles", "topological_order", "rdf_mermaid", "turtle_mermaid", "graph_mermaid"]
 
 
 def rdf_mermaid(path, *, focus=None):
     """Return a Markdown diagram of a saved RDF graph (requires the exchange extra)."""
-    from ._onto.ontology import read_graph
+    from ontautology_shared._onto.ontology import read_graph
 
     graph = read_graph(path)
     return shared.rdf_graph_mermaid(graph, focus=focus)

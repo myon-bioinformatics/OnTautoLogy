@@ -24,7 +24,7 @@ whose atomic energy/force evaluator comes from
 - `CoordinateFrame --followsFrame--> CoordinateFrame`
 
 All relation domain/range constraints are checked through
-`ontautology_shared.ontology.violations`. The adapter also checks
+`tautolib.ontology.violations`. The adapter also checks
 source SHA256 and parameter SHA256 receipts, consistent model identifiers,
 the optimizer's convergence claim, frame ordering and end points, sampled
 nonincreasing energies, finite coordinates and agreement between the final

@@ -31,10 +31,10 @@ def load_vendored(name, relpath):
 
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 
-_TARGET = str((ROOT / "ontautology_graphs.py").resolve())
+_TARGET = str((ROOT / "tautolib/ontautology_graphs.py").resolve())
 _TRACE = BranchTrace([_TARGET])
 _TRACE.start()
-import ontautology_graphs as graphs  # noqa: E402
+from tautolib import ontautology_graphs as graphs  # noqa: E402
 
 
 def edge(kind, source, target, **more):
@@ -826,7 +826,7 @@ class CliTests(unittest.TestCase):
             code, out, err = invoke(["lag"])
         self.assertEqual(code, 1)
         self.assertIn("OTL_GIT_REPO", err)
-        script = str(ROOT / "ontautology_graphs.py")
+        script = str(ROOT / "tautolib/ontautology_graphs.py")
         done = run_cli(
             script, "basis", str(repo / "a.txt"),
             python_options=("-S",),
@@ -842,7 +842,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(shown.stdout)["result"]["independent_cycles"], 0)
 
     def test_the_module_stays_generic(self):
-        source = (ROOT / "ontautology_graphs.py").read_text(encoding="utf-8")
+        source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for banned in ("urllib", "socket", "requests", "gh_audit", "workflow_dispatch", "fetch("):
             self.assertNotIn(banned, source)
@@ -1011,7 +1011,7 @@ class WitnessTests(unittest.TestCase):
         probe = r"""
 import time, sys
 sys.path.insert(0, sys.argv[1])
-import ontautology_graphs as graphs
+from tautolib import ontautology_graphs as graphs
 
 def chain(depth):
     edges = []
@@ -1089,10 +1089,10 @@ print(" ".join(lines))
 
 class MutationTests(unittest.TestCase):
     def test_handwritten_mutations_are_killed_by_the_functional_checks(self):
-        source = (ROOT / "ontautology_graphs.py").read_text(encoding="utf-8")
+        source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
 
         def load(text):
-            namespace = {"__name__": "ontautology_graphs_mutant"}
+            namespace = {"__name__": "ontautology_graphs_mutant", "__file__": _TARGET}
             exec(compile(text, "<ontautology-graphs-mutant>", "exec"), namespace)  # noqa: S102
             return namespace
 

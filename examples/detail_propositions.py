@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import ontautology as ot
-from ontautology_shared.markers import marker_slots
+from tautolib.markers import marker_slots
 from tools.tautology import evaluate_nodes
 
 
