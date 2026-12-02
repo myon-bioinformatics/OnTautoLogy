@@ -18,6 +18,9 @@ jobs:
 
   test:
     needs: changes
+    outputs:
+      # The existing PR path classifier controls the expensive DB round trips.
+      exchange_changed: ${{ steps.paths.outputs.run_all == 'true' || contains(steps.paths.outputs.selected_suites, '"graph-exchange"') }}
     # PRs classify paths on the test runner to avoid queuing a second job.
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
@@ -36,6 +39,11 @@ jobs:
       - id: paths
         if: github.event_name == 'pull_request'
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main
+        with:
+          # Unknown or unclassifiable paths fail open (run_all=true). Renames are
+          # checked on both sides by the shared classifier.
+          suite_paths: >-
+            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","onto_path.py","ontautology_shared/_onto/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","ontautology_shared/","vendor/","ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.paths.outputs.docs_only != 'true'
         with:
@@ -100,9 +108,16 @@ jobs:
       - run: uv run --no-project --with redis python -m unittest discover -s tests -p test_tools.py -k RedisCrossCheck -v
 
   graph-exchange:
-    needs: changes
-    # ⏱ the heavy lanes run on main only; nothing for docs-only changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true'
+    needs: [changes, test]
+    # On PRs, run real Neo4j/ArcadeDB round trips only for exchange-related
+    # changes. Keep the existing non-docs main gate and artifact evidence.
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'pull_request' &&
+         needs.test.result == 'success' && needs.test.outputs.exchange_changed == 'true') ||
+        (github.event_name != 'pull_request' && needs.changes.result == 'success' &&
+         needs.changes.outputs.docs_only != 'true')
+      )
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     services:
