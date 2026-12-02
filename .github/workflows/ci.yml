@@ -22,7 +22,7 @@ jobs:
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
       (needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
@@ -84,7 +84,7 @@ jobs:
     needs: changes
     # ⏱ the heavy lanes run on main only; nothing for docs-only changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -103,7 +103,7 @@ jobs:
     needs: changes
     # ⏱ the heavy lanes run on main only; nothing for docs-only changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     services:
       neo4j:
