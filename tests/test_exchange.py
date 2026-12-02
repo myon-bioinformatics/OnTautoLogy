@@ -28,7 +28,7 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 try:
     from rdflib import BNode, Graph, Literal, Namespace, RDF
     from rdflib.compare import isomorphic
-    from ontautology_shared._onto import graph_query
+    from ontautology_shared._onto import graph_query, ontology
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import statements
     from ontautology import exchange, main as command_cli
@@ -80,7 +80,8 @@ class Exchange(unittest.TestCase):
         scope = 'untrusted "quoted" scope; RETURN 2'
         for backend in ("neo4j", "arcade"):
             with self.subTest(backend=backend):
-                with patch.object(graph_query, "execute", side_effect=[None, rows]) as execute:
+                with (patch.object(ontology, "_query_engine", side_effect=AssertionError("ambient engine used")),
+                      patch.object(graph_query, "execute", side_effect=[None, rows]) as execute):
                     self.assertIsNone(exchange(backend, scope, original))
                     restored = exchange(backend, scope)
                 self.assertTrue(isomorphic(original, restored))
@@ -93,7 +94,8 @@ class Exchange(unittest.TestCase):
         """The installed CLI reaches ONTO's exchange, then QueRyu's transport."""
         rows = statements(case_graph())
         output = StringIO()
-        with patch.object(graph_query, "execute", return_value=rows) as execute:
+        with (patch.object(ontology, "_query_engine", side_effect=AssertionError("ambient engine used")),
+              patch.object(graph_query, "execute", return_value=rows) as execute):
             with redirect_stdout(output):
                 self.assertEqual(command_cli([
                     "exchange", "export", "arcade", "cli-scope", "-", "--format", "json"
@@ -104,6 +106,21 @@ class Exchange(unittest.TestCase):
                         for rel in exported["rels"])
         expected = sorted((row["subject"], row["predicate"], row["object"]) for row in rows)
         self.assertEqual(actual, expected)
+
+    def test_cli_select_uses_pinned_query_engine(self):
+        snapshot = ROOT / "examples/K001-night-db.ttl"
+        output = StringIO()
+        with (patch.object(ontology, "_query_engine", side_effect=AssertionError("ambient engine used")),
+              patch.object(graph_query, "sparql_select", wraps=graph_query.sparql_select) as select,
+              redirect_stdout(output)):
+            self.assertEqual(command_cli(["exchange", "query", str(snapshot), QUERY]), 0)
+        select.assert_called_once()
+        bindings = json.loads(output.getvalue())["results"]["bindings"]
+        self.assertEqual({(row["holds"]["value"], row.get("confidence", {}).get("value"))
+                          for row in bindings}, {("true", "0"), ("false", None)})
+        with patch.object(ontology, "_query_engine", side_effect=AssertionError("ambient engine used")):
+            with self.assertRaisesRegex(ValueError, "only SPARQL SELECT"):
+                command_cli(["exchange", "query", str(snapshot), "ASK { ?s ?p ?o }"])
 
     def test_duplicate_database_relationship_fails_closed(self):
         row = statements(case_graph())[0]

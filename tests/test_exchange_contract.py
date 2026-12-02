@@ -24,10 +24,10 @@ class ExchangeOwnership(unittest.TestCase):
         # ArcadeDB/Cypher are QueRyu responsibilities, not ONTO exports.
         self.assertFalse(hasattr(ontology, "arcade"))
         self.assertFalse(hasattr(ontology, "cypher"))
-        with patch.object(ontology, "transfer") as transfer:
+        with patch.object(ontology, "transfer", autospec=True) as transfer:
             exchange("arcade", "scope")
         transfer.assert_called_once_with("arcade", "scope", None, query_engine=graph_query)
-        with patch.object(ontology, "main", return_value=0) as cli:
+        with patch.object(ontology, "main", autospec=True, return_value=0) as cli:
             self.assertEqual(main(["exchange", "--help"]), 0)
         cli.assert_called_once_with(["--help"], query_engine=graph_query)
 
@@ -38,7 +38,24 @@ class ExchangeOwnership(unittest.TestCase):
              "assert 'graph_query' not in sys.modules; "
              "assert 'queryulib.graph_query' not in sys.modules; "
              "assert graph_query.__name__ == 'ontautology_shared._onto.graph_query'"],
-            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True)
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_preloaded_unrelated_module_is_not_replaced_or_used(self):
+        result = subprocess.run(
+            [sys.executable, "-S", "-c",
+             "import sys, types; sentinel = types.ModuleType('graph_query'); "
+             "sys.modules['graph_query'] = sentinel; "
+             "from ontautology_shared._onto import graph_query, ontology; "
+             "from ontautology import exchange, main; "
+             "from unittest.mock import patch; "
+             "assert sys.modules['graph_query'] is sentinel; "
+             "assert 'queryulib.graph_query' not in sys.modules; "
+             "p = patch.object(ontology, 'transfer', autospec=True); mock = p.start(); "
+             "exchange('arcade', 'scope'); "
+             "mock.assert_called_once_with('arcade', 'scope', None, query_engine=graph_query); "
+             "p.stop(); assert sys.modules['graph_query'] is sentinel"],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_parameterized_cypher_does_not_interpolate_scope(self):
