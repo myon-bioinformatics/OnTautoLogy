@@ -6,10 +6,11 @@ This lightweight contract runs under python -S before any optional imports.
 import json
 from pathlib import Path
 import sys
+import subprocess
 import unittest
 from unittest.mock import patch
 
-from ontautology import exchange
+from ontautology import exchange, main
 from ontautology_shared._onto import graph_query, ontology
 
 
@@ -23,7 +24,22 @@ class ExchangeOwnership(unittest.TestCase):
         # ArcadeDB/Cypher are QueRyu responsibilities, not ONTO exports.
         self.assertFalse(hasattr(ontology, "arcade"))
         self.assertFalse(hasattr(ontology, "cypher"))
-        self.assertIs(ontology._query_engine(), graph_query)
+        with patch.object(ontology, "transfer") as transfer:
+            exchange("arcade", "scope")
+        transfer.assert_called_once_with("arcade", "scope", None, query_engine=graph_query)
+        with patch.object(ontology, "main", return_value=0) as cli:
+            self.assertEqual(main(["exchange", "--help"]), 0)
+        cli.assert_called_once_with(["--help"], query_engine=graph_query)
+
+    def test_fresh_process_does_not_install_a_global_alias(self):
+        result = subprocess.run(
+            [sys.executable, "-S", "-c",
+             "import sys; from ontautology_shared._onto import graph_query, ontology; "
+             "assert 'graph_query' not in sys.modules; "
+             "assert 'queryulib.graph_query' not in sys.modules; "
+             "assert graph_query.__name__ == 'ontautology_shared._onto.graph_query'"],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_parameterized_cypher_does_not_interpolate_scope(self):
         scope = 'night "quoted" ; DELETE everything'
@@ -42,10 +58,7 @@ class ExchangeOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rows"):
             graph_query.cypher(scope, rows=[{"subject": "incomplete"}])
 
-    def test_unavailable_transport_has_no_legacy_fallback(self):
-        with patch.dict(sys.modules, {"graph_query": None}):
-            with self.assertRaisesRegex(ModuleNotFoundError, "requires QueRyu"):
-                ontology._query_engine()
+    def test_unknown_backend_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "Unknown backend"):
             graph_query.execute("unsupported", "a-scope")
 

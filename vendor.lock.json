@@ -31,11 +31,11 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "674649f667e785112690077c0e9dfa69d698c2d6",
+      "commit": "fc1363e9f803714f2824509130f5c1df0550f1ed",
       "source": "ontology.py",
       "destination": "ontautology_shared/_onto/ontology.py",
-      "blob_sha": "54faf05e9fba608d133a42239d609dc05e638293",
-      "sha256": "813f32e63b6929a1e26b57edffe98ca3a48cc75c6b0482c5a30cfa1ca19296fd"
+      "blob_sha": "6f805ffd0483d2a1b1b558508ec79261bb12e23e",
+      "sha256": "26030ee179f67e4e810ce31fc1047c0afc28c556f1160f61ff39628e1671381d"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
@@ -58,8 +58,8 @@
     {
       "repository": "myon-bioinformatics/QueRyu",
       "ref": "main",
-      "commit": "57ad8af4d3b318c2bc6e4d5fa29ee084b8311ad2",
-      "source": "graph_query.py",
+      "commit": "a1b9f353592986d93cb24352f6d4a6b9fd8695a8",
+      "source": "queryulib/graph_query.py",
       "destination": "ontautology_shared/_onto/graph_query.py",
       "blob_sha": "6d6fd0583c4951f732776010d848474027520c86",
       "sha256": "4ebcecf0983f885655d8651871d2163a4a00ec8c73069501729f2a665bf71e53"

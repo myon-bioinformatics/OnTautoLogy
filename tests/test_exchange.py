@@ -30,7 +30,7 @@ try:
     from rdflib.compare import isomorphic
     from ontautology_shared._onto import graph_query
     from ontautology_shared._onto.graph_query import arcade
-    from ontautology_shared._onto.ontology import main as exchange_cli, statements
+    from ontautology_shared._onto.ontology import statements
     from ontautology import exchange, main as command_cli
 except ModuleNotFoundError as exc:
     if exc.name != "rdflib" or os.getenv(onto_path.OTL_LIVE_ENV):
@@ -286,7 +286,7 @@ class Exchange(unittest.TestCase):
                 current.serialize(destination=target, format="turtle")
                 self.assertTrue(isomorphic(original, Graph().parse(target, format="turtle")))
                 json_path = target.with_suffix(".json")
-                self.assertEqual(exchange_cli(["export", backend, scope, str(json_path)]), 0)
+                self.assertEqual(command_cli(["exchange", "export", backend, scope, str(json_path)]), 0)
                 data = json.loads(json_path.read_text(encoding="utf-8"))
                 terms = {node["id"]: node["properties"]["term"] for node in data["nodes"]}
                 actual = [(terms[r["start"]["id"]], r["properties"]["predicate"],

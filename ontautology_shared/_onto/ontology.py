@@ -164,27 +164,29 @@ def _statement_from_row(row):
 def _query_engine():
     """Queries and database transport are QueRyu's responsibility, not ONTO's."""
     try:
-        import graph_query
+        import queryulib.graph_query as graph_query
     except ModuleNotFoundError as exc:
-        if exc.name != "graph_query":
+        if exc.name not in {"queryulib", "queryulib.graph_query"}:
             raise
         raise ModuleNotFoundError(
-            "Query language execution requires QueRyu graph_query.py on PYTHONPATH",
-            name="graph_query",
+            "Query language execution requires QueRyu queryulib.graph_query on PYTHONPATH",
+            name="queryulib",
         ) from exc
     return graph_query
 
 
-def transfer(backend, scope, graph=None):
+def transfer(backend, scope, graph=None, *, query_engine=None):
     """Bridge ONTO's lexical RDF statements to QueRyu's query transport.
 
     ONTO owns RDF encoding/decoding; QueRyu owns parameterized Cypher, network
     access and query results. No graph semantics are inferred by this bridge.
+    A caller with a pinned private copy may pass its query engine explicitly.
     """
     from rdflib import Graph
 
     rows = statements(graph) if graph is not None else None
-    result = _query_engine().execute(backend, scope, rows)
+    engine = _query_engine() if query_engine is None else query_engine
+    result = engine.execute(backend, scope, rows)
     if rows is not None:
         return None
     output = Graph()
@@ -196,7 +198,7 @@ def transfer(backend, scope, graph=None):
     return output
 
 
-def main(argv=None, *, prog="ontautology exchange"):
+def main(argv=None, *, prog="ontautology exchange", query_engine=None):
     parser = argparse.ArgumentParser(prog=prog)
     subs = parser.add_subparsers(dest="action", required=True)
     for action in ("import", "export"):
@@ -219,7 +221,7 @@ def main(argv=None, *, prog="ontautology exchange"):
         fmt = (args.format or "ttl") if stdout else (args.file.suffix.lower()[1:] or "ttl")
         if fmt not in ("ttl", "json"):
             parser.error("Supported export extensions: .ttl, .json")
-        graph = transfer(args.backend, args.scope)
+        graph = transfer(args.backend, args.scope, query_engine=query_engine)
         if fmt == "json":
             output = json.dumps(graph_json(graph), ensure_ascii=False, indent=2) + "\n"
         elif stdout:
@@ -240,9 +242,10 @@ def main(argv=None, *, prog="ontautology exchange"):
         except ValueError as exc:
             parser.error(str(exc))
         if args.action == "import":
-            transfer(args.backend, args.scope, graph)
+            transfer(args.backend, args.scope, graph, query_engine=query_engine)
         else:
-            print(_query_engine().sparql_select(graph, args.select))
+            engine = _query_engine() if query_engine is None else query_engine
+            print(engine.sparql_select(graph, args.select))
     return 0
 
 
