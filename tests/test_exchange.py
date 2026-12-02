@@ -1,4 +1,6 @@
 import importlib.util
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 import sys
@@ -29,7 +31,7 @@ try:
     from ontautology_shared._onto import graph_query
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import main as exchange_cli, statements
-    from ontautology import exchange
+    from ontautology import exchange, main as command_cli
 except ModuleNotFoundError as exc:
     if exc.name != "rdflib" or os.getenv(onto_path.OTL_LIVE_ENV):
         raise
@@ -86,6 +88,22 @@ class Exchange(unittest.TestCase):
                     call(backend, scope, rows),
                     call(backend, scope, None),
                 ])
+
+    def test_main_exchange_cli_exports_queried_rdf_as_json(self):
+        """The installed CLI reaches ONTO's exchange, then QueRyu's transport."""
+        rows = statements(case_graph())
+        output = StringIO()
+        with patch.object(graph_query, "execute", return_value=rows) as execute:
+            with redirect_stdout(output):
+                self.assertEqual(command_cli([
+                    "exchange", "export", "arcade", "cli-scope", "-", "--format", "json"
+                ]), 0)
+        execute.assert_called_once_with("arcade", "cli-scope", None)
+        exported = json.loads(output.getvalue())
+        actual = sorted((rel["start"]["id"], rel["properties"]["predicate"], rel["end"]["id"])
+                        for rel in exported["rels"])
+        expected = sorted((row["subject"], row["predicate"], row["object"]) for row in rows)
+        self.assertEqual(actual, expected)
 
     def test_duplicate_database_relationship_fails_closed(self):
         row = statements(case_graph())[0]
