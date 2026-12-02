@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import call, patch
 from uuid import uuid4
 
 import onto_path
@@ -25,6 +26,7 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 try:
     from rdflib import BNode, Graph, Literal, Namespace, RDF
     from rdflib.compare import isomorphic
+    from ontautology_shared._onto import graph_query
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import main as exchange_cli, statements
     from ontautology import exchange
@@ -69,6 +71,28 @@ SELECT ?case ?judgment ?evidence ?holds ?confidence WHERE {
 
 
 class Exchange(unittest.TestCase):
+    def test_transport_bridge_preserves_rdf_without_live_databases(self):
+        """An RDF exchange must delegate to QueRyu without interpreting queries here."""
+        original = case_graph()
+        rows = statements(original)
+        scope = 'untrusted "quoted" scope; RETURN 2'
+        for backend in ("neo4j", "arcade"):
+            with self.subTest(backend=backend):
+                with patch.object(graph_query, "execute", side_effect=[None, rows]) as execute:
+                    self.assertIsNone(exchange(backend, scope, original))
+                    restored = exchange(backend, scope)
+                self.assertTrue(isomorphic(original, restored))
+                self.assertEqual(execute.call_args_list, [
+                    call(backend, scope, rows),
+                    call(backend, scope, None),
+                ])
+
+    def test_duplicate_database_relationship_fails_closed(self):
+        row = statements(case_graph())[0]
+        with patch.object(graph_query, "execute", return_value=[row, row]):
+            with self.assertRaisesRegex(ValueError, "Duplicate database relationship"):
+                exchange("arcade", "duplicate-source")
+
     def test_fixture(self):
         original = case_graph()
         copy = Graph().parse(data=original.serialize(format="turtle"), format="turtle")
