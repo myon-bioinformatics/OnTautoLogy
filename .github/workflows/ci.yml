@@ -1,5 +1,5 @@
 name: CI
-# PRs run the Python 3.15 gate and the Python 3.12 audit output comparison. The live database lanes run on main.
+# PRs run the Python 3.15 gate and the Python 3.12 audit output comparison. The live database lanes run on main; exchange-related PRs also run graph-exchange.
 on:
   schedule:
     - cron: "39 21 * * *"  # 🔁 follow-main
@@ -43,8 +43,8 @@ jobs:
           # Unknown or unclassifiable paths fail open (run_all=true). Renames are
           # checked on both sides by the shared classifier.
           suite_paths: >-
-            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","onto_path.py","ontautology_shared/_onto/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","ontautology_shared/","vendor/","ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","onto_path.py","ontautology_shared/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl","tools/knowledgegraph.py","tools/tautology.py","scripts/atlas.py","gh_audit/","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","conftest.py","ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","ontautology_shared/","vendor/","ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.paths.outputs.docs_only != 'true'
         with:
           node-version: '26'
@@ -57,7 +57,7 @@ jobs:
             echo "node ${node_major} is older than 26" >&2
             exit 1
           fi
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         if: steps.paths.outputs.docs_only != 'true'
         with:
           version: latest
@@ -101,7 +101,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends redis-server
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: latest
           python-version: '3'  # the newest 3.x
@@ -140,7 +140,7 @@ jobs:
       OTL_LIVE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: latest
           python-version: '3.11'
