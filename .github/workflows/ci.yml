@@ -46,18 +46,8 @@ jobs:
           suite_paths: >-
             {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","onto_path.py","ontautology_shared/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl","tools/knowledgegraph.py","tools/tautology.py","scripts/atlas.py","gh_audit/","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","conftest.py","ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","ontautology_shared/","vendor/","ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.paths.outputs.docs_only != 'true'
         with:
           node-version: '26'
-      - name: Verify Node major
-        if: steps.paths.outputs.docs_only != 'true'
-        shell: bash
-        run: |
-          node_major=$(node -p "process.versions.node.split('.')[0]")
-          if [[ "$node_major" -lt 26 ]]; then
-            echo "node ${node_major} is older than 26" >&2
-            exit 1
-          fi
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         if: steps.paths.outputs.docs_only != 'true'
         with:
@@ -66,12 +56,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Exercise installed shared API from outside the checkout
         if: steps.paths.outputs.docs_only != 'true'
-        run: |
-          uv build --wheel --out-dir "$RUNNER_TEMP/wheels"
-          cd "$RUNNER_TEMP"
-          uv venv consumer
-          uv pip install --python consumer/bin/python --no-deps wheels/*.whl
-          consumer/bin/python -I "$GITHUB_WORKSPACE/examples/shared_taxonomy.py"
+        run: uv run --no-project python -S scripts/ci_checks.py verify-wheel
       - name: Standard-library tests
         id: stdlib
         run: uv run --no-project python -S -m unittest discover -s tests -v
@@ -91,7 +76,7 @@ jobs:
       - run: uv run --no-project python -S tautolib/gh_audit.py check /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       # plan exits 2 when something is blocked; that is an answer about the snapshot, not a failure of the tool
-      - run: uv run --no-project python -S tautolib/gh_audit.py plan /tmp/graph.json || [ $? -eq 2 ]
+      - run: uv run --no-project python -S scripts/ci_checks.py audit-plan --input /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
 
       - name: Preserve raw JUnit (including failed tests)
@@ -116,7 +101,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends redis-server
+      - name: Check out verified nano_apt tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/CaChereCyCle
+          ref: main
+          path: .nano-apt
+          persist-credentials: false
+          sparse-checkout: ci/nano_apt.py
+      - name: Install Redis server via nano_apt
+        run: sudo python3 -S .nano-apt/ci/nano_apt.py --list ci/apt-redis.txt --install --strict
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: latest
@@ -180,14 +174,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --python '${{ matrix.python }}' --extra exchange
       - name: Verify exchange Python version
-        run: uv run --no-sync python -c 'import sys; assert f"{sys.version_info.major}.{sys.version_info.minor}" == "${{ matrix.python }}", sys.version'
+        run: uv run --no-sync python scripts/ci_checks.py verify-python-minor --expected ${{ matrix.python }}
       - name: Wait for both query engines
-        run: |
-          for attempt in {1..40}; do
-            if uv run python -c 'from ontautology import exchange; from ontautology_shared._onto.graph_query import arcade; exchange("neo4j", "ready"); arcade("opencypher", "RETURN 1", {})'; then exit 0; fi
-            sleep 3
-          done
-          exit 1
+        run: uv run python scripts/ci_checks.py wait-query-engines
       - name: Graph exchange unittest
         id: stdlib
         run: uv run python -m unittest discover -s tests -p test_exchange.py -v
@@ -202,7 +191,7 @@ jobs:
             graph-exports/*.json
           if-no-files-found: error
       - name: Show the exported graph
-        run: uv run python tools/knowledgegraph.py graph-exports/neo4j-arcade-neo4j.ttl >> "$GITHUB_STEP_SUMMARY"
+        run: uv run python scripts/ci_checks.py show-exported-graph --path graph-exports/neo4j-arcade-neo4j.ttl
 
       - name: Publish native JUnit from graph exchange
         if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
@@ -218,9 +207,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  actionlint:
+    permissions:
+      contents: read
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
+    with:
+      enforce-rfp: true
+
   failure-identity:
-    needs: [changes, test, redis, graph-exchange]
-    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || (github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true')) }}
+    needs: [changes, test, redis, graph-exchange, actionlint]
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true') || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
@@ -241,16 +237,5 @@ jobs:
     with:
       node-version: "26"
       # 🧩 examples/wave-profiles.json and site/relations carry the vendored ONTO's digest: rebuild them from wave-relations.yml's 📌 TOO · TOL
-      after: |
-        for pin in "too TaxOntOy TOO_COMMIT" "tol TopOntoLogy TOL_COMMIT"; do
-          set -- $pin
-          sha=$(grep -oE "ref: [0-9a-f]{40} # 📌 $3" .github/workflows/wave-relations.yml | cut -d' ' -f2)
-          git init -q "$1" && git -C "$1" fetch -q --depth=1 "https://github.com/myon-bioinformatics/$2.git" "$sha" && git -C "$1" checkout -q --detach "$sha"
-        done
-        ONTO_ROOT=ontautology_shared/_onto OTL_ROOT=tautolib uv run --no-project python -S examples/wave_relations.py too/otl-relations.json > examples/wave-profiles.json
-        uv run --no-project python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
-        rm -rf too tol
-      check: |
-        # 🧱 the graph exchange needs ONTO's transfer and QueRyu's arcade: stop instead of pushing copies that lost them
-        uv run --no-project python -S -m unittest discover -s tests -p test_exchange_contract.py
-        uv run --no-project python -S -m unittest discover -s tests
+      after: uv run --no-project python -S scripts/ci_checks.py follow-main-after
+      check: uv run --no-project python -S scripts/ci_checks.py follow-main-check

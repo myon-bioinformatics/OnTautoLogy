@@ -227,15 +227,17 @@ class PinnedTaxOntOyTests(unittest.TestCase):
 class WaveTransportContract(unittest.TestCase):
     def test_existing_wave_workflow_reuses_public_entry_and_preserves_gate(self):
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
+        helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
         self.assertIn("ref: c58e4ef9e6222933cae082c80f906fcb67d81bab", workflow)
         self.assertIn("repository: myon-bioinformatics/TalkCompress", workflow)
         self.assertIn("talkcompress.py\n            RulePeerCodec/snapshot_delta.py", workflow)
-        self.assertEqual(workflow.count("talkcompress.py snapshot --mode"), 2)
-        self.assertLess(workflow.index("examples/check_wave_report.py report.json"),
+        self.assertIn("scripts/ci_checks.py wave-report", workflow)
+        self.assertIn("scripts/ci_checks.py verify-wave-delta", workflow)
+        self.assertIn("talkcompress.py", helper)
+        self.assertIn("examples/check_wave_report.py", helper)
+        self.assertLess(workflow.index("scripts/ci_checks.py wave-report"),
                         workflow.index("Verify optional relation-profile delta"))
-        self.assertIn("git show HEAD:examples/wave-profiles.json", workflow)
-        self.assertIn('cmp report.json "$RUNNER_TEMP/wave-restored.json"', workflow)
-        self.assertIn('examples/check_wave_report.py "$RUNNER_TEMP/wave-restored.json"', workflow)
+        self.assertIn('"git", "show", "HEAD:examples/wave-profiles.json"', helper)
         self.assertIn("steps.delta.outcome == 'success' && steps.delta.outputs.available == 'true'", workflow)
         self.assertIn('name: wave-profile-update-${{ steps.delta.outputs.base_commit }}', workflow)
         self.assertNotIn("workflow_dispatch:", workflow)

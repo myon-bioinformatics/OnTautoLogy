@@ -30,14 +30,4 @@ jobs:
       guide_features_config: docs/guide.features.json
       guide_assets: docs/pages.gif=demos/pages.gif
       guide_brand: OnTautoLogy   # ♻️ icon and favicon from CaChereCyCle (OnTautoLogy.icon / OnTautoLogy.favicon)
-      build: |
-        set -eu
-        python3 -m venv "$RUNNER_TEMP/otl-pages"
-        "$RUNNER_TEMP/otl-pages/bin/pip" install rdflib==7.6.0
-        "$RUNNER_TEMP/otl-pages/bin/python" scripts/atlas.py site/atlas --renderer-output site/shared/mermaid.js
-        python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
-        python -S scripts/page_sizes.py
-        node --check site/third-design/app.js
-        node --check site/third-design/review-records.js
-        node --input-type=module --check < site/atlas/view.js
-        node --input-type=module --check < site/third-design/shared/scroll.js
+      build: python3 scripts/ci_checks.py build-pages
