@@ -1051,3 +1051,8 @@ adapterの引数は初期ノード、初期関係、Q番号、ケースのinput�
 inputの追加・更新・削除を適用して応答を返す。配列はfixtureのID順に正規化する
 （Q05のissuesは判断ID順で根拠切れ、confidence欠落の順）。
 ノード・関係の同一性にはidを使う。Q04の反対結論はv1の語彙「対象」「対象外」に限定する。
+
+
+### 関係集計の可逆伝送
+
+既存の `wave-relations.yml` では TOO/TOL の実集計と既存の一致検査を維持したうえで、TalkCompress の [公開入口](https://github.com/myon-bioinformatics/TalkCompress/blob/c58e4ef9e6222933cae082c80f906fcb67d81bab/talkcompress.py) を固定SHAで取得する。`snapshot` の encode/decode により、実行した commit の `examples/wave-profiles.json` を前版として生成した `report.json` をバイト完全復元する。復元結果も既存の集計検査へ渡し、パケットが元のUTF-8より小さい場合だけ `wave-profile-update-<base commit>` を任意成果物として保存する。元の公開JSONやRDFの意味、TOO/TOLの検査は変更しない。前版のSHA-256が不一致なら復元できない。上限超過・追加処理失敗は本来の集計を阻害しない。実際のZIP容量やCI高速化、LLMトークンの削減を保証するものではない。
