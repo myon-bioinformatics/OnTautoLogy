@@ -76,9 +76,10 @@ jobs:
         id: stdlib
         run: uv run --no-project python -S -m unittest discover -s tests -v
         if: steps.paths.outputs.docs_only != 'true'
+      # The original standalone unittest suite does not load the optional sibling-checkout conftest.
       - name: Publish native JUnit from the test suite
         if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
-        run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
+        run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest --noconftest -q tests --junitxml=reports/junit.xml
       - run: uv run --no-project python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       - name: Compare the audit graph with the Python 3.15 result
@@ -125,7 +126,7 @@ jobs:
         run: uv run --no-project --with redis python -m unittest discover -s tests -p test_tools.py -k RedisCrossCheck -v
       - name: Publish native JUnit from Redis cross-checks
         if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
-        run: uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml
+        run: uv run --no-project --with redis --with pytest==9.1.1 python -m pytest --noconftest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml
 
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
@@ -207,7 +208,7 @@ jobs:
         if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
         env:
           OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports
-        run: uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml
+        run: uv run --extra exchange --with pytest==9.1.1 python -m pytest --noconftest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
