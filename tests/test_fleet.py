@@ -147,12 +147,43 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports", graph)
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
-        for expected in ("needs: [changes, test, redis, graph-exchange]", "if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || (github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true')) }}",
-                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ format('[\"junit-py3.15/junit.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
-                         "commit-sha: ${{ github.sha }}", "contents: read", "actions: read",
+        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow]", "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('[\"junit-py3.15/junit.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
+                         "commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}",
+                         "log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}", "contents: read", "actions: read",
                          "reusable-junit-identity.yml@main"):
             self.assertIn(expected, collector)
         self.assertNotIn(": write", collector)
+
+
+class ScheduledRevisionTests(unittest.TestCase):
+    def test_existing_jobs_use_exact_follow_main_commit_and_tree(self):
+        ref = "${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}"
+        for name in ("test", "redis", "graph-exchange"):
+            with self.subTest(job=name):
+                block = fleet.workflow_job(ROOT, name)
+                self.assertIn("follow-main", next(line for line in block.splitlines() if "needs:" in line))
+                self.assertIn("github.event_name == 'schedule' && needs.follow-main.result == 'success'", block)
+                self.assertIn("ref: " + ref, block)
+                self.assertIn("steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha", block)
+                self.assertIn("needs.follow-main.outputs.result-tree-sha == ''", block)
+                self.assertIn("EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
+                self.assertIn("""git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'""", block)
+        self.assertIn("if: github.event_name == 'push'", fleet.workflow_job(ROOT, "changes"))
+
+    def test_wave_check_reuses_existing_workflow_after_update(self):
+        block = fleet.workflow_job(ROOT, "wave-after-follow")
+        self.assertIn("uses: ./.github/workflows/wave-relations.yml", block)
+        self.assertIn("needs: follow-main", block)
+        self.assertIn("result-commit-sha != github.sha", block)
+        self.assertIn("checkout-ref: ${{ needs.follow-main.outputs.result-commit-sha }}", block)
+        self.assertIn("checkout-tree: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
+        wave = fleet.workflow_job(ROOT, "examples", "wave-relations.yml")
+        self.assertIn("steps.checkout.outputs.commit != inputs.checkout-ref", wave)
+        self.assertIn("EXPECTED_TREE: ${{ inputs.checkout-tree }}", wave)
+        self.assertIn("check_wave_report.py report.json", wave)
+        follow = fleet.workflow_job(ROOT, "follow-main")
+        self.assertEqual(follow.count("-m unittest discover -s tests"), 1)
 
 
 if __name__ == "__main__":

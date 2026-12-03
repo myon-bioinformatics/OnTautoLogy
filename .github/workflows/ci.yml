@@ -13,11 +13,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push'
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main
 
   test:
-    needs: changes
+    needs: [changes, follow-main]
     outputs:
       # The existing PR path classifier controls the expensive DB round trips.
       exchange_changed: ${{ steps.paths.outputs.run_all == 'true' || contains(steps.paths.outputs.selected_suites, '"graph-exchange"') }}
@@ -25,7 +25,8 @@ jobs:
     # PRs classify paths on the test runner to avoid queuing a second job.
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
-      (needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))
+      (github.event_name == 'schedule' && needs.follow-main.result == 'success') ||
+      (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -34,9 +35,19 @@ jobs:
         python: ['3.15']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+      - name: Reject missing or mismatched scheduled checkout
+        if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
+        run: exit 1
+      - name: Verify scheduled checkout tree
+        if: github.event_name == 'schedule'
+        env:
+          EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - id: paths
         if: github.event_name == 'pull_request'
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main
@@ -105,17 +116,27 @@ jobs:
 
   # Outside modules for trying an idea first: Redis answers the same questions; here a skip is a failure.
   redis:
-    needs: changes
+    needs: [changes, follow-main]
     # ⏱ the heavy lanes run on main only; nothing for docs-only changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true'
+    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
+      - name: Reject missing or mismatched scheduled checkout
+        if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
+        run: exit 1
+      - name: Verify scheduled checkout tree
+        if: github.event_name == 'schedule'
+        env:
+          EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends redis-server
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
@@ -138,14 +159,15 @@ jobs:
           retention-days: 14
 
   graph-exchange:
-    needs: [changes, test]
+    needs: [changes, test, follow-main]
     # On PRs, run real Neo4j/ArcadeDB round trips only for exchange-related
     # changes. Keep the existing non-docs main gate and artifact evidence.
     if: >-
       !cancelled() && (
         (github.event_name == 'pull_request' &&
          needs.test.result == 'success' && needs.test.outputs.exchange_changed == 'true') ||
-        (github.event_name != 'pull_request' && needs.changes.result == 'success' &&
+        (github.event_name == 'schedule' && needs.follow-main.result == 'success') ||
+        (github.event_name == 'push' && needs.changes.result == 'success' &&
          needs.changes.outputs.docs_only != 'true')
       )
     runs-on: ubuntu-26.04
@@ -174,6 +196,18 @@ jobs:
       OTL_LIVE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
+      - name: Reject missing or mismatched scheduled checkout
+        if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
+        run: exit 1
+      - name: Verify scheduled checkout tree
+        if: github.event_name == 'schedule'
+        env:
+          EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: latest
@@ -219,20 +253,21 @@ jobs:
           retention-days: 14
 
   failure-identity:
-    needs: [changes, test, redis, graph-exchange]
-    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || (github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true')) }}
+    needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow]
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
-      commit-sha: ${{ github.sha }}
-      expected-reports: ${{ format('["junit-py3.15/junit.xml"{0}{1}]', needs.redis.result != 'skipped' && ',"junit-redis/redis.xml"' || '', needs.graph-exchange.result != 'skipped' && ',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"' || '') }}
+      commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
+      log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}
+      expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('["junit-py3.15/junit.xml"{0}{1}]', needs.redis.result != 'skipped' && ',"junit-redis/redis.xml"' || '', needs.graph-exchange.result != 'skipped' && ',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"' || '') }}
       artifact-pattern: "junit-*"
       output-artifact: failure-identity
 
-  # 🔁 own sources follow main: on schedule / manual run, take main of own repositories and push to main
+  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main
   follow-main:
     if: github.event_name == 'schedule'
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-follow-main.yml@main
@@ -252,5 +287,14 @@ jobs:
         rm -rf too tol
       check: |
         # 🧱 the graph exchange needs ONTO's transfer and QueRyu's arcade: stop instead of pushing copies that lost them
-        uv run --no-project python -S -m unittest discover -s tests -p test_exchange_contract.py
         uv run --no-project python -S -m unittest discover -s tests
+
+  wave-after-follow:
+    needs: follow-main
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.follow-main.result == 'success' && needs.follow-main.outputs.result-commit-sha != github.sha }}
+    uses: ./.github/workflows/wave-relations.yml
+    permissions:
+      contents: read
+    with:
+      checkout-ref: ${{ needs.follow-main.outputs.result-commit-sha }}
+      checkout-tree: ${{ needs.follow-main.outputs.result-tree-sha }}
