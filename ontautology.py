@@ -867,8 +867,8 @@ def entailment(premises, conclusion, *, limit=16):
 
 def exchange(backend, scope, graph=None):
     """Import an RDFLib graph, or export a scope as an RDFLib graph (exchange extra)."""
-    from ontautology_shared._onto.ontology import transfer
-    return transfer(backend, scope, graph)
+    from ontautology_shared._onto import graph_query, ontology
+    return ontology.transfer(backend, scope, graph, query_engine=graph_query)
 
 
 def main(argv=None, *, commands=(), load=None):
@@ -881,8 +881,8 @@ def main(argv=None, *, commands=(), load=None):
     args_in = sys.argv[1:] if argv is None else argv
     if args_in[:1] == ["exchange"]:
         try:
-            from ontautology_shared._onto.ontology import main as exchange
-            return exchange(args_in[1:])
+            from ontautology_shared._onto import graph_query, ontology
+            return ontology.main(args_in[1:], query_engine=graph_query)
         except ModuleNotFoundError as error:
             print(f"Install ontautology[exchange] for graph exchange ({error})", file=sys.stderr)
             return 1
