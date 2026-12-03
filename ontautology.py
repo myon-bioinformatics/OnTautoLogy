@@ -39,7 +39,7 @@ from pathlib import Path
 
 BASIS = ("hypothesis", "derived", "observed", "proof")
 __all__ = ["BASIS", "check", "reach", "why", "cycles", "order", "ladder", "key_report",
-           "entailment", "digest", "timestamp", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
+           "entailment", "evaluate_facts", "digest", "timestamp", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
 
 
 def digest(value):
@@ -828,6 +828,37 @@ def _assignments(names, limit):
         raise ValueError(f"{len(names)} features exceed the truth-table limit {limit}")
     for bits in itertools.product((False, True), repeat=len(names)):
         yield {name for name, bit in zip(names, bits) if bit}
+
+
+def evaluate_facts(rule, facts, *, partial=True, limit=16):
+    """Evaluate one rule against attributed Boolean facts, without I/O.
+
+    Absent, null and non-Boolean observations are unknown, not false.
+    With partial=True, reuse the exact truth-table completions to decide
+    a rule only if all completions agree (including repeated atoms).
+    Missing names are retained even for a determined verdict. No claim
+    about unobserved facts or the completeness of their source is made.
+    """
+    if not isinstance(facts, dict):
+        raise ValueError("facts must be an object")
+    if type(partial) is not bool or type(limit) is not int or not 0 <= limit <= 16:
+        raise ValueError("partial must be Boolean and limit must be in [0,16]")
+    names = atoms(rule)
+    missing = [name for name in names if type(facts.get(name)) is not bool]
+    present = {name for name in names if facts.get(name) is True}
+    if not missing:
+        verdict = "holds" if holds(rule, present) else "violated"
+    elif not partial:
+        verdict = "unknown"
+    else:
+        outcomes = set()
+        for completion in _assignments(missing, limit):
+            outcomes.add(holds(rule, present | completion))
+            if len(outcomes) == 2:
+                break
+        verdict = ("unknown" if len(outcomes) != 1 else
+                   "holds" if True in outcomes else "violated")
+    return {"verdict": verdict, "missing": missing}
 
 
 def classify(rule, *, limit=16):
