@@ -731,6 +731,8 @@ python -I -S tautolib/gh_audit.py audit examples/audit-20261114.json | python -I
 
 この例では各観測の「マージ済みならドラフトではない」を確認します。変数はノード直下の真偽値属性名です。必要な属性が欠損・null・真偽値以外なら、その観測を unknown として属性名を返します。辺をたどる規則は対象外です。入力に `-` を渡すと標準入力を読み、`-o` で結果を保存できます。違反・未確定・対象0件は終了コード2です。
 
+単一の事実集合は標準ライブラリのみの `ontautology.evaluate_facts(rule, facts, partial=True)` で評価できます。戻り値は `verdict`（holds / violated / unknown）と `missing` です。取得や再試行は呼び出し側の責務で、未知の変数を偽にしません。グラフ版もこの関数を使用します。
+
 `evaluate --partial` を加えると、欠損した変数（観測ごとに最大16個）の真偽を列挙します。どの割当でも結論が同じなら holds または violated、割当で変われば unknown です。欠損名はすべての結果に残ります。たとえば merged が偽なら、上の含意は draft が未観測でも成立します。
 
 第三弾の `cases` は同一事例・同一概念への肯定と否定を `conflicting_judgments` に概念名で記録し、候補がない場合も disputed と判定します。

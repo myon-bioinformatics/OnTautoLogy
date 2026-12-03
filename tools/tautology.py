@@ -527,7 +527,7 @@ def _classify(args):
 
 def evaluate_nodes(graph, rule, *, node_type=None, partial=False):
     """Check boolean properties for each selected node. Missing evidence stays unknown."""
-    names = atoms(rule)
+    atoms(rule)  # validate even for an empty selection
     if not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list):
         raise ValueError("expected a graph with a nodes array")
     rows = []
@@ -537,22 +537,9 @@ def evaluate_nodes(graph, rule, *, node_type=None, partial=False):
             raise ValueError("expected a node with a string id")
         if node_type is not None and node.get("type") != node_type:
             continue
-        missing = [name for name in names if not isinstance(node.get(name), bool)]
-        present = {name for name in names if node.get(name) is True}
-        if missing:
-            verdict = "unknown"
-            if partial:
-                outcomes = set()
-                for completion in _assignments(missing, 16):
-                    outcomes.add(holds(rule, present | completion))
-                    if len(outcomes) == 2:
-                        break
-                if len(outcomes) == 1:
-                    verdict = "holds" if True in outcomes else "violated"
-        else:
-            verdict = "holds" if holds(rule, present) else "violated"
-        rows.append({"id": node["id"], "verdict": verdict, "missing": missing})
-        counts[verdict] += 1
+        result = ot.evaluate_facts(rule, node, partial=partial)
+        rows.append({"id": node["id"], **result})
+        counts[result["verdict"]] += 1
     return {"nodes": rows, "counts": counts}
 
 
