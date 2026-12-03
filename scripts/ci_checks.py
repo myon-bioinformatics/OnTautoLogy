@@ -218,9 +218,11 @@ def _cmd_build_pages(_args: argparse.Namespace) -> int:
         res = cli_args.run_command(
             cli_args.Command(["node", "--input-type=module", "--check"]),
             cwd=ROOT,
-            stdin_text=source,
-            capture=False,
+            stdin=source,
+            capture=True,
         )
+        if res.stderr:
+            sys.stderr.write(res.stderr)
         if res.returncode != 0:
             return int(res.returncode or 1)
     return 0
