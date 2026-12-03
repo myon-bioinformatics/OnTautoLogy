@@ -28,9 +28,8 @@ jobs:
           ref: d61c3fc6bc813966357dfc8f614217aaf50d2c15 # 📌 TOL_COMMIT: the sibling-format snapshot
           path: tol
           persist-credentials: false
-      - run: |
-          python3 -S examples/wave_relations.py too/otl-relations.json > report.json
-          python3 -S examples/check_wave_report.py report.json
+      - name: Generate and verify relation profiles report
+        run: python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.json --output report.json
         env:
           ONTO_ROOT: ontautology_shared/_onto
           OTL_ROOT: tautolib
@@ -56,24 +55,7 @@ jobs:
         if: steps.talkcompress.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 1
-        run: |
-          git show HEAD:examples/wave-profiles.json > "$RUNNER_TEMP/wave-base.json"
-          if [ "$(wc -c < "$RUNNER_TEMP/wave-base.json")" -gt 262144 ] || [ "$(wc -c < report.json)" -gt 262144 ]; then
-            echo "Relation profile delta not applicable: snapshot limit." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          python3 -S .test-deps/TalkCompress/talkcompress.py snapshot --mode encode \
-            --base "$RUNNER_TEMP/wave-base.json" --input report.json \
-            --output "$RUNNER_TEMP/wave-profile-update.json" >> "$GITHUB_STEP_SUMMARY"
-          python3 -S .test-deps/TalkCompress/talkcompress.py snapshot --mode decode \
-            --base "$RUNNER_TEMP/wave-base.json" --input "$RUNNER_TEMP/wave-profile-update.json" \
-            --output "$RUNNER_TEMP/wave-restored.json"
-          cmp report.json "$RUNNER_TEMP/wave-restored.json"
-          python3 -S examples/check_wave_report.py "$RUNNER_TEMP/wave-restored.json"
-          if [ "$(wc -c < "$RUNNER_TEMP/wave-profile-update.json")" -lt "$(wc -c < report.json)" ]; then
-            echo "base_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: python3 -S scripts/ci_checks.py verify-wave-delta --report report.json --talkcompress .test-deps/TalkCompress/talkcompress.py --temp-dir "${{ runner.temp }}"
       - name: Preserve verified relation-profile packet
         if: steps.delta.outcome == 'success' && steps.delta.outputs.available == 'true'
         continue-on-error: true

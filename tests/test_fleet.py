@@ -73,10 +73,13 @@ class FleetContracts(unittest.TestCase):
         self.assertTrue(fleet.check_actions(ROOT))
 
     def test_ci_provisions_node_before_tests(self):
-        floor = None if os.name == "nt" else 26  # a bare "bash" on Windows is the WSL launcher
-        job = fleet.workflow_job(ROOT, "test", node_floor=floor)
-        self.assertLess(job.index("actions/setup-node@"), job.index("node_major="))
-        self.assertLess(job.index("node_major="), job.index("-m unittest"))
+        job = fleet.workflow_job(ROOT, "test")
+        self.assertIn("node-version: '26'", job)
+        self.assertNotIn("node_major=", job)
+        self.assertLess(job.index("actions/setup-node@"), job.index("-m unittest"))
+        lint = fleet.workflow_job(ROOT, "actionlint")
+        self.assertIn("reusable-actionlint.yml@main", lint)
+        self.assertIn("enforce-rfp: true", lint)
 
     def test_no_per_tool_wrapper_and_readme_documents_the_direct_command(self):
         self.assertEqual(sorted(p.name for p in ROOT.glob("*.[cm]js")), [])
@@ -147,7 +150,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports", graph)
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
-        for expected in ("needs: [changes, test, redis, graph-exchange]", "if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || (github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true')) }}",
+        for expected in ("needs: [changes, test, redis, graph-exchange, actionlint]",
+                         "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true') || contains(needs.*.result, 'failure')) }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ format('[\"junit-py3.15/junit.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
                          "commit-sha: ${{ github.sha }}", "contents: read", "actions: read",
                          "reusable-junit-identity.yml@main"):
