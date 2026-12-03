@@ -1,4 +1,4 @@
-"""第一弾 (phase 1) — the GitHub audit dashboard (gh_audit/gh_audit.py): snapshots → graph, plan, diff, Turtle, transfers. Standard library only."""
+"""第一弾 (phase 1) — the GitHub audit dashboard (tautolib/gh_audit.py): snapshots → graph, plan, diff, Turtle, transfers. Standard library only."""
 import importlib.util
 import copy
 import json
@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ontautology as ot  # noqa: E402
-from gh_audit import gh_audit as ga  # noqa: E402
+from tautolib import gh_audit as ga  # noqa: E402
 from test_ontautology import run_cli  # noqa: E402
 
 
@@ -28,7 +28,7 @@ run_cli_command = load_vendored("ontautology_cli_args", "vendor/cli_args.py").ru
 
 
 class AuditTransport(unittest.TestCase):
-    script = Path(__file__).resolve().parent.parent / 'gh_audit/gh_audit.py'
+    script = Path(__file__).resolve().parent.parent / 'tautolib/gh_audit.py'
 
     def run_cli(self, *args, **options):
         return run_cli(self.script, *args, **options)
@@ -274,7 +274,7 @@ class TemporalGraphTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             source, output = Path(tmp) / "audit.json", Path(tmp) / "graph.json"
             source.write_text(json.dumps(snapshot(row(1))))
-            script = str(Path(__file__).resolve().parent.parent / "gh_audit/gh_audit.py")
+            script = str(Path(__file__).resolve().parent.parent / "tautolib/gh_audit.py")
             result = subprocess.run([sys.executable, "-S", script, "audit", str(source), "-o", str(output)], capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(output.read_text())["schema"], "ontautology/1")
@@ -371,7 +371,7 @@ class ExtendedAuditTests(unittest.TestCase):
     def test_diff_cli_is_stdlib_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'graph.json';path.write_text(json.dumps(ga.audit([snapshot(row(1))])))
-            script=str(Path(__file__).resolve().parent.parent / 'gh_audit/gh_audit.py')
+            script=str(Path(__file__).resolve().parent.parent / 'tautolib/gh_audit.py')
             result=run_cli_command(script,'diff',str(path),str(path),python_options=('-S',))
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout)['changed'],[])

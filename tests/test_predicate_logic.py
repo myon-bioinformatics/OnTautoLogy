@@ -1,6 +1,6 @@
 import unittest
 
-from ontautology_shared.predicate_logic import (
+from tautolib.predicate_logic import (
     FiniteModel, const, free_variables, func, pred, substitute,
     universal_closure, var,
 )

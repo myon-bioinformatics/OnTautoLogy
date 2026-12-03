@@ -36,7 +36,7 @@ from examples.sibling_format import (  # noqa: E402
     export_graph, main, project, relation_groups, render_relations_page, source_graph, tol_table,
     write_relations_site,
 )
-from gh_audit import gh_audit as ga  # noqa: E402
+from tautolib import gh_audit as ga  # noqa: E402
 
 # TOO main c80f39cd9a5359403fdfce0fec9be4605594c8eb の弾ごとの対応。
 # direction と excluded は taxontoy coverage が見る。holds false は表に無い。
@@ -180,7 +180,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn('"href": "./relations/"', (ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))
 
     def test_adapter_stays_out_of_the_core_and_pins_match_ci(self):
-        for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"), *(ROOT / "gh_audit").glob("*.py")]:
+        for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"), *(ROOT / "tautolib").glob("*.py")]:
             self.assertNotIn("sibling_format", path.read_text(encoding="utf-8"), path.name)
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
         pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")

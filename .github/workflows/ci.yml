@@ -73,18 +73,18 @@ jobs:
           consumer/bin/python -I "$GITHUB_WORKSPACE/examples/shared_taxonomy.py"
       - run: uv run --no-project python -S -m unittest discover -s tests -v
         if: steps.paths.outputs.docs_only != 'true'
-      - run: uv run --no-project python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
+      - run: uv run --no-project python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       - name: Compare the audit graph with the Python 3.15 result
         if: steps.paths.outputs.docs_only != 'true'
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main
         with:
           case: >-
-            {"script":"gh_audit/gh_audit.py","args":["audit","examples/audit-20261114.json"]}
-      - run: uv run --no-project python -S gh_audit/gh_audit.py check /tmp/graph.json
+            {"script":"tautolib/gh_audit.py","args":["audit","examples/audit-20261114.json"]}
+      - run: uv run --no-project python -S tautolib/gh_audit.py check /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
       # plan exits 2 when something is blocked; that is an answer about the snapshot, not a failure of the tool
-      - run: uv run --no-project python -S gh_audit/gh_audit.py plan /tmp/graph.json || [ $? -eq 2 ]
+      - run: uv run --no-project python -S tautolib/gh_audit.py plan /tmp/graph.json || [ $? -eq 2 ]
         if: steps.paths.outputs.docs_only != 'true'
 
   # Outside modules for trying an idea first: Redis answers the same questions; here a skip is a failure.
@@ -187,7 +187,7 @@ jobs:
           sha=$(grep -oE "ref: [0-9a-f]{40} # 📌 $3" .github/workflows/wave-relations.yml | cut -d' ' -f2)
           git init -q "$1" && git -C "$1" fetch -q --depth=1 "https://github.com/myon-bioinformatics/$2.git" "$sha" && git -C "$1" checkout -q --detach "$sha"
         done
-        ONTO_ROOT=ontautology_shared/_onto OTL_ROOT=. uv run --no-project python -S examples/wave_relations.py too/otl-relations.json > examples/wave-profiles.json
+        ONTO_ROOT=ontautology_shared/_onto OTL_ROOT=tautolib uv run --no-project python -S examples/wave_relations.py too/otl-relations.json > examples/wave-profiles.json
         uv run --no-project python -S examples/sibling_format.py page examples/wave-profiles.json site/relations
         rm -rf too tol
       check: |

@@ -203,7 +203,7 @@ class PinnedTaxOntOyTests(unittest.TestCase):
             env = os.environ.copy()
             env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(ROOT), env.get("PYTHONPATH"))))
             env["ONTO_ROOT"] = str(workspace / "ontautology_shared" / "_onto")
-            env["OTL_ROOT"] = str(ROOT)
+            env["OTL_ROOT"] = str(ROOT / "tautolib")
             result = run_cli(
                 workspace / "examples/wave_relations.py", "too/otl-relations.json",
                 python_options=("-S",), cwd=workspace, env=env,

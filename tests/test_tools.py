@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
-from gh_audit import gh_audit as ga  # noqa: E402
+from tautolib import gh_audit as ga  # noqa: E402
 from tools import knowledgegraph, ontology, tautology  # noqa: E402
 
 
@@ -90,21 +90,23 @@ class EditionNarrative(unittest.TestCase):
 class OneWayDependency(unittest.TestCase):
     def test_generic_code_never_reads_the_github_audit(self):
         for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"),
-                     *(ROOT / "ontautology_shared").glob("*.py")]:
+                     *(p for p in (ROOT / "tautolib").glob("*.py") if p.name != "gh_audit.py")]:
             imports = "\n".join(re.findall(r"(?m)^(?:from|import) .*", path.read_text(encoding="utf-8")))
             with self.subTest(file=path.name):
                 self.assertNotIn("gh_audit", imports)
                 self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
                 if path.name in ("ontology.py", "knowledgegraph.py") and path.parent.name == "tools":
-                    self.assertIn("from ontautology_shared.", imports)
-                elif path == ROOT / "ontautology_shared/ontology.py":
-                    self.assertIn("from ._onto.ontology import", imports)
-                elif path == ROOT / "ontautology_shared/predicate_logic.py":
-                    # Finite first-order logic is independent of the graph core.
-                    self.assertNotRegex(imports, r"\bontautology(?:_shared)?\b")
+                    self.assertIn("from tautolib.", imports)
+                elif path == ROOT / "tautolib/ontology.py":
+                    self.assertIn("from ontautology_shared._onto.ontology import", imports)
+                elif path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/onto_path.py"):
+                    # Finite first-order logic and checkout path resolution are independent of the graph core.
+                    self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/ontautology_graphs.py":
+                    self.assertIn("from tautolib import onto_path", imports)
                 elif path.name != "__init__.py" and path != ROOT / "ontautology.py":
                     self.assertIn("import ontautology as ot", imports)
-        audit = "\n".join(re.findall(r"(?m)^(?:from|import) .*", (ROOT / "gh_audit/gh_audit.py").read_text(encoding="utf-8")))
+        audit = "\n".join(re.findall(r"(?m)^(?:from|import) .*", (ROOT / "tautolib/gh_audit.py").read_text(encoding="utf-8")))
         self.assertIn("import ontautology as ot", audit)
 
     def test_every_public_name_is_callable(self):
@@ -850,7 +852,7 @@ class CasesTests(unittest.TestCase):
 
     def test_marker_template_and_custom_slots_are_explicit_in_every_case(self):
         from test_ontautology import run_cli
-        from ontautology_shared.markers import MARKERS
+        from tautolib.markers import MARKERS
         corpus = concepts()
         corpus["cases"][0]["markers"] = {"by way of": [{"role": "channel", "value": None}]}
         rows = tautology.cases(corpus)["cases"]
@@ -867,7 +869,7 @@ class CasesTests(unittest.TestCase):
             tautology.cases(corpus, require_markers=True)
 
     def test_meaning_requires_consistent_interpretation_in_one_case(self):
-        from ontautology_shared.markers import marker_slots
+        from tautolib.markers import marker_slots
         arg = {"meaning": "route", "expression": "via chat", "role": "channel", "value": "chat"}
         for change in ({"role": "place"}, {"value": "mail"}, {"value": None}):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "conflicting"):
@@ -920,7 +922,7 @@ class CasesTests(unittest.TestCase):
         from test_ontautology import run_cli
         diagram = ROOT / "tools/knowledgegraph.py"
         corpus = ROOT / "examples/concepts-20261115.json"
-        audit = run_cli(ROOT / "gh_audit/gh_audit.py", "audit", str(ROOT / "examples/audit-20261114.json"))
+        audit = run_cli(ROOT / "tautolib/gh_audit.py", "audit", str(ROOT / "examples/audit-20261114.json"))
         self.assertEqual(audit.returncode, 0, audit.stderr)
         first = run_cli(diagram, "-", "--focus", "repo:myon-bioinformatics/Aoi", data=audit.stdout.decode())
         second = run_cli(diagram, str(corpus), "--focus", "elem:連絡")

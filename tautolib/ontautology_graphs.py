@@ -22,7 +22,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
-import onto_path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from tautolib import onto_path  # noqa: E402
 
 __version__ = "0.1.0"
 TOOL_NAME = "ontautology-graphs"

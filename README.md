@@ -8,7 +8,7 @@
 
 `examples/ssis_vacuum_evidence.py` は、SSISの原子座標・力場パラメータとAoiの最適化記録から
 入力SHA・モデル・受理ステップ・エネルギー履歴の整合性を確認し、型付きグラフに変換する。
-検証には既存の `ontautology_shared.ontology.violations` を再利用する。
+検証には既存の `tautolib.ontology.violations` を再利用する。
 **計算の出典と記録の検査であり、分子力場の科学的正確性の証明ではない。**
 追加の実行時依存はない。
 
@@ -19,7 +19,7 @@
 | | 問い | 置き場 | 例データ |
 | --- | --- | --- | --- |
 | 🧩 第二弾 | 〇〇は何の要素があれば〇〇として成立するか。「〇〇は🔳🔳の類似」を集め、共通項と見分けから定義を作る | `ontautology.py`（define・roundtrip）＋ `tools/tautology.py`（rules・judge・equivalent） | `examples/concepts-20261115.json` |
-| 🔭 第一弾 | 多数のリポジトリの PR を、観測の履歴ごと1つのグラフで見る（親の監査ダッシュボード向け） | `gh_audit/gh_audit.py` | `examples/audit-20261114.json`・`examples/flutter-absorption.json` |
+| 🔭 第一弾 | 多数のリポジトリの PR を、観測の履歴ごと1つのグラフで見る（親の監査ダッシュボード向け） | `tautolib/gh_audit.py` | `examples/audit-20261114.json`・`examples/flutter-absorption.json` |
 
 どちらも同じ芯（辿る・循環・順序・根拠の段・鍵の昇格）の上に乗っています。Aoi の命題（逆・裏・対偶と判例）や TalkCompress の往復・判定モデルの延長線です。
 
@@ -36,7 +36,7 @@ flowchart LR
     N[Snapshot スナップショット]
   end
   subgraph MID["🔁 中間層 — 案件ごとに差し替え（今は2つ）"]
-    subgraph GH["🔭 第一弾 GitHub（gh_audit/）"]
+    subgraph GH["🔭 第一弾 GitHub（tautolib/gh_audit.py）"]
       P[PullRequest]
       W[ActionsRun]
       C[Commit]
@@ -86,7 +86,7 @@ flowchart LR
 | 層 | 役目 | 今あるもの |
 | --- | --- | --- |
 | 👀 監視層 | いつ・何を見たか（観測と履歴） | Observation・Snapshot（🔭 第一弾と 🧩 第二弾で共通。同じ関係 `observes`・`derived_from` を使い、`digest`・`timestamp` は本体にある） |
-| 🔁 中間層 | 案件ごとの実体。ここだけを差し替える | 🔭 第一弾 GitHub（`gh_audit/`）・🧩 第二弾 類似語集め（`concept_edges` と `examples/concepts-*.json`） |
+| 🔁 中間層 | 案件ごとの実体。ここだけを差し替える | 🔭 第一弾 GitHub（`tautolib/gh_audit.py`）・🧩 第二弾 類似語集め（`concept_edges` と `examples/concepts-*.json`） |
 | 🗂️ 管理層 | どの案件にも使うオントロジー | 📚 語彙の検査・🪜 根拠の段・⚖️ 定義・✅ 証明（本体と tools） |
 
 | 線 | 意味 |
@@ -95,21 +95,21 @@ flowchart LR
 | ══ 太線 | 管理層の関数で扱う（実装済み。🔭 は `validate` が `violations` を使い、🧩 は `define`・`rules` で定義を出す） |
 | ┄┄ 点線 | 中間層どうしをつなぐ関係の設計案（`represents`・`relatedConcept`・`classifiedAs`）。まだ実装していない |
 
-- 🔁 **案件を足すときは中間層を1つ足します。** 🔭 第一弾のやり方にならい、案件ごとにフォルダを切って語彙（`RELATIONS`）と読み込み・コマンドを置き、本体の口 `main(commands=..., load=...)` に差し込みます。語彙を引数で受ける `tools/ontology.violations` で検査できるので、管理層（本体と tools）は変えずに済みます。
+- 🔁 **案件を足すときは中間層を1つ足します。** 🔭 第一弾のやり方にならい、案件ごとにモジュールを分けて語彙（`RELATIONS`）と読み込み・コマンドを置き、本体の口 `main(commands=..., load=...)` に差し込みます。語彙を引数で受ける `tools/ontology.violations` で検査できるので、管理層（本体と tools）は変えずに済みます。
 - 🧪 **図とコードがずれないようにしています。** 実線の関係はコードの語彙にあること、点線の関係はまだ無いこと、中間層の2つの枠にそれぞれの語彙のクラスだけが入っていることをテストで確かめます。点線を実装したら、図も実線に直さないとテストが落ちます。
 
 ## 📂 構成
 
 ```
 ontautology.py          🧠🧩 本体（汎用だけ・標準ライブラリのみ。これ1本を vendor すれば動く）
-ontautology_graphs.py   🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
-onto_path.py            🧭 checkout の根（明示 > 環境変数 > 隣 > マーカーを上へ辿る）
+tautolib/               📦 内部サブ機能モジュール群
+  ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
+  onto_path.py          🧭 checkout の根（明示 > 環境変数 > 隣 > マーカーを上へ辿る）
+  gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
 tools/
   tautology.py          🧩⚖️ 第二弾の判定（規則・可逆な定義・真理値表）、証明の段までの距離
   ontology.py           📚 語彙の違反を全部挙げる・鍵に昇格できる属性の組
   knowledgegraph.py     🕸️ 親の fleet コードと同じ名前・形の答え
-gh_audit/               🔭 第一弾だけのフォルダ（第一弾の enhancement はここへ）
-  gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
 vendor/                 📦 親から借りるもの（vendor.lock.json で SHA 固定）: py_launch.cjs・fleet_check.py
 examples/               🌱 第二弾の類似コーパス、第一弾の監査スナップショット・移管台帳
 tests/                  🧪 unittest（Redis の答え合わせは任意）
@@ -120,7 +120,7 @@ docs/                   🖼️ 概念図（repository-concept.png）、📝 方
 | :---: | :---: |
 | <img src="https://myon-bioinformatics.github.io/OnTautoLogy/icon.png" alt="アイコン" width="96"> | <img src="https://myon-bioinformatics.github.io/OnTautoLogy/favicon.png" alt="ファビコン" width="32"> |
 
-依存は 🔭 第一弾（gh_audit）→ 🧰 tools → 🧠 本体 の一方向です。🔭 第一弾は `gh_audit/` に閉じていて、本体と tools は gh_audit を読みません（テストで固定）。🧩 第二弾は汎用なので本体と `tools/tautology.py` にあります。
+依存は 🔭 第一弾（`tautolib/gh_audit.py`）→ 🧰 tools → 🧠 本体 の一方向です。🔭 第一弾は `tautolib/gh_audit.py` に閉じていて、本体と tools は `gh_audit` を読みません（テストで固定）。🧩 第二弾は汎用なので本体と `tools/tautology.py` にあります。
 
 ## 🚀 すぐ試す
 
@@ -138,10 +138,10 @@ python -S tools/tautology.py wobble examples/concepts-20261115.json シャケ �
 python -S ontautology.py define examples/concepts-20261115.json ギター ピカチュウ 鮭 iPhone エナジードリンク ルイージ   # 🧩 類と種差
 python -S ontautology.py roundtrip examples/concepts-20261115.json カフェイン含有 飲料                     # 🔁 要素 → 語の往復
 
-# 🔭 第一弾（gh_audit/）
-python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o graph.json   # スナップショット → グラフ（複数渡すと履歴）
-python -S gh_audit/gh_audit.py plan  graph.json                                  # main 未導入の PR の依存順
-python -S gh_audit/gh_audit.py transfers examples/flutter-absorption.json        # Flutter の未吸収機能
+# 🔭 第一弾（tautolib/gh_audit.py）
+python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o graph.json   # スナップショット → グラフ（複数渡すと履歴）
+python -S tautolib/gh_audit.py plan  graph.json                                  # main 未導入の PR の依存順
+python -S tautolib/gh_audit.py transfers examples/flutter-absorption.json        # Flutter の未吸収機能
 
 python -S -m unittest discover -s tests
 ```
@@ -151,27 +151,27 @@ Node からは親の起動役を通します（ツールごとの `.mjs` / `.cjs
 ```sh
 node vendor/py_launch.cjs -- ontautology.py define examples/concepts-20261115.json ギター
 node vendor/py_launch.cjs -- tools/tautology.py rules examples/concepts-20261115.json
-node vendor/py_launch.cjs -- gh_audit/gh_audit.py audit examples/audit-20261114.json -o graph.json
+node vendor/py_launch.cjs -- tautolib/gh_audit.py audit examples/audit-20261114.json -o graph.json
 node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b"]' '["AND",["NOT","a"],["NOT","b"]]'   # 関数を名前で
 ```
 
-`uv tool install .`（または `uv tool install git+https://github.com/myon-bioinformatics/OnTautoLogy.git`）で入るのは本体の `ontautology` コマンドです。tools と gh_audit はチェックアウトから使います。`ontautology_graphs` は同じインストールで import できます。
+`uv tool install .`（または `uv tool install git+https://github.com/myon-bioinformatics/OnTautoLogy.git`）で入るのは本体の `ontautology` コマンドです。tools と `gh_audit` はチェックアウトから使います。`tautolib`（`tautolib.ontautology_graphs` 等）は同じインストールで import できます。
 
 ## 🕸️ 汎用のグラフ手続き
 
-辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れは `ontautology_graphs.py` にあります。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
+辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れは `tautolib/ontautology_graphs.py` にあります。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
 各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
 ```sh
-python -S ontautology_graphs.py collapse graph.json directions.json
-python -S ontautology_graphs.py basis graph.json --json
-python -S ontautology_graphs.py cycle graph.json
-python -S ontautology_graphs.py transitive graph.json
-python -S ontautology_graphs.py spof graph.json rootA rootB
-python -S ontautology_graphs.py cover cover.json
-python -S ontautology_graphs.py near graph.json
-python -S ontautology_graphs.py lag --repo . --ref main --sha <pinned>
+python -S tautolib/ontautology_graphs.py collapse graph.json directions.json
+python -S tautolib/ontautology_graphs.py basis graph.json --json
+python -S tautolib/ontautology_graphs.py cycle graph.json
+python -S tautolib/ontautology_graphs.py transitive graph.json
+python -S tautolib/ontautology_graphs.py spof graph.json rootA rootB
+python -S tautolib/ontautology_graphs.py cover cover.json
+python -S tautolib/ontautology_graphs.py near graph.json
+python -S tautolib/ontautology_graphs.py lag --repo . --ref main --sha <pinned>
 ```
 
 - `collapse` は `mutual` または `undirected` の関係について、`a→b` と `b→a` を `a≤b` 側に畳みます。両方向があるときは逆向きを本数にかかわらず落とします（`a→b` が1本、`b→a` が2本なら `a→b` が1本残ります）。`a≤b` 側の多重辺は残します。長さ2の往復を独立閉路に数えないためです。`forward` と `directed`、および向きの指定が無い関係はそのまま残します。自己ループは対ではないので残します。`counts.edges` が入力の本数、`counts.collapsed_edges` が畳んだあとの本数です。
@@ -187,7 +187,7 @@ Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness
 
 ## 経路
 
-checkout の場所は `onto_path.py` が決めます。正本は ONTO の同じファイルで、これはその複製です。関数の本体は同じで、根の名前と環境変数だけがこのリポジトリ用です。解決の順は、明示のオプション、環境変数、隣の checkout、マーカーを上へ辿る、です。
+checkout の場所は `tautolib/onto_path.py` が決めます。正本は ONTO の `onto_path.py` で、これはその複製です。関数の本体は同じで、根の名前と環境変数だけがこのリポジトリ用です。解決の順は、明示のオプション、環境変数、隣の checkout、マーカーを上へ辿る、です。
 
 | 根 | 環境変数 | 隣のディレクトリ | マーカー | オプション |
 | --- | --- | --- | --- | --- |
@@ -207,7 +207,7 @@ python -S examples/wave_relations.py
 
 ## 🗂️ オントロジーを並べて見る
 
-| | 🧩 第二弾（本体・`tools/tautology.py`） | 🔭 第一弾（`gh_audit/`） |
+| | 🧩 第二弾（本体・`tools/tautology.py`） | 🔭 第一弾（`tautolib/gh_audit.py`） |
 | --- | --- | --- |
 | 入力 | `ontautology-concepts/1`（seeds・similar・concepts・names・maybe） | `integration-audit/3`（監査スナップショット） |
 | 👀 監視層 | Observation（観測した概念ごと）・Snapshot（コーパスごと） | Observation（PR ごと）・Snapshot（スナップショットごと） |
@@ -301,7 +301,7 @@ flowchart TD
 
 本体の芯を組み合わせて、名前の意味（オントロジー → トートロジー）に沿った問いに答えます。実装を二重に持たず、芯を呼ぶだけです。
 
-| ファイル | 関数 | 🧩 第二弾で | 🔭 第一弾（`gh_audit/`）で |
+| ファイル | 関数 | 🧩 第二弾で | 🔭 第一弾（`tautolib/gh_audit.py`）で |
 | --- | --- | --- | --- |
 | ⚖️ `tautology.py` | `holds` `judge` `rules` `holdout` `guess` `guess_report` `wobble` `cases` `equivalent` | 規則での判定・定義・初見とマスクでの評価・当てっこ・名前の表記揺れ・観測した事例と判断・真理値表（CLI あり） | ➖ |
 | ✅ `tautology.py` | `standing` `gaps` `entailed` | 定義が立つ段・証明未満の辺 | 監査の辺が立つ段・証明未満の辺 |
@@ -310,7 +310,7 @@ flowchart TD
 
 ## 📊 例データでの結果を並べて見る
 
-どちらも同じ芯のコマンドで問えます（🧩 第二弾は `python -S tools/tautology.py`、🔭 第一弾は `python -S gh_audit/gh_audit.py` に続けて実行）。
+どちらも同じ芯のコマンドで問えます（🧩 第二弾は `python -S tools/tautology.py`、🔭 第一弾は `python -S tautolib/gh_audit.py` に続けて実行）。
 
 | 問い | 🧩 第二弾 `examples/concepts-20261115.json` | 🔭 第一弾 `examples/audit-20261114.json` |
 | --- | --- | --- |
@@ -612,9 +612,9 @@ Portfolio のチャットと CLI は `ontautology.GuessGame` を共有します�
 - 🆔 概念 ID は seeds の 11 語にだけ付けています。
 - 📋 `cases` は事例の要素がそのまま概念の要素と同じ言葉のときだけ当てられます。発言から要素を読み取る（意味解釈）と、6W1H の値が抽象的すぎないかの確認は、中間層（判定モデル）の仕事として `to_model` に残しています。事例と判断はまだグラフに入れていません（人の名前をノードにしない形を #19 で決めてから）。
 
-## 🔭 第一弾: GitHub 監査（`gh_audit/`）
+## 🔭 第一弾: GitHub 監査（`tautolib/gh_audit.py`）
 
-第一弾は `gh_audit/gh_audit.py` に閉じています。GitHub 固有のもの（リポジトリ・PR・コミット・run・job・タスク・移管）はここだけに置き、本体と tools には入れません。第一弾の enhancement はこのフォルダに足します。
+第一弾は `tautolib/gh_audit.py` に閉じています。GitHub 固有のもの（リポジトリ・PR・コミット・run・job・タスク・移管）はここだけに置き、本体と tools には入れません。第一弾の enhancement はこのモジュールに足します。
 
 入力は継続監査サイトの「統合証跡JSON」（`integration-audit/3`）です。観測 JSON の `{"aoi_integration": {...}}` で包まれた形も受け付けます。GitHub への取得・書き込みは行いません。
 
@@ -707,7 +707,7 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 | 🧩 `define CORPUS [CONCEPT...]` | 類似コーパス | 類・種差・往復判定 |
 | 🔁 `roundtrip CORPUS ELEM...` | 類似コーパス | 要素をすべて満たす概念（一意・衝突・空） |
 
-🔭 第一弾 — `gh_audit/gh_audit.py`
+🔭 第一弾 — `tautolib/gh_audit.py`
 
 | コマンド | 入力 | 答え |
 | --- | --- | --- |
@@ -717,7 +717,7 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 | 🐢 `turtle GRAPH` | 監査グラフ | RDF/Turtle |
 | 📦 `transfers LEDGER` | 移管台帳 | 未吸収・移管先・受入の整合性 |
 
-`tools/tautology.py` と `gh_audit/gh_audit.py` は本体の口 `main(commands=..., load=...)` に自分のコマンドを足すので、🧠 のコマンドもそのまま使え、CLI・標準入力の決まり・終了コードは1つです。「どれでも」は類似コーパス・素の `{"edges": [...], "nodes": [...]}`・（🔭 第一弾の CLI なら）監査グラフです。全コマンドに `-o FILE` があり、ファイル名を `-` にすると標準入力の UTF-8 JSON を読みます（1コマンドにつき1回）。
+`tools/tautology.py` と `tautolib/gh_audit.py` は本体の口 `main(commands=..., load=...)` に自分のコマンドを足すので、🧠 のコマンドもそのまま使え、CLI・標準入力の決まり・終了コードは1つです。「どれでも」は類似コーパス・素の `{"edges": [...], "nodes": [...]}`・（🔭 第一弾の CLI なら）監査グラフです。全コマンドに `-o FILE` があり、ファイル名を `-` にすると標準入力の UTF-8 JSON を読みます（1コマンドにつき1回）。
 
 終了コード: `0` 答えた / `1` 入力エラー / `2` 答えたが要確認（所見・循環・ブロック・未知のノード・鍵にならない・差分あり・定義の衝突や未観測・可逆でない・同値でない）。`2` は道具の失敗ではなく、入力についての答えです。
 
@@ -726,7 +726,7 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 保存したグラフを調べるときは、Aoi と同じく Python の隔離オプションをスクリプト名の前に置き、入力パスをコマンドの後に渡します。
 
 ```sh
-python -I -S gh_audit/gh_audit.py audit examples/audit-20261114.json | python -I -S tools/tautology.py evaluate - --type Observation --rule OR NOT merged NOT draft > result.json
+python -I -S tautolib/gh_audit.py audit examples/audit-20261114.json | python -I -S tools/tautology.py evaluate - --type Observation --rule OR NOT merged NOT draft > result.json
 ```
 
 この例では各観測の「マージ済みならドラフトではない」を確認します。変数はノード直下の真偽値属性名です。必要な属性が欠損・null・真偽値以外なら、その観測を unknown として属性名を返します。辺をたどる規則は対象外です。入力に `-` を渡すと標準入力を読み、`-o` で結果を保存できます。違反・未確定・対象0件は終了コード2です。
@@ -742,7 +742,7 @@ python -I -S gh_audit/gh_audit.py audit examples/audit-20261114.json | python -I
 ```python
 import ontautology as OTL
 from tools import tautology
-from gh_audit import gh_audit
+from tautolib import gh_audit
 
 tautology.rules(corpus, "ギター")["definition"]       # 🧩 第二弾: 可逆な最初の規則
 OTL.define_concepts(corpus, ["ギター"])                 # 🧩 第二弾: 類と種差
@@ -967,7 +967,7 @@ JSON の表示は Python 標準ライブラリだけで動く。`--focus` にノ
 
 ```sh
 # 第一弾：既存の監査から Aoi に直接つながる関係を表示
-python -S gh_audit/gh_audit.py audit examples/audit-20261114.json -o audit.json
+python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o audit.json
 python -S tools/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
 
 # 第二弾：コーパスに登録された「連絡」と概念の関係を表示
@@ -988,7 +988,7 @@ OTL をインストールした Python から次の入口を使う。TOO など�
 [ONTO](https://github.com/myon-bioinformatics/ONTO) の直下にある `ontology.py` と `knowledgegraph.py` が共通実装の正本。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
-from ontautology_shared import ontology, knowledgegraph
+from tautolib import ontology, knowledgegraph
 
 findings = ontology.violations(graph, vocabulary)
 cycles = knowledgegraph.relation_cycles(graph["edges"])

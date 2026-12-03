@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ontautology_shared.markers import marker_slots
+from tautolib.markers import marker_slots
 
 OPENING = "........" * 3 + "...WB..." + "...BW..." + "........" * 3
 SQUARES = [f"{file}{rank}" for rank in range(1, 9) for file in "abcdefgh"]
@@ -76,7 +76,7 @@ def opening_cases():
 
 def graph(positions, *, preview=False):
     from rdflib import Graph, Literal, RDF, RDFS
-    from ontautology_shared.truth import OT, add_markers
+    from tautolib.truth import OT, add_markers
 
     result = Graph()
     result.bind("ot", OT)

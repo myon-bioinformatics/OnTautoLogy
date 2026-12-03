@@ -14,10 +14,10 @@ from rdflib.namespace import DCTERMS
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from gh_audit.gh_audit import audit, plan, transfer_report, turtle
+from tautolib.gh_audit import audit, plan, transfer_report, turtle
 from ontautology import concept_edges, define_concepts
 from ontautology_shared._onto.knowledgegraph import graph_mermaid, mermaid_renderer_js
-from ontautology_shared.truth import judgment_graph
+from tautolib.truth import judgment_graph
 from tools import tautology
 from examples.relation_holdout import replay
 from examples import detail_propositions, reversi
