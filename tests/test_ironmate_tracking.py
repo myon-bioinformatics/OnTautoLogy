@@ -9,7 +9,7 @@ import io
 
 import ontautology as ot
 from ontautology_shared._onto import knowledgegraph
-from examples.ironmate_tracking import main, tracking_graph
+from examples.ironmate_tracking import duplication_graph, main, tracking_graph
 
 
 def receipt(before, after, *, lexical=False, truncated=False):
@@ -95,6 +95,101 @@ class TrackingTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
             self.assertFalse(output.exists())
+
+
+
+    def test_duplication_projection_separates_member_and_rule_scope(self):
+        def row(rule, slide, member, old, new):
+            return {"rule": rule, "slide": slide, "member": member,
+                    "source_id": old, "new_id": new, "count": 1,
+                    "source_document_sha256": "a"*64, "operation": "duplicate_shapes",
+                    "name": "copy"}
+        a, b = "ppt/slides/slide1.xml", "ppt/slides/slide2.xml"
+        rows = [row(0, 2, a, 2, 3), row(1, 1, b, 2, 3), row(2, 2, a, 3, 4)]
+        data = {"dry_run": False, "change_count": len(rows), "changes": rows}
+        raw = json.dumps(data).encode()
+        graph = duplication_graph("book", raw)
+        self.assertEqual(graph, duplication_graph("book", raw))
+        copies = [n for n in graph["nodes"] if n["type"] == "ReportedNativeCopy"]
+        self.assertEqual({(n["member"], n["native_id"]) for n in copies}, {(a,3),(b,3),(a,4)})
+        self.assertEqual(len({n["id"] for n in copies}), 3)
+        relations = {e["source"]: e["target"] for e in graph["edges"] if e["kind"] == "copiedFrom"}
+        by_scope = {(n["member"], n["native_id"]): n["id"] for n in copies}
+        self.assertEqual(relations[by_scope[(a,4)]], by_scope[(a,3)])
+        self.assertNotEqual(relations[by_scope[(a,3)]], relations[by_scope[(b,3)]])
+        self.assertEqual(knowledgegraph.relation_cycles(graph["edges"]), [])
+        self.assertIn("output package bytes", graph["not_verified"])
+        for position, mutation in ((1, {"member": a}), (1, {"source_document_sha256": "b"*64}),
+                                   (2, {"new_id": 3}), (2, {"rule": 0}),
+                                   (0, {"source_id": True}), (1, {"member": "../other.xml"})):
+            changed = [dict(r) for r in rows]
+            changed[position].update(mutation)
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                duplication_graph("book", json.dumps({**data, "changes": changed}).encode())
+        for patch in ({"dry_run": True}, {"change_count": 0}):
+            with self.assertRaises(ValueError):
+                duplication_graph("book", json.dumps({**data, **patch}).encode())
+
+    def test_real_ironmate_duplication_receipt_from_pinned_provider(self):
+        import os
+        import runpy
+        import sys
+
+        source = os.environ.get("OTL_IRONMATE_ROOT")
+        if not source:
+            self.skipTest("real provider checkout is supplied by the existing CI test lane")
+        provider = Path(source).resolve(strict=True)
+        fixture = provider / "docs/evidence/pr97-layout/source.pptx"
+        self.assertTrue(fixture.is_file())
+        cli = runpy.run_path(str(Path(__file__).resolve().parents[1] / "vendor/cli_args.py"))
+        # Reuse the actual writer and existing package shell. Do not modify the fixture.
+        script = """
+import sys, json, hashlib
+from pathlib import Path
+from zipfile import ZipFile
+sys.path.insert(0, sys.argv[1])
+from ironlib.pptx_mapping import write_slide_xml
+from ironlib.pptx_ooxml import ordered_slide_members, shape_ids
+from ironlib.xml_structure import write_replaced_members
+from ironlib.pptx_replace import transform
+fixture, root = Path(sys.argv[2]), Path(sys.argv[3])
+source, output = root / "source.pptx", root / "copy.pptx"
+original = fixture.read_bytes()
+payload = write_slide_xml({"objects": [{"op": "text", "name": "Source", "options":
+    {"x": 1, "y": 1, "w": 2, "h": 1}, "paragraphs": [{"runs": [{"text": "日本語"}]}]}]}, ids=[2])
+with ZipFile(fixture) as old:
+    member = ordered_slide_members(old)[0]
+    write_replaced_members(old, source, {member: payload})
+before = source.read_bytes()
+receipt = transform(source, [
+    {"operation": "duplicate_shapes", "slide": 1, "shape_ids": [2]},
+    {"operation": "duplicate_shapes", "slide": 1, "shape_ids": [3]}],
+    destination=output)
+with ZipFile(output) as after:
+    assert shape_ids(after.read(member)) == [2, 3, 4]
+assert fixture.read_bytes() == original and source.read_bytes() == before
+assert all(row["source_document_sha256"] == hashlib.sha256(before).hexdigest()
+           and row["member"] == member for row in receipt["changes"])
+print(json.dumps(receipt))
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ}
+            env.update({k: tmp for k in ("HOME", "USERPROFILE", "TMP", "TEMP", "TMPDIR")})
+            result = cli["run_command_bytes"](
+                cli["Command"]((sys.executable, "-I", "-S", "-c", script, str(provider), str(fixture), tmp)),
+                cwd=root, env=cli["build_env"](env, inherit=False), stdin=b"",
+                timeout=30, max_output_bytes=65536)
+            graph = duplication_graph("actual-fixture", result.stdout)
+            copies = {n["native_id"]: n["id"] for n in graph["nodes"] if n["type"] == "ReportedNativeCopy"}
+            relations = {e["source"]: e["target"] for e in graph["edges"] if e["kind"] == "copiedFrom"}
+            self.assertEqual(set(copies), {3,4})
+            self.assertEqual(relations[copies[4]], copies[3])
+            self.assertTrue((root / "copy.pptx").is_file())
+            data = json.loads(result.stdout)
+            data["changes"][1]["member"] = "ppt/slides/other.xml"
+            with self.assertRaises(ValueError):
+                duplication_graph("actual-fixture", json.dumps(data).encode())
 
 
 if __name__ == "__main__":

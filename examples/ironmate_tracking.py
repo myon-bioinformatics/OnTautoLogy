@@ -136,10 +136,101 @@ def tracking_graph(document, receipts):
     return result
 
 
+def duplication_graph(document, raw):
+    """Project one published duplication-only batch, not inferred XML identity.
+
+    Scope native IDs to the caller's document, input package hash, exact
+    receipt and member. Link a reused copy only inside the observed batch.
+    """
+    if type(document) is not str or not document.strip() or len(document) > 512:
+        raise ValueError("expected a bounded document identity")
+    if type(raw) is not bytes or not 0 < len(raw) <= MAX_RECEIPT_BYTES:
+        raise ValueError("receipt size limit")
+    data = ot.parse_evidence_json(raw.decode("utf-8"))
+    if (type(data) is not dict or set(data) != {"dry_run", "changes", "change_count"}
+            or data["dry_run"] is not False or type(data["changes"]) is not list
+            or not 1 <= len(data["changes"]) <= MAX_TOTAL_CHANGES
+            or type(data["change_count"]) is not int
+            or data["change_count"] != len(data["changes"])):
+        raise ValueError("expected a published duplication-only receipt")
+    receipt_sha = hashlib.sha256(raw).hexdigest()
+    fields = {"rule", "slide", "operation", "source_document_sha256", "member",
+              "count", "source_id", "new_id", "name"}
+    source_sha = prefix = None
+    nodes, edges, by_id, created = [], [], {}, {}
+    slide_parts, part_slides, rule_parts, used = {}, {}, {}, set()
+    last_rule = -1
+
+    def add(identity, kind, **facts):
+        nodes.append({"id": identity, "type": kind, **facts})
+        return identity
+
+    def edge(source, kind, target):
+        edges.append({"source": source, "kind": kind, "target": target,
+                      "basis": "observed", "lock": receipt_sha})
+
+    def native(member, identity, kind, **facts):
+        return add(prefix + ":native:" + ot.digest(member) + ":" + str(identity),
+                   kind, member=member, native_id=identity, **facts)
+
+    for index, row in enumerate(data["changes"]):
+        if (type(row) is not dict or set(row) != fields
+                or row["operation"] != "duplicate_shapes"
+                or type(row["count"]) is not int or row["count"] != 1
+                or any(type(row[k]) is not int for k in ("rule", "slide", "source_id", "new_id"))
+                or not 0 <= row["rule"] < MAX_TOTAL_CHANGES
+                or not 1 <= row["slide"] <= 2000
+                or not 1 <= row["source_id"] < row["new_id"] <= 0xFFFFFFFF
+                or type(row["name"]) is not str or len(row["name"]) > 4096):
+            raise ValueError("invalid native duplication observation")
+        sha = ot.require_sha256(row["source_document_sha256"])
+        if source_sha is None:
+            source_sha = sha
+            prefix = "native-copy:" + ot.digest([document, source_sha, receipt_sha])
+        if sha != source_sha:
+            raise ValueError("mixed source document hashes")
+        member, slide, rule = row["member"], row["slide"], row["rule"]
+        if (type(member) is not str or not 0 < len(member) <= 512 or not member.endswith(".xml")
+                or any(c in member for c in ("\\", ":", "\x00"))
+                or any(p in ("", ".", "..") for p in member.split("/"))):
+            raise ValueError("invalid native member scope")
+        if (slide_parts.setdefault(slide, member) != member
+                or part_slides.setdefault(member, slide) != slide
+                or rule_parts.setdefault(rule, member) != member):
+            raise ValueError("conflicting slide/member scope")
+        if rule not in (last_rule, last_rule + 1) or (last_rule == -1 and rule != 0):
+            raise ValueError("noncontiguous duplication rule order")
+        last_rule = rule
+        source, copy = (member, row["source_id"]), (member, row["new_id"])
+        if (rule, source) in used or copy in by_id or created.get(source, -1) >= rule:
+            raise ValueError("conflicting native identity or rule")
+        used.add((rule, source))
+        if source not in by_id:
+            by_id[source] = native(source[0], source[1], "ReportedNativeSource")
+        by_id[copy] = native(copy[0], copy[1], "ReportedNativeCopy", created_rule=rule)
+        created[copy] = rule
+        observation = add(prefix + ":observation:" + str(index), "DuplicationObservation",
+                          sequence=index, rule=rule, slide=slide, member=member,
+                          source_id=source[1], new_id=copy[1], receipt_sha256=receipt_sha)
+        edge(observation, "observedSource", by_id[source])
+        edge(observation, "observedCopy", by_id[copy])
+        edge(by_id[copy], "copiedFrom", by_id[source])
+    result = build_graph(nodes, edges, schema="ironmate-duplication-graph/1")
+    if ot.check(result["edges"], [node["id"] for node in result["nodes"]]):
+        raise ValueError("invalid projected duplication graph")
+    result.update(document=document, source_document_sha256=source_sha,
+                  receipt_sha256=receipt_sha, order="receipt-rule-order",
+                  verified=["receipt syntax", "scoped reported identities", "graph references"],
+                  not_verified=["source package bytes", "output package bytes", "timestamps",
+                                "identity outside this edit batch", "Office semantic validity"])
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--document", required=True, help="caller-defined stable document/part identity")
-    parser.add_argument("receipts", type=Path, nargs="+", help="Ironmate diff JSON in observed order")
+    parser.add_argument("--duplication", action="store_true", help="project one published native duplication-only batch")
+    parser.add_argument("receipts", type=Path, nargs="+", help="Ironmate receipts in observed order")
     parser.add_argument("-o", "--output", type=Path, help="exclusive graph JSON output")
     args = parser.parse_args(argv)
     try:
@@ -152,7 +243,10 @@ def main(argv=None):
             if len(raw) > MAX_RECEIPT_BYTES:
                 raise ValueError("receipt size limit")
             receipts.append(raw)
-        result = tracking_graph(args.document, receipts)
+        if args.duplication and len(receipts) != 1:
+            raise ValueError("expected one duplication batch")
+        result = (duplication_graph(args.document, receipts[0]) if args.duplication
+                  else tracking_graph(args.document, receipts))
         text = json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
         if args.output is None:
             sys.stdout.write(text)

@@ -69,9 +69,29 @@ jobs:
       - name: Exercise installed shared API from outside the checkout
         if: steps.paths.outputs.docs_only != 'true'
         run: uv run --no-project python -S scripts/ci_checks.py verify-installed-wheel --temp-dir "${{ runner.temp }}"
+      - name: Check out verified Ironmate native duplication provider
+        if: steps.paths.outputs.docs_only != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/Ironmate
+          ref: 8ab4b096ed6a2d14cab6e8115875fc3af2a46cc8
+          path: .test-deps/ironmate
+          persist-credentials: false
+          sparse-checkout: |
+            /ironlib/
+            /vendor/
+            /docs/evidence/pr97-layout/source.pptx
+          sparse-checkout-cone-mode: false
+      - name: Verify Ironmate lineage on Python 3.12
+        if: steps.paths.outputs.docs_only != 'true'
+        env:
+          OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
+        run: uv run --no-project --python 3.12 python -S -m unittest discover -s tests -p test_ironmate_tracking.py -v
       # One suite, native JUnit. Existing subprocess tests exercise the actual -S runtime.
       - name: Run tests with native JUnit
         if: steps.paths.outputs.docs_only != 'true'
+        env:
+          OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - run: uv run --no-project python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'
