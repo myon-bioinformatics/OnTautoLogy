@@ -150,6 +150,13 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, upload)
+        lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
+        self.assertIn("--python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml", lineage)
+        upload = lineage.split("name: Preserve Ironmate lineage JUnit (including failed tests)", 1)[1]
+        for expected in ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}",
+                         "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
+                         "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, upload)
         self.assertIn("docs_only: ${{ steps.paths.outputs.docs_only }}", fleet.workflow_job(ROOT, "test"))
         graph = fleet.workflow_job(ROOT, "graph-exchange")
         self.assertIn("OTL_EXPORT_DIR: graph-exports", graph)
@@ -158,7 +165,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
         for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
-                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('[\"junit-py3.15/junit.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('[\"junit-py3.15/junit.xml\",\"junit-ironmate-py3.12/ironmate-py3.12.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
                          "commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}",
                          "log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}", "contents: read", "actions: read",
                          "reusable-junit-identity.yml@main"):

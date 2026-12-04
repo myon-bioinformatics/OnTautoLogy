@@ -86,7 +86,15 @@ jobs:
         if: steps.paths.outputs.docs_only != 'true'
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
-        run: uv run --no-project --python 3.12 python -S -m unittest discover -s tests -p test_ironmate_tracking.py -v
+        run: uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml
+      - name: Preserve Ironmate lineage JUnit (including failed tests)
+        if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-ironmate-py3.12
+          path: reports/ironmate-py3.12.xml
+          if-no-files-found: error
+          retention-days: 14
       # One suite, native JUnit. Existing subprocess tests exercise the actual -S runtime.
       - name: Run tests with native JUnit
         if: steps.paths.outputs.docs_only != 'true'
@@ -270,7 +278,7 @@ jobs:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
       log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}
-      expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('["junit-py3.15/junit.xml"{0}{1}]', needs.redis.result != 'skipped' && ',"junit-redis/redis.xml"' || '', needs.graph-exchange.result != 'skipped' && ',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"' || '') }}
+      expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('["junit-py3.15/junit.xml","junit-ironmate-py3.12/ironmate-py3.12.xml"{0}{1}]', needs.redis.result != 'skipped' && ',"junit-redis/redis.xml"' || '', needs.graph-exchange.result != 'skipped' && ',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"' || '') }}
       artifact-pattern: "junit-*"
       output-artifact: failure-identity
 
