@@ -37,6 +37,26 @@ def run_cli(script, *args, data='{}', seed='1'):
     )
 
 
+class EvidenceInput(unittest.TestCase):
+    def test_strict_evidence_json_and_reported_sha(self):
+        self.assertEqual(ot.parse_evidence_json('{"x":[1,0.25,"日本語",null]}'),
+                         {"x": [1, 0.25, "日本語", None]})
+        self.assertEqual(ot.require_sha256("a0" * 32), "a0" * 32)
+        for value in (None, True, "A" * 64, "g" * 64, "a" * 63, "a" * 65):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "SHA-256"):
+                ot.require_sha256(value)
+        for raw, reason in (
+            ('{"x":{"y":1,"y":2}}', "duplicate JSON key"),
+            ('{"x":NaN}', "nonfinite JSON"),
+            ('{"x":Infinity}', "nonfinite JSON"),
+            ('{"x":-Infinity}', "nonfinite JSON"),
+            ('{"x":1e9999}', "nonfinite JSON"),
+            ('[' * (sys.getrecursionlimit() + 100), "nesting limit"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                ot.parse_evidence_json(raw)
+
+
 class JsonTransport(unittest.TestCase):
     script = Path(__file__).resolve().parent.parent / 'ontautology.py'
 

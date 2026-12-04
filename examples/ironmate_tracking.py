@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -27,25 +26,6 @@ KINDS = {"node-changed", "attributes-changed", "text-changed", "cdata-changed",
          "comment-changed", "pi-changed", "children-reordered", "children-changed"}
 
 
-def _sha(value):
-    if type(value) is not str or not re.fullmatch(r"[0-9a-f]{64}", value):
-        raise ValueError("expected SHA-256")
-    return value
-
-
-def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON key")
-        result[key] = value
-    return result
-
-
-def _reject_constant(value):
-    raise ValueError("nonfinite JSON value")
-
-
 def _path(value):
     if (type(value) is not list or len(value) > 65
             or any(type(index) is not int or not 0 <= index < 20000 for index in value)):
@@ -56,16 +36,12 @@ def _path(value):
 def _receipt(raw):
     if type(raw) is not bytes or not 0 < len(raw) <= MAX_RECEIPT_BYTES:
         raise ValueError("receipt size limit")
-    try:
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique,
-                          parse_constant=_reject_constant)
-    except RecursionError as exc:
-        raise ValueError("receipt nesting limit") from exc
+    data = ot.parse_evidence_json(raw.decode("utf-8"))
     fields = {"schema", "bytes_equal", "structure_equal", "before_sha256",
               "after_sha256", "changes", "truncated"}
     if type(data) is not dict or set(data) != fields or data["schema"] != SCHEMA:
         raise ValueError("expected ironmate-xml-diff/1")
-    before, after = _sha(data["before_sha256"]), _sha(data["after_sha256"])
+    before, after = ot.require_sha256(data["before_sha256"]), ot.require_sha256(data["after_sha256"])
     if any(type(data[key]) is not bool for key in ("bytes_equal", "structure_equal", "truncated")):
         raise ValueError("invalid receipt flags")
     changes = data["changes"]
@@ -87,8 +63,8 @@ def _receipt(raw):
             "change_kind": change["kind"],
             "before_path": _path(change.get("before_path")),
             "after_path": _path(change.get("after_path")),
-            "before_sha256": _sha(change.get("before_sha256")),
-            "after_sha256": _sha(change.get("after_sha256")),
+            "before_sha256": ot.require_sha256(change.get("before_sha256")),
+            "after_sha256": ot.require_sha256(change.get("after_sha256")),
         })
     return data, facts, hashlib.sha256(raw).hexdigest()
 

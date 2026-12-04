@@ -40,12 +40,48 @@ from pathlib import Path
 
 BASIS = ("hypothesis", "derived", "observed", "proof")
 __all__ = ["BASIS", "check", "reach", "why", "order", "ladder",
-           "entailment", "evaluate_facts", "digest", "timestamp", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
+           "entailment", "evaluate_facts", "digest", "timestamp", "parse_evidence_json", "require_sha256", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
 
 
 def digest(value):
     """👀 Watch layer, shared by every use: the identity of a record (a snapshot, an observed value) — SHA-256 of its JSON."""
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def require_sha256(value, label="SHA-256"):
+    """Validate a reported SHA-256 identity without claiming to verify its source bytes."""
+    if type(value) is not str or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+        raise ValueError(f"{label} must be a 64-character lower-case SHA-256")
+    return value
+
+
+def parse_evidence_json(text):
+    """Decode a receipt without ambiguous keys or nonfinite numbers.
+
+    The evidence producer/adapter owns its own size and schema limits.
+    """
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError(f"nonfinite JSON value: {value}")
+
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            reject_constant(value)
+        return number
+
+    try:
+        return json.loads(text, object_pairs_hook=unique,
+                          parse_constant=reject_constant, parse_float=finite_float)
+    except RecursionError as exc:
+        raise ValueError("receipt nesting limit") from exc
 
 
 def timestamp(value):

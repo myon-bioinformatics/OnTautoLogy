@@ -8,9 +8,13 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import re
 import sys
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import ontautology as ot
 from ontautology_shared._onto import ontology
 
 VOCABULARY = {
@@ -34,12 +38,6 @@ def _close(a, b):
     return abs(a-b) <= 1e-9 * max(1.0, abs(a), abs(b))
 
 
-def _sha(value, name):
-    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
-        raise ValueError(f"{name} must be a 64-character lower-case SHA256")
-    return value
-
-
 def _positions(value, expected_nodes, label):
     if not isinstance(value, dict) or set(value) != set(expected_nodes):
         raise ValueError(f"{label}: atom keys disagree with the final structure")
@@ -57,8 +55,8 @@ def evidence_graph(report):
     """
     if not isinstance(report, dict) or report.get("schema") != "aoi-ssis-vacuum-relaxation/1":
         raise ValueError("expected aoi-ssis-vacuum-relaxation/1")
-    source = _sha(report.get("source_sha256"), "source_sha256")
-    parameters = _sha(report.get("parameters_sha256"), "parameters_sha256")
+    source = ot.require_sha256(report.get("source_sha256"), "source_sha256")
+    parameters = ot.require_sha256(report.get("parameters_sha256"), "parameters_sha256")
     status = report.get("status")
     if status not in STATUSES:
         raise ValueError("unknown optimizer status")
@@ -162,16 +160,7 @@ def main(argv=None):
             raw = handle.read(16*1024*1024+1)
         if len(raw) > 16*1024*1024:
             raise ValueError("report exceeds 16 Mi characters")
-        def no_duplicates(pairs):
-            obj = {}
-            for key, value in pairs:
-                if key in obj:
-                    raise ValueError("duplicate JSON key: "+key)
-                obj[key] = value
-            return obj
-        def no_constant(value):
-            raise ValueError("nonfinite JSON constant: "+value)
-        data = json.loads(raw, object_pairs_hook=no_duplicates, parse_constant=no_constant)
+        data = ot.parse_evidence_json(raw)
         result = evidence_graph(data)
         output = json.dumps(result, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
         if args.output:

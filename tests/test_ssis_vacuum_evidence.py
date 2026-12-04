@@ -2,6 +2,10 @@
 import copy
 import json
 import unittest
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 
 from examples.ssis_vacuum_evidence import VOCABULARY, evidence_graph
 from ontautology_shared._onto import ontology
@@ -60,6 +64,30 @@ class EvidenceTests(unittest.TestCase):
             change(value)
             with self.subTest(change=change), self.assertRaises(ValueError):
                 evidence_graph(value)
+
+    def test_direct_cli_uses_canonical_receipt_checks(self):
+        script = Path(__file__).resolve().parents[1] / "examples" / "ssis_vacuum_evidence.py"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, output = root / "receipt.json", root / "graph.json"
+            raw = json.dumps(fixture(), ensure_ascii=False)
+            for invalid, reason in (
+                (raw[:-1] + ', "schema":"aoi-ssis-vacuum-relaxation/1"}', "duplicate JSON key"),
+                (raw[:-1] + ', "extra":1e9999}', "nonfinite JSON"),
+            ):
+                source.write_text(invalid, encoding="utf-8")
+                completed = subprocess.run([sys.executable, "-I", "-S", str(script), str(source),
+                                            "--output", str(output)], cwd=root,
+                                           capture_output=True, text=True, timeout=30)
+                self.assertEqual(completed.returncode, 2, completed.stderr)
+                self.assertIn(reason, completed.stderr)
+                self.assertFalse(output.exists())
+            source.write_text(raw, encoding="utf-8")
+            completed = subprocess.run([sys.executable, "-I", "-S", str(script), str(source),
+                                        "--output", str(output)], cwd=root,
+                                       capture_output=True, text=True, timeout=30)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), evidence_graph(fixture()))
 
     def test_stalled_is_not_silent_success(self):
         value = fixture()
