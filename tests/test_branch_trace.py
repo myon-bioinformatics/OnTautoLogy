@@ -1,11 +1,13 @@
 """Check branch identity and both successors independently of the coverage suites."""
 import dis
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from branch_trace import BranchTrace, read_trace, static_arcs, trace_command
+from tautolib import load_vendored
+
+cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 
 class BranchTraceTests(unittest.TestCase):
@@ -38,7 +40,8 @@ class BranchTraceTests(unittest.TestCase):
 
             Path(path).write_text(source + "visit([False, True])\n", encoding="utf-8")
             dest = Path(directory, "trace.json")
-            subprocess.run(trace_command(path, dest, [path]), check=True)
+            result = cli_args.run_command(cli_args.Command(trace_command(path, dest, [path])))
+            self.assertEqual(result.returncode, 0, result.stderr)
             lines, arcs = read_trace(dest)[path]
             self.assertIn(4, lines)
             self.assertEqual(arcs, expected)

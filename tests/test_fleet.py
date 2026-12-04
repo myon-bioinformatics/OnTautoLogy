@@ -4,7 +4,6 @@ Node runs every tool through vendor/py_launch.cjs, so no per-tool .mjs/.cjs wrap
 """
 import json
 import os
-import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -20,6 +19,7 @@ from tautolib import load_vendored
 
 
 fleet = load_vendored("ontautology_fleet_check", "vendor/fleet_check.py")
+cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 EXAMPLE = ROOT / "examples/audit-20261114.json"
 needs_node = unittest.skipIf(fleet.node() is None, "Node 26+ not available (set NODE)")
@@ -29,8 +29,10 @@ def launch(*args):
     """``node vendor/py_launch.cjs --env-var PYTHON ARGS`` with PYTHON set to this interpreter."""
     env = {**os.environ, "PYTHON": sys.executable, "PYTHONIOENCODING": "utf-8"}
     env.pop("PY_LAUNCH_ERROR_FORMAT", None)
-    return subprocess.run([fleet.node(), str(ROOT / "vendor/py_launch.cjs"), "--env-var", "PYTHON", *args],
-                          cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    return cli_args.run_command(
+        cli_args.Command((fleet.node(), str(ROOT / "vendor/py_launch.cjs"), "--env-var", "PYTHON", *args)),
+        cwd=ROOT, env=env, encoding="utf-8", timeout=120,
+    )
 
 
 class FleetContracts(unittest.TestCase):
