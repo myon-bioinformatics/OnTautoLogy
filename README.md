@@ -1078,3 +1078,15 @@ inputの追加・更新・削除を適用して応答を返す。配列はfixtur
 ## 分岐計測の提供元
 
 `tests/branch_trace.py` の正本と分岐計測器固有のテストは xprobe に移管しました。`vendor.lock.json` が正本の SHA とライセンスを固定します。OnTautoLogy は対象コードとカバレッジの合格基準を維持し、独自の計測器を更新しません。
+
+#### Native duplication lineage (Ironmate)
+
+`python -S examples/ironmate_tracking.py --document fixture --duplication receipt.json`
+projects one published duplication-only batch from Ironmate #379 into an
+observed graph. The document identity, input package SHA-256, exact receipt
+hash, member and native ID scope the observations; later rules can copy an
+already reported copy within that batch. Dry-run, mixed-source, conflicting
+member/ID and out-of-order receipts are rejected. No identity outside the batch,
+output package digest or timestamps are inferred. Existing CI verifies the real
+provider at 8ab4b096ed6a2d14cab6e8115875fc3af2a46cc8 on Python 3.12 and 3.15, using its native XML and a disposable
+copy of its existing synthetic PPTX shell.
