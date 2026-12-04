@@ -2,7 +2,6 @@
 
 Node runs every tool through vendor/py_launch.cjs, so no per-tool .mjs/.cjs wrapper is kept here.
 """
-import importlib.util
 import inspect
 import json
 import os
@@ -17,14 +16,7 @@ import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
 
 
-def load_vendored(name, relpath):
-    """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / relpath)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
+from tautolib import load_vendored
 
 
 fleet = load_vendored("ontautology_fleet_check", "vendor/fleet_check.py")
@@ -217,7 +209,7 @@ class DeclarativeHelperTests(unittest.TestCase):
         from unittest.mock import patch
 
         helper = load_vendored("ontautology_ci_helper_test", "scripts/ci_checks.py")
-        cli = helper._load_cli_args()
+        cli = helper.cli_args
         for rc, expected in ((0, 0), (2, 0), (3, 3), (None, 1)):
             with self.subTest(returncode=rc), patch.object(cli, "run_command", return_value=SimpleNamespace(returncode=rc)) as run:
                 self.assertEqual(helper._cmd_audit_plan(Namespace(graph="graph.json")), expected)
@@ -229,7 +221,7 @@ class DeclarativeHelperTests(unittest.TestCase):
         from unittest.mock import patch
 
         helper = load_vendored("ontautology_ci_helper_test", "scripts/ci_checks.py")
-        cli = helper._load_cli_args()
+        cli = helper.cli_args
         with patch.object(cli, "run_command", return_value=SimpleNamespace(returncode=7)) as run:
             self.assertEqual(helper._cmd_build_pages(Namespace()), 7)
             self.assertEqual(run.call_count, 1)

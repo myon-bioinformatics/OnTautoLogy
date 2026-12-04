@@ -7,7 +7,6 @@ wave-relations report/delta checks, and follow-main rebuild/test checks.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import os
 import re
 import shutil
@@ -18,18 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _load_cli_args():
-    name = "ontautology_ci_checks_cli_args"
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, ROOT / "vendor/cli_args.py")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
+sys.path.insert(0, str(ROOT))
+from tautolib import load_vendored
+
+cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 
 def _cmd_verify_installed_wheel(args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     temp_dir = Path(args.temp_dir).resolve()
     wheels_dir = temp_dir / "wheels"
     consumer_dir = temp_dir / "consumer"
@@ -77,7 +71,6 @@ def _cmd_verify_installed_wheel(args: argparse.Namespace) -> int:
 
 
 def _cmd_audit_plan(args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     res = cli_args.run_command(
         cli_args.Command([sys.executable, "-S", str(ROOT / "tautolib/gh_audit.py"), "plan", args.graph]),
         cwd=ROOT,
@@ -116,7 +109,6 @@ def _cmd_wait_query_engines(args: argparse.Namespace) -> int:
 
 
 def _cmd_append_summary(args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     res = cli_args.run_command(
         cli_args.Command([sys.executable, str(ROOT / "tautolib/knowledgegraph.py"), args.graph]),
         cwd=ROOT,
@@ -136,7 +128,6 @@ def _cmd_append_summary(args: argparse.Namespace) -> int:
 
 
 def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     wave_wf = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
     clones = [("too", "TaxOntOy", "TOO_COMMIT"), ("tol", "TopOntoLogy", "TOL_COMMIT")]
     try:
@@ -181,7 +172,6 @@ def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
 
 
 def _cmd_build_pages(_args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     commands = [
         ["uv", "run", "--no-project", "--with", "rdflib==7.6.0", "python", "scripts/atlas.py", "site/atlas", "--renderer-output", "site/shared/mermaid.js"],
         ["uv", "run", "--no-project", "python", "-S", "examples/sibling_format.py", "page", "examples/wave-profiles.json", "site/relations"],
@@ -210,7 +200,6 @@ def _cmd_build_pages(_args: argparse.Namespace) -> int:
 
 
 def _cmd_build_wave_report(args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     gen_res = cli_args.run_command(
         cli_args.Command([sys.executable, "-S", str(ROOT / "examples/wave_relations.py"), args.input]),
         cwd=ROOT,
@@ -232,7 +221,6 @@ def _cmd_build_wave_report(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
-    cli_args = _load_cli_args()
     temp_dir = Path(args.temp_dir).resolve()
     temp_dir.mkdir(parents=True, exist_ok=True)
     base_path = temp_dir / "wave-base.json"

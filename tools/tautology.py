@@ -22,7 +22,6 @@ commands and exit codes come along).
 Dependency goes one way: tools/ import the core, the core never imports tools/.
 Every function is callable by name from Python, and from Node through vendor/py_launch.cjs (--call).
 """
-import importlib.util
 import collections
 import itertools
 import json
@@ -37,14 +36,7 @@ from ontautology import OPS, _assignments, atoms, classify, holds  # noqa: E402
 from tautolib.markers import MARKERS, marker_slots
 
 
-def load_vendored(name, relpath):
-    """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / relpath)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
+from tautolib import load_vendored
 
 
 classification_metrics = load_vendored("ontautology_pythdragoras", "vendor/pythdragoras.py").classification_metrics
