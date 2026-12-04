@@ -10,8 +10,6 @@ import unittest
 from unittest.mock import call, patch
 from uuid import uuid4
 
-from tautolib import onto_path
-
 
 def load_vendored(name, relpath):
     """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
@@ -33,7 +31,7 @@ try:
     from ontautology_shared._onto.ontology import statements
     from ontautology import exchange, main as command_cli
 except ModuleNotFoundError as exc:
-    if exc.name != "rdflib" or os.getenv(onto_path.OTL_LIVE_ENV):
+    if exc.name != "rdflib" or os.getenv("OTL_LIVE"):
         raise
     raise unittest.SkipTest("install the exchange extra")
 
@@ -282,7 +280,7 @@ class Exchange(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "input extensions"):
                 read_graph(Path(directory) / "case.nq")
 
-    @unittest.skipUnless(os.getenv(onto_path.OTL_LIVE_ENV), "requires both databases")
+    @unittest.skipUnless(os.getenv("OTL_LIVE"), "requires both databases")
     def test_both_directions(self):
         self.assertEqual(arcade("opencypher", "RETURN 1 AS one", {}), [{"one": 1}])  # 🔗 QueRyu speaks openCypher only
         original = case_graph()
@@ -297,7 +295,7 @@ class Exchange(unittest.TestCase):
                 self.assertTrue(isomorphic(original, current))
                 self.assertEqual(expected, set(current.query(QUERY)))
                 current = Graph().parse(data=current.serialize(format="turtle"), format="turtle")
-            if directory := os.getenv(onto_path.OTL_EXPORT_DIR_ENV):
+            if directory := os.getenv("OTL_EXPORT_DIR"):
                 target = Path(directory) / ("-".join(route) + ".ttl")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 current.serialize(destination=target, format="turtle")

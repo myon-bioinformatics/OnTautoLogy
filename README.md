@@ -126,7 +126,6 @@ flowchart LR
 ontautology.py          🧠🧩 本体（汎用だけ・標準ライブラリのみ。これ1本を vendor すれば動く）
 tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
-  onto_path.py          🧭 checkout の根（明示 > 環境変数 > 隣 > マーカーを上へ辿る）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
   knowledgegraph.py     🕸️ OTL の概念・RDF 描画アダプター（CLI）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
@@ -209,23 +208,15 @@ Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness
 
 ## 経路
 
-checkout の場所は `tautolib/onto_path.py` が決めます。正本は ONTO の `onto_path.py` で、これはその複製です。関数の本体は同じで、根の名前と環境変数だけがこのリポジトリ用です。解決の順は、明示のオプション、環境変数、隣の checkout、マーカーを上へ辿る、です。
+ONTO の共通実装は vendor.lock.json に固定された `ontautology_shared/_onto/` を直接利用します。外部 checkout の探索や pytest 時の sys.path 切り替えは行いません。
 
-| 根 | 環境変数 | 隣のディレクトリ | マーカー | オプション |
-| --- | --- | --- | --- | --- |
-| ONTO | `ONTO_ROOT` | `ONTO` | `knowledgegraph.py` | `--onto-root` |
-| TaxOntOy | `TAXONTOY_ROOT` | `TaxOntOy` | `otl-relations.json` | `--taxontoy-root` |
-| TopOntoLogy | `TOPONTOLOGY_ROOT` | `TopOntoLogy` | `topontology.py` | `--topontology-root` |
-
-import する根は ONTO だけです。TaxOntOy と TopOntoLogy は、そのコマンドが使うときだけ解決します。見つからないときや import に失敗したときは、トレースバックではなく一行で止めます。pytest は依存にせず、`conftest.py` が同じ失敗を `UsageError` にします。検査の正は unittest です。
-
-このリポジトリ自身の環境変数も同じファイルの先頭にまとめてあります。`OTL_ROOTS`、`OTL_GIT_REPO`、`OTL_GIT_REF`、`OTL_GIT_SHA`、`OTL_LIVE`、`OTL_EXPORT_DIR` です。
-
-隣に TaxOntOy と TopOntoLogy があるときは、分類表のパスも CLI のパスも書かずに集計を始められます。`too/` と `tol/` があるときは、そちらを先に使います。
+構造集計は既存 CI と同じ固定コミットの TaxOntOy を `too/`、TopOntoLogy を `tol/` に配置して実行します。隣の checkout や旧環境変数にはフォールバックしません。分類表は引数で指定できます（省略時は `too/otl-relations.json`）。
 
 ```sh
-python -S examples/wave_relations.py
+python -S examples/wave_relations.py too/otl-relations.json
 ```
+
+`OTL_ROOTS`、`OTL_GIT_REPO`、`OTL_GIT_REF`、`OTL_GIT_SHA` はグラフ CLI の設定、`OTL_LIVE` と `OTL_EXPORT_DIR` はデータベース連携テストの設定です。標準ライブラリの unittest と pytest は同じ tests/ を使います。
 
 ## 🗂️ オントロジーを並べて見る
 

@@ -128,9 +128,9 @@ class NodeEntry(unittest.TestCase):
 class SharedJUnitHandoffTests(unittest.TestCase):
     def test_junit_preserves_source_redis_graph_and_intentional_skips(self):
         for job_id, command, artifact, path, upload_gate in (
-            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest --noconftest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}"),
-            ("redis", "uv run --no-project --with redis --with pytest==9.1.1 python -m pytest --noconftest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml", "junit-redis", "reports/redis.xml", "${{ !cancelled() }}"),
-            ("graph-exchange", "uv run --extra exchange --with pytest==9.1.1 python -m pytest --noconftest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml", "junit-graph-exchange-py${{ matrix.python }}", "reports/graph-exchange.xml", "${{ !cancelled() }}"),
+            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}"),
+            ("redis", "uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml", "junit-redis", "reports/redis.xml", "${{ !cancelled() }}"),
+            ("graph-exchange", "uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml", "junit-graph-exchange-py${{ matrix.python }}", "reports/graph-exchange.xml", "${{ !cancelled() }}"),
         ):
             with self.subTest(job=job_id):
                 job = fleet.workflow_job(ROOT, job_id)
