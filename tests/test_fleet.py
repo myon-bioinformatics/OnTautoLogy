@@ -49,8 +49,13 @@ class FleetContracts(unittest.TestCase):
         onto_sources = {(onto_dir / name).as_posix(): (f"myon-bioinformatics/{repository}", upstream) for name, repository, upstream in (
             ("ontology.py", "ONTO", "ontology.py"), ("knowledgegraph.py", "ONTO", "knowledgegraph.py"), ("LICENSE", "ONTO", "LICENSE"),
             ("graph_query.py", "QueRyu", "queryulib/graph_query.py"), ("QueRyu-LICENSE", "QueRyu", "LICENSE"))}  # 🔗 ONTO's transfer imports it
+        trace_sources = {
+            "tests/branch_trace.py": ("myon-bioinformatics/xprobe", "scripts/branch_trace.py"),
+            "tests/xprobe-LICENSE": ("myon-bioinformatics/xprobe", "LICENSE"),
+        }
         rows = fleet.check_lock(ROOT, sources={
             **onto_sources,
+            **trace_sources,
             "vendor/pythdragoras.py": ("myon-bioinformatics/PythDRagoras", "pythdragoras.py"),
             "vendor/PythDRagoras-LICENSE": ("myon-bioinformatics/PythDRagoras", "LICENSE"),
             "vendor/py_launch.cjs": (fleet.PARENT, "py_launch.cjs"),
@@ -59,7 +64,7 @@ class FleetContracts(unittest.TestCase):
             "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
             "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
         })
-        self.assertEqual(sorted(set(rows) - set(onto_sources)), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
+        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources)), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))
 
     def test_generic_onto_functions_are_not_reexported_or_copied(self):
