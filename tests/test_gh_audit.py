@@ -136,7 +136,7 @@ class OpenInventoryTests(unittest.TestCase):
         self.assertEqual(p.returncode, 2, p.stderr)
         self.assertEqual(json.loads(p.stdout)["inventory_uncertainty"][self.repo]["complete"], False)
 
-    def test_existing_closed_merged_and_snapshot_aliases_are_retained(self):
+    def test_closed_merged_and_snapshot_relations(self):
         for facts in ({"merged": True}, {"github_state": "closed"}):
             doc = self.doc([231], row(231, repository=self.repo, **facts))
             graph = ga.audit([doc])
@@ -170,10 +170,15 @@ class TemporalGraphTests(unittest.TestCase):
     def test_overlap_is_repository_scoped_and_not_a_conflict(self):
         graph = ga.audit([snapshot(row(1, files=["README.md"]), row(2, files=["README.md"]),
                                 row(3, repository="other", files=["README.md"]))])
-        overlaps = [e for e in graph["edges"] if e["relation"] == "overlapsWith"]
+        overlaps = [e for e in graph["edges"] if e["relation"] == "duplicates"]
         self.assertEqual(len(overlaps), 1)
         self.assertIn("not a conflict", overlaps[0]["basis"])
         self.assertEqual(overlaps[0]["target"], "pr:myon-bioinformatics/demo#2")
+        retired = {"overlapsWith", "depends_on", "targets"}
+        self.assertTrue(retired.isdisjoint(graph["ontology"]["relations"]))
+        self.assertTrue(retired.isdisjoint(e["relation"] for e in graph["edges"]))
+        self.assertEqual(sum(e["relation"] == "changesFile" for e in graph["edges"]), 3)
+        self.assertFalse(any(e["relation"] == "updates" for e in graph["edges"]))
 
     def test_merge_and_main_containment_are_independent(self):
         graph = ga.audit([snapshot(row(1, merged=True), row(2, contained_in_main=True))])
@@ -293,7 +298,7 @@ class TemporalGraphTests(unittest.TestCase):
         self.assertEqual(prs, {"pr:myon-bioinformatics/demo#%d" % n for n in (1, 2, 3)})  # touched by 1 and 3, and 2 waits on 1
         rests = {r["edge"]["source"] for r in ot.why(edges, "pr:myon-bioinformatics/demo#2", depth=1)["rows"]}
         self.assertIn("pr:myon-bioinformatics/demo#1", rests)
-        overlaps = [(e["source"][-1], e["target"][-1], e["basis"]) for e in edges if e["kind"] == "overlapsWith"]
+        overlaps = [(e["source"][-1], e["target"][-1], e["basis"]) for e in edges if e["kind"] == "duplicates"]
         self.assertEqual(sorted(overlaps), [("1", "3", "derived"), ("3", "1", "derived")])  # no direction: both ways
         self.assertEqual(knowledgegraph.relation_cycles([e for e in edges if e["kind"] == "dependsOn"]), [])  # touching the same file is not a dependency cycle
 
@@ -426,7 +431,7 @@ class ConvergenceVocabulary(unittest.TestCase):
         self.assertFalse(any('myon-bioinformatics/other/' in n['id'] for n in graph['nodes']))
         self.assertEqual(ga.plan(graph)['order'],[])
         self.assertFalse(any(e['relation']=='same_as' for e in graph['edges']))
-        self.assertTrue(set('depends_on duplicates updates verified_by derived_from targets blocks integrates_into same_as supersedes has_status'.split())<=set(graph['ontology']['relations']))
+        self.assertTrue(set('dependsOn duplicates changesFile updates verified_by derived_from observes blocks integrates_into same_as supersedes has_status'.split())<=set(graph['ontology']['relations']))
         self.assertTrue(set('Repository PullRequest Issue Review ActionsRun Job Commit Branch File FixedSHA GeneratedArtifact Evidence Observation Task Snapshot'.split())<=set(graph['ontology']['classes']))
 
     def test_unknown_run_sha_and_attempt_are_never_inferred_from_main(self):
