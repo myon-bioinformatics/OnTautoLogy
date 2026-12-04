@@ -149,14 +149,12 @@ class Walks(unittest.TestCase):
                                     for a, b in zip(row["via"], row["via"][1:])), f"seed={seed}")
             has_cycle = any(edge["source"] in {r["node"] for r in ot.reach(edges, [edge["target"]])["rows"]} | {edge["target"]}
                             for edge in edges)
-            self.assertEqual(bool(ot.cycles(edges)), has_cycle, f"seed={seed}")
             self.assertEqual(ot.order(edges)["cycle"] is not None, has_cycle, f"seed={seed}")
 
 
 class CyclesAndOrder(unittest.TestCase):
     def test_a_cycle_is_reported_and_the_rest_is_still_walked_and_ordered(self):
         edges = [e("derived_from", "a:x", "a:y"), e("derived_from", "a:y", "a:x"), e("derived_from", "b:p", "b:q")]
-        self.assertEqual(ot.cycles(edges), [["a:x", "a:y", "a:x"]])
         self.assertEqual([r["node"] for r in ot.reach(edges, ["b:p"])["rows"]], ["b:q"])
         self.assertEqual([r["node"] for r in ot.reach(edges, ["a:x"])["rows"]], ["a:y"])
         self.assertEqual(ot.order(edges[2:]), {"batches": [["b:p"], ["b:q"]], "cycle": None, "blocked": []})
@@ -188,17 +186,6 @@ class Findings(unittest.TestCase):
         self.assertEqual(found["kinds"]["vendor"], {"edges": 2, "proof": 0})
 
 
-class Keys(unittest.TestCase):
-    def test_a_handle_becomes_a_key_only_while_it_is_complete_and_unique(self):
-        rows = [{"id": "a", "run": 1, "job": "x"}, {"id": "b", "run": 1, "job": None}, {"id": "c", "run": 2, "job": "x"}]
-        report = ot.key_report(rows, [("id",), ("run",), ("job",), ("run", "id")])
-        self.assertEqual([report[k]["verdict"] for k in ("id", "run", "job", "run+id")], ["key", "collides", "incomplete", "key"])
-        again = ot.key_report(rows + [dict(rows[0])], [("id",)])["id"]
-        self.assertEqual((again["verdict"], again["repeats"], again["collisions"]), ("repeat", 1, 0))
-        broken = ot.key_report(rows + [{"id": "a", "run": 9, "job": "y"}], [("id",)])["id"]  # one more entry demotes it
-        self.assertEqual((broken["verdict"], broken["examples"]), ("collides", ["a"]))
-
-
 class CommandLine(unittest.TestCase):
     def run_cli(self, data, *argv):
         with tempfile.TemporaryDirectory() as tmp:
@@ -214,7 +201,12 @@ class CommandLine(unittest.TestCase):
         code, out = self.run_cli(graph, "reach", "tool:tool.py")
         self.assertEqual((code, len(json.loads(out)["rows"])), (0, 3))
         self.assertEqual(self.run_cli(graph, "reach", "nowhere:x")[0], 2)
-        self.assertEqual(self.run_cli(graph, "keys", "id")[0], 2)
+        code, out = self.run_cli(graph, "keys", "id")
+        self.assertEqual((code, json.loads(out)["id"]["verdict"]), (2, "collides"))
+        cycle = {"edges": [e("k", "a", "b"), e("k", "b", "a"), e("other", "c", "c")]}
+        code, out = self.run_cli(cycle, "cycles", "k")
+        self.assertEqual((code, json.loads(out)), (2, [["a", "b", "a"]]))
+        self.assertEqual(self.run_cli(cycle, "cycles", "absent"), (0, "[]\n"))
         self.assertEqual(self.run_cli(graph, "ladder")[0], 0)
         self.assertEqual(self.run_cli({"edges": [e("k", "a", "b"), e("k", "b", "a")]}, "order")[0], 2)
         self.assertEqual(self.run_cli("{not json", "check")[0], 1)

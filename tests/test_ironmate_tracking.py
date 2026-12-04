@@ -8,6 +8,7 @@ from contextlib import redirect_stderr
 import io
 
 import ontautology as ot
+from ontautology_shared._onto import knowledgegraph
 from examples.ironmate_tracking import main, tracking_graph
 
 
@@ -43,7 +44,7 @@ class TrackingTests(unittest.TestCase):
         self.assertFalse(graph["complete_change_reports"])
         self.assertTrue(observations[-1]["truncated"])
         self.assertEqual(ot.check(graph["edges"], [n["id"] for n in graph["nodes"]]), [])
-        self.assertEqual(ot.cycles(graph["edges"]), [])
+        self.assertEqual(knowledgegraph.relation_cycles(graph["edges"]), [])
         # The existing graph consumer boundary accepts this shape without
         # inventing classification or dependency relationships.
         from examples.sibling_format import project

@@ -2,7 +2,6 @@
 
 Node runs every tool through vendor/py_launch.cjs, so no per-tool .mjs/.cjs wrapper is kept here.
 """
-import inspect
 import json
 import os
 import subprocess
@@ -13,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
+from ontautology_shared._onto import ontology  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
 
 
@@ -52,14 +52,11 @@ class FleetContracts(unittest.TestCase):
         self.assertEqual(sorted(set(rows) - set(onto_sources)), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))
 
-    def test_standalone_core_copies_match_the_onto_source(self):
-        from ontautology_shared._onto import knowledgegraph, ontology
-        # ontautology.py is also distributed on its own, without any sibling modules.
-        for standalone, upstream in ((ot.key_report, ontology.key_report),
-                                     (ot.cycles, knowledgegraph.relation_cycles)):
-            expected = inspect.getsource(upstream).replace("def " + upstream.__name__ + "(",
-                                                          "def " + standalone.__name__ + "(", 1)
-            self.assertEqual(inspect.getsource(standalone), expected)
+    def test_generic_onto_functions_are_not_reexported_or_copied(self):
+        self.assertFalse(hasattr(ot, "cycles"))
+        self.assertFalse(hasattr(ot, "key_report"))
+        self.assertNotIn("cycles", ot.__all__)
+        self.assertNotIn("key_report", ot.__all__)
 
     def test_workflow_actions_are_pinned_by_full_sha_with_version(self):
         self.assertTrue(fleet.check_actions(ROOT))
@@ -104,7 +101,7 @@ class NodeEntry(unittest.TestCase):
         for script, target, request, expected in (
                 ("ontautology.py", "reach", [edges, ["a"]], ot.reach(edges, ["a"])),
                 ("tools/tautology.py", "standing", [edges, "c"], {"node": "c", "level": "hypothesis", "edges": 2, "tautology": False}),
-                ("ontautology_shared/_onto/ontology.py", "identity", [[{"id": 1}, {"id": 2}], [["id"]]], {"key": ["id"], "report": ot.key_report([{"id": 1}, {"id": 2}], [("id",)])}),
+                ("ontautology_shared/_onto/ontology.py", "identity", [[{"id": 1}, {"id": 2}], [["id"]]], {"key": ["id"], "report": ontology.key_report([{"id": 1}, {"id": 2}], [("id",)])}),
                 ("ontautology_shared/_onto/knowledgegraph.py", "topological_order", [edges], {"order": ["a", "b", "c"], "cycle": None})):
             with self.subTest(script=script, target=target):
                 done = launch("--call", target, "--", script, *(json.dumps(arg) for arg in request))

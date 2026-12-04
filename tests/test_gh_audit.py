@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ontautology as ot  # noqa: E402
+from ontautology_shared._onto import knowledgegraph  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
 from test_ontautology import run_cli, run_cli_command  # noqa: E402
 
@@ -294,7 +295,7 @@ class TemporalGraphTests(unittest.TestCase):
         self.assertIn("pr:myon-bioinformatics/demo#1", rests)
         overlaps = [(e["source"][-1], e["target"][-1], e["basis"]) for e in edges if e["kind"] == "overlapsWith"]
         self.assertEqual(sorted(overlaps), [("1", "3", "derived"), ("3", "1", "derived")])  # no direction: both ways
-        self.assertEqual(ot.cycles([e for e in edges if e["kind"] == "dependsOn"]), [])  # touching the same file is not a dependency cycle
+        self.assertEqual(knowledgegraph.relation_cycles([e for e in edges if e["kind"] == "dependsOn"]), [])  # touching the same file is not a dependency cycle
 
 
 class ExtendedAuditTests(unittest.TestCase):

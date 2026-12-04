@@ -112,32 +112,6 @@ class OneWayDependency(unittest.TestCase):
                     self.assertTrue(callable(getattr(module, name)))
 
 
-class RelationCyclesTests(unittest.TestCase):
-    def test_parent_cycle_is_reported_and_an_acyclic_branch_is_omitted(self):
-        # Same assertion as fleet_records.ShapesCyclesLimits.test_cycles_are_reported_and_the_rest_is_still_walked
-        relations = [{"kind": "derived_from", "source": "a:x", "target": "a:y", "lock": "a:r"},
-                     {"kind": "derived_from", "source": "a:y", "target": "a:x", "lock": "a:r"},
-                     {"kind": "derived_from", "source": "b:p", "target": "b:q", "lock": "b:r"}]
-        self.assertEqual(knowledgegraph.relation_cycles(relations), [["a:x", "a:y", "a:x"]])
-
-    def test_empty_and_a_chain_have_no_cycle(self):
-        self.assertEqual(knowledgegraph.relation_cycles([]), [])
-        self.assertEqual(knowledgegraph.relation_cycles([edge("a", "b"), edge("b", "c")]), [])
-
-    def test_self_loop_and_limit(self):
-        self.assertEqual(knowledgegraph.relation_cycles([edge("x", "x")]), [["x", "x"]])
-        pairs = [edge(a, b) for a, b in ("ab", "ba", "cd", "dc", "ef", "fe")]
-        found = knowledgegraph.relation_cycles(pairs, limit=2)
-        self.assertEqual(len(found), 2)
-        self.assertTrue(all(c[0] == c[-1] for c in found))
-
-    def test_same_answer_as_the_core(self):
-        for seed in range(20):
-            graph = random_graph(seed)
-            with self.subTest(seed=seed):
-                self.assertEqual(knowledgegraph.relation_cycles(graph), ot.cycles(graph))
-
-
 class TopologicalOrderTests(unittest.TestCase):
     def test_sources_precede_targets(self):
         self.assertEqual(knowledgegraph.topological_order([edge("a", "b"), edge("b", "c")]),
@@ -1043,7 +1017,7 @@ class RedisCrossCheck(unittest.TestCase):
             for fields in (("id",), ("id", "run"), ("name",), ("id", "name")):
                 self.client.flushdb()
                 with self.subTest(seed=seed, fields=fields):
-                    self.assertEqual(ot.key_report(items, [fields])["+".join(fields)]["verdict"], self.redis_verdict(items, fields))
+                    self.assertEqual(ontology.key_report(items, [fields])["+".join(fields)]["verdict"], self.redis_verdict(items, fields))
 
 
 if __name__ == "__main__":

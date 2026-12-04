@@ -1,11 +1,12 @@
 """OnTautoLogy: look across repositories as one small knowledge graph (Python 3.12+, standard library).
 
 The name: take an ontology up to the level of a tautology. A statement starts as a guess, becomes something
-seen, and only at the top is true whatever the data — a proof. One file, generic only — it knows no repository,
-fetches nothing and is all a vendoring repository needs:
+seen, and only at the top is true whatever the data — a proof. The standalone core knows no repository
+and fetches nothing. Generic graph cycles and key selection belong to ONTO; the installed CLI
+uses its pinned sources under ontautology_shared/_onto.
 
 1. Core — logic any such graph needs, on plain dicts and lists.
-     check  reach  why  cycles  order  ladder  key_report
+     check  reach  why  order  ladder
 2. Concepts — from similar pairs (guitar ↔ bass) to the common part and what tells them apart.
      define_concepts  roundtrip_elements  concept_edges
 The GitHub audit dashboard (PR audit snapshots, plan, diff, Turtle, transfers) is a use of this file and lives in
@@ -38,7 +39,7 @@ from pathlib import Path
 # ---------------------------------------------------------------- 1. core
 
 BASIS = ("hypothesis", "derived", "observed", "proof")
-__all__ = ["BASIS", "check", "reach", "why", "cycles", "order", "ladder", "key_report",
+__all__ = ["BASIS", "check", "reach", "why", "order", "ladder",
            "entailment", "evaluate_facts", "digest", "timestamp", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
 
 
@@ -135,34 +136,6 @@ def why(edges, node, *, depth=3, limit=200):
     return {"node": node, "rows": rows[:limit], "cut": cut, "truncated": len(rows) > limit or (bool(queue) and len(rows) >= limit)}
 
 
-# Standalone copy of ONTO relation_cycles; test_fleet verifies the pinned source.
-def cycles(edges, *, limit=5):
-    """Representative cycles, reported and never fatal: a graph with guesses and refutations need not be a DAG."""
-    out = {}
-    for edge in edges:
-        out.setdefault(edge["source"], []).append(edge["target"])
-    colour, found = {}, []
-    for start in sorted(out):
-        if colour.get(start):
-            continue
-        stack, path = [(start, iter(sorted(out[start])))], [start]
-        colour[start] = 1
-        while stack and len(found) < limit:
-            node, children = stack[-1]
-            child = next(children, None)
-            if child is None:
-                colour[node] = 2
-                stack.pop()
-                path.pop()
-            elif colour.get(child) == 1:
-                found.append(path[path.index(child):] + [child])
-            elif not colour.get(child):
-                colour[child] = 1
-                path.append(child)
-                stack.append((child, iter(sorted(out.get(child, ())))))
-    return found
-
-
 def order(edges, *, nodes=()):
     """Batches in which the targets can be handled, sources first (graphlib); only where an order is needed.
 
@@ -203,33 +176,6 @@ def ladder(edges):
         entry["edges"] += 1
         entry["proof"] += basis == "proof"
     return {"edges": len(edges), "basis": counts, "kinds": dict(sorted(kinds.items()))}
-
-
-# Standalone copy of ONTO key_report; test_fleet verifies the pinned source.
-def key_report(items, candidates):
-    """Can an attribute set be the key of these entries? Identity is settled last: a handle first, a key only
-    when the observations support it, and a key that collides is reported, not overwritten.
-
-    key        complete and unique — may be promoted from handle to identity
-    repeat     unique except for entries equal in every field (the same entry listed twice)
-    collides   one value names entries that differ — not an identity
-    incomplete some entry lacks a field, so nothing is claimed
-    The verdict is about these entries only; one more entry can turn ``key`` into ``collides``.
-    """
-    report = {}
-    for fields in candidates:
-        groups, missing = {}, 0
-        for item in items:
-            if any(item.get(field) in (None, "") for field in fields):
-                missing += 1
-                continue
-            groups.setdefault(tuple(str(item[field]) for field in fields), []).append(json.dumps(item, sort_keys=True, ensure_ascii=False))
-        repeats = sorted(key for key, texts in groups.items() if len(texts) > 1 and len(set(texts)) == 1)
-        conflicts = sorted(key for key, texts in groups.items() if len(set(texts)) > 1)
-        verdict = "incomplete" if missing else "collides" if conflicts else "repeat" if repeats else "key"
-        report["+".join(fields)] = {"verdict": verdict, "distinct": len(groups), "repeats": len(repeats), "collisions": len(conflicts),
-                                    "missing": missing, "examples": ["+".join(key) for key in (conflicts or repeats)[:5]]}
-    return report
 
 
 # ---------------------------------------------------------------- 3. concept similarity & definition
@@ -987,7 +933,9 @@ def main(argv=None, *, commands=(), load=None):
                 answer = [why(edges, node) for node in args.terms]
                 look = any(not found["rows"] for found in answer)
             elif args.command == "cycles":
-                answer = cycles([e for e in edges if not args.terms or e["kind"] in args.terms])
+                from ontautology_shared._onto import knowledgegraph
+
+                answer = knowledgegraph.relation_cycles([e for e in edges if not args.terms or e["kind"] in args.terms])
                 look = bool(answer)
             elif args.command == "order":
                 answer = order([e for e in edges if not args.terms or e["kind"] in args.terms], nodes=() if args.terms else nodes or ())
@@ -995,14 +943,16 @@ def main(argv=None, *, commands=(), load=None):
             elif args.command == "ladder":
                 answer = ladder(edges)
             else:
-                answer = key_report(data.get("items") or [], [tuple(term.split("+")) for term in args.terms])
+                from ontautology_shared._onto import ontology
+
+                answer = ontology.key_report(data.get("items") or [], [tuple(term.split("+")) for term in args.terms])
                 look = any(found["verdict"] != "key" for found in answer.values())
         text = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             args.output.write_text(text, encoding="utf-8")
         else:
             sys.stdout.write(text)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, ImportError) as error:
         print(f"ontautology: {error}", file=sys.stderr)
         return 1
     return 2 if look else 0

@@ -123,7 +123,7 @@ flowchart LR
 ## 📂 構成
 
 ```
-ontautology.py          🧠🧩 本体（汎用だけ・標準ライブラリのみ。これ1本を vendor すれば動く）
+ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。汎用循環検出とキー判定は固定 ONTO ソースを使用）
 tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
@@ -680,6 +680,8 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 
 `why` は辿った道で一番弱い段（`weakest`）を返すので、途中に候補が1つあれば証明済みとは読めません。
 
+循環検出とキー候補判定は `ontautology_shared._onto` の固定 ONTO ソースが正規の提供元です。Python からはそのモジュールを直接呼び出します。インストールされた CLI の `cycles` / `keys` は辺の選択・入力形式・終了コードだけを担当し、計算は ONTO に委譲します。`ontautology.py` だけを配布する場合は、この2コマンドに固定 ONTO ソースが必要です。
+
 ### 🔗 芯の辺
 
 `{"kind", "source", "target"}` に、呼び出し側が持つもの（`basis`、主張している記録 `lock`、記録自身の時刻 `observed_at` など）を足した dict です。向きは **source = 依存される側 → target = source が変わったら見直す側**。前向きに辿れば影響先、後ろ向きに辿れば根拠です。
@@ -689,10 +691,10 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 | `check(edges, nodes=None)` | 形の崩れ、未知の basis、存在しない参照、同じ記録・同じ時刻の主張で中身が違うもの。直さず報告する |
 | `reach(edges, start)` | 変更が届く先。深さ・経路・その辺。DAG を仮定しない |
 | `why(edges, node)` | 判断が拠っているもの。`cut` は深さ制限で読み残したこと |
-| `cycles(edges)` | 循環の代表例。報告するだけで止めない |
+| `knowledgegraph.relation_cycles(edges)`（ONTO） | 循環の代表例。報告するだけで止めない |
 | `order(edges, nodes=())` | 「先に必要」の辺から、並行できる組を順に返す（graphlib）。循環とその下流は `blocked`、残りは順序を出す |
 | `ladder(edges)` | 段ごと・種類ごとの本数 |
-| `key_report(items, candidates)` | 属性の組が鍵になるか: `key` / `repeat` / `collides` / `incomplete` |
+| `ontology.key_report(items, candidates)`（ONTO） | 属性の組が鍵になるか: `key` / `repeat` / `collides` / `incomplete` |
 
 同一性は最後に決まります。意味を持たない取っ手を振り、観測を足し、区別できないものをまとめ、新しい観測で割れることを許し、欠けがなく一意な属性の組だけを鍵に昇格させ、衝突は上書きせず報告します。`key_report` はその最後の2段で、第二弾の種差も同じ考え方です。
 
