@@ -34,6 +34,14 @@ def launch(*args):
 
 
 class FleetContracts(unittest.TestCase):
+    def test_vendor_loading_delegates_to_locked_cli_args(self):
+        from unittest.mock import patch
+
+        provider = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
+        with patch.object(provider, "load_vendored", wraps=provider.load_vendored) as delegate:
+            self.assertIs(load_vendored("ontautology_fleet_check", "vendor/fleet_check.py"), fleet)
+            delegate.assert_called_once_with("ontautology_fleet_check", ROOT / "vendor/fleet_check.py")
+
     def test_vendor_lock_matches_checked_in_bytes(self):
         onto_dir = Path("ontautology_shared/_onto")
         onto_sources = {(onto_dir / name).as_posix(): (f"myon-bioinformatics/{repository}", upstream) for name, repository, upstream in (
