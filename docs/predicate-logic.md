@@ -1,6 +1,6 @@
 # 有限一階述語論理
 
-Python 3.11+、実行時外部依存なし。既存の命題論理とは独立した構文表現を用いる。
+Python 3.12+、実行時外部依存なし。既存の命題論理とは独立した構文表現を用いる。
 
 ```python
 from tautolib.predicate_logic import FiniteModel, pred, var

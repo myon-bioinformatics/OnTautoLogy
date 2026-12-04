@@ -138,8 +138,8 @@ class Exchange(unittest.TestCase):
         self.assertEqual(statements(original), statements(copy))
         snapshot = ROOT / "examples/K001-night-db.ttl"
         self.assertTrue(isomorphic(original, Graph().parse(snapshot, format="turtle")))
-        from tools.knowledgegraph import turtle_mermaid
-        diagram = turtle_mermaid(snapshot)
+        from tautolib.knowledgegraph import rdf_mermaid
+        diagram = rdf_mermaid(snapshot)
         self.assertEqual(diagram.count(" -->|"), len(original))
         self.assertIn("K001-night-db", diagram)
         copy.add((BNode(), RDF.type, OTL.Case))
@@ -269,7 +269,7 @@ class Exchange(unittest.TestCase):
 
     def test_input_formats(self):
         from ontautology_shared._onto.ontology import read_graph
-        from tools.knowledgegraph import rdf_mermaid
+        from tautolib.knowledgegraph import rdf_mermaid
 
         graph = case_graph()
         with TemporaryDirectory() as directory:

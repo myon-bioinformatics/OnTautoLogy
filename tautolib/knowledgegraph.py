@@ -1,12 +1,16 @@
 """OTL adapters for concept corpora and RDF files."""
 import argparse
+import sys
 from pathlib import Path
+
+# Support the canonical file as a standalone CLI, including isolated Python.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import ontautology as ot
 from ontautology_shared._onto import knowledgegraph as shared
-from ontautology_shared._onto.knowledgegraph import relation_cycles, topological_order
 
-__all__ = ["relation_cycles", "topological_order", "rdf_mermaid", "turtle_mermaid", "graph_mermaid"]
+__all__ = ["rdf_mermaid", "graph_mermaid", "main"]
 
 
 def rdf_mermaid(path, *, focus=None):
@@ -21,9 +25,6 @@ def graph_mermaid(data, *, focus=None):
     if data.get("schema") == ot.CONCEPT_SCHEMA:
         data = ot.concept_edges(data)
     return shared.graph_mermaid(data, focus=focus)
-
-
-turtle_mermaid = rdf_mermaid
 
 
 def main(argv=None):

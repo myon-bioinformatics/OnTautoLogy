@@ -21,7 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
-from tools import knowledgegraph, ontology, tautology  # noqa: E402
+from ontautology_shared._onto import knowledgegraph, ontology  # noqa: E402
+from tautolib import knowledgegraph as otl_graph  # noqa: E402
+from tools import tautology  # noqa: E402
 
 
 def load_vendored(name, relpath):
@@ -95,11 +97,7 @@ class OneWayDependency(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertNotIn("gh_audit", imports)
                 self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
-                if path.name in ("ontology.py", "knowledgegraph.py") and path.parent.name == "tools":
-                    self.assertIn("from tautolib.", imports)
-                elif path == ROOT / "tautolib/ontology.py":
-                    self.assertIn("from ontautology_shared._onto.ontology import", imports)
-                elif path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/onto_path.py"):
+                if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/onto_path.py"):
                     # Finite first-order logic and checkout path resolution are independent of the graph core.
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/ontautology_graphs.py":
@@ -109,8 +107,15 @@ class OneWayDependency(unittest.TestCase):
         audit = "\n".join(re.findall(r"(?m)^(?:from|import) .*", (ROOT / "tautolib/gh_audit.py").read_text(encoding="utf-8")))
         self.assertIn("import ontautology as ot", audit)
 
+    def test_retired_wrappers_are_absent(self):
+        for path in ("tools/ontology.py", "tools/knowledgegraph.py", "tautolib/ontology.py"):
+            self.assertFalse((ROOT / path).exists(), path)
+        self.assertFalse(hasattr(otl_graph, "turtle_mermaid"))
+        self.assertFalse(hasattr(otl_graph, "relation_cycles"))
+        self.assertFalse(hasattr(otl_graph, "topological_order"))
+
     def test_every_public_name_is_callable(self):
-        for module in (ga, knowledgegraph, ontology, tautology):
+        for module in (ga, knowledgegraph, ontology, otl_graph, tautology):
             for name in (name for name in module.__all__ if not name.isupper()):  # upper case: a vocabulary, not a call
                 with self.subTest(module=module.__name__, name=name):
                     self.assertTrue(callable(getattr(module, name)))
@@ -920,7 +925,7 @@ class CasesTests(unittest.TestCase):
 
     def test_stage_views(self):
         from test_ontautology import run_cli
-        diagram = ROOT / "tools/knowledgegraph.py"
+        diagram = ROOT / "tautolib/knowledgegraph.py"
         corpus = ROOT / "examples/concepts-20261115.json"
         audit = run_cli(ROOT / "tautolib/gh_audit.py", "audit", str(ROOT / "examples/audit-20261114.json"))
         self.assertEqual(audit.returncode, 0, audit.stderr)

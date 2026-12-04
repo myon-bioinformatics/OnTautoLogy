@@ -7,7 +7,7 @@ name = "ontautology"
 version = "0.1.0"
 description = "Cross-repository knowledge graph: core walks and a time-scoped PR audit"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]

@@ -118,7 +118,7 @@ def _cmd_wait_query_engines(args: argparse.Namespace) -> int:
 def _cmd_append_summary(args: argparse.Namespace) -> int:
     cli_args = _load_cli_args()
     res = cli_args.run_command(
-        cli_args.Command([sys.executable, str(ROOT / "tools/knowledgegraph.py"), args.graph]),
+        cli_args.Command([sys.executable, str(ROOT / "tautolib/knowledgegraph.py"), args.graph]),
         cwd=ROOT,
         capture=True,
     )
@@ -172,15 +172,7 @@ def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
             return int(wave_res.returncode or 1)
         (ROOT / "examples/wave-profiles.json").write_text(wave_res.stdout or "", encoding="utf-8")
 
-        page_res = cli_args.run_command(
-            cli_args.Command([
-                "uv", "run", "--no-project", "python", "-S",
-                "examples/sibling_format.py", "page", "examples/wave-profiles.json", "site/relations",
-            ]),
-            cwd=ROOT,
-            capture=False,
-        )
-        return int(page_res.returncode if page_res.returncode is not None else 1)
+        return 0  # Pages renders the single tracked report at publication time.
     finally:
         for dirname, _, _ in clones:
             target = ROOT / dirname
@@ -343,11 +335,11 @@ def main(argv: list[str] | None = None) -> int:
     p_wait.add_argument("--interval", type=float, default=3.0)
     p_wait.set_defaults(func=_cmd_wait_query_engines)
 
-    p_sum = sub.add_parser("append-summary", help="Run tools/knowledgegraph.py and append output to GITHUB_STEP_SUMMARY")
+    p_sum = sub.add_parser("append-summary", help="Run tautolib/knowledgegraph.py and append output to GITHUB_STEP_SUMMARY")
     p_sum.add_argument("--graph", required=True)
     p_sum.set_defaults(func=_cmd_append_summary)
 
-    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json and site/relations from pinned TOO/TOL")
+    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json from pinned TOO/TOL")
     p_rw.set_defaults(func=_cmd_rebuild_wave_profiles)
 
     p_pg = sub.add_parser("build-pages", help="Build atlas, relations page, and syntax-check site JS using uv")
