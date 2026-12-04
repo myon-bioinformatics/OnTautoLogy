@@ -134,8 +134,14 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         ):
             with self.subTest(job=job_id):
                 job = fleet.workflow_job(ROOT, job_id)
-                for expected in ("id: stdlib", "-m unittest discover", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", command):
-                    self.assertIn(expected, job)
+                self.assertEqual(job.count(command), 1)
+                if job_id == "test":
+                    # Keep the separate -S dependency-free gate; DB lanes already require extras.
+                    for expected in ("id: stdlib", "-m unittest discover", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}"):
+                        self.assertIn(expected, job)
+                else:
+                    self.assertNotIn("-m unittest discover", job)
+                    self.assertNotIn("steps.stdlib.outcome", job)
                 self.assertNotIn("continue-on-error: true", job)
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
@@ -143,7 +149,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("docs_only: ${{ steps.paths.outputs.docs_only }}", fleet.workflow_job(ROOT, "test"))
         graph = fleet.workflow_job(ROOT, "graph-exchange")
         self.assertIn("OTL_EXPORT_DIR: graph-exports", graph)
-        self.assertIn("OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports", graph)
+        self.assertEqual(graph.count("OTL_EXPORT_DIR:"), 1)
+        self.assertNotIn("graph-junit-exports", graph)
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
         for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
