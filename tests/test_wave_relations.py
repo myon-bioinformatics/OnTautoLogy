@@ -84,7 +84,10 @@ class WaveRelationTests(unittest.TestCase):
             folder = Path(directory)
             ok = folder / "ok.py"
             ok.write_text("import json\nprint(json.dumps({'ok': True}))\n", encoding="utf-8")
-            self.assertEqual(wr.run_cli([str(ok)]), {"ok": True})
+            self.assertIs(wr.cli_args, load_vendored("ontautology_cli_args", "vendor/cli_args.py"))
+            with patch.object(wr.cli_args, "run_cli", wraps=run_cli) as shared:
+                self.assertEqual(wr.run_cli([str(ok)]), {"ok": True})
+                shared.assert_called_once_with(str(ok), python_options=("-S",), cwd=ROOT)
             bad = folder / "bad.py"
             bad.write_text("import sys\nsys.stderr.write('nope\\n')\nraise SystemExit(1)\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "nope"):
@@ -93,6 +96,10 @@ class WaveRelationTests(unittest.TestCase):
             silent.write_text("raise SystemExit(1)\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "exited 1"):
                 wr.run_cli([str(silent)])
+            malformed = folder / "malformed.py"
+            malformed.write_text("print('not JSON')\n", encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                wr.run_cli([str(malformed)])
 
     def test_report_stops_when_the_tol_counts_disagree(self):
         table = {

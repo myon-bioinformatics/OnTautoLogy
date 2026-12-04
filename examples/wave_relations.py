@@ -2,13 +2,11 @@
 
 投影を ``examples/tol-export/`` に書き、``too/taxontoy.py coverage`` と
 ``tol/topontology.py`` をサブプロセスで呼ぶ。版と入力の sha256 はその文書のまま残す。
-``taxonomy.py`` は無く、``from topology import summarize`` も使わない。
 投影の辺数は、TOL が増やしたキーを除いた ``edges`` と ``unclassified_edges`` に一致させ、
 TOO の被覆が閉じていなければ失敗する。
 """
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from examples.sibling_format import PROFILES, classification, counts_agree, export_graph, relation_groups
 from tools.tautology import cases
+from tautolib import load_vendored
+
+cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 EXPORTS = Path("examples/tol-export")
 ONTO = Path("ontautology_shared/_onto")
@@ -45,8 +46,7 @@ def write_graph(graph, profile):
 
 
 def run_cli(argv):
-    result = subprocess.run(
-        [sys.executable, "-S", *argv], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    result = cli_args.run_cli(*argv, python_options=("-S",), cwd=ROOT)
     if result.returncode != 0:
         detail = "\n".join(part.strip() for part in (result.stderr, result.stdout) if part.strip())
         raise RuntimeError(detail or f"exited {result.returncode}")
