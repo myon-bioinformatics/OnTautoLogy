@@ -795,7 +795,18 @@ def _load(path, load=None):
     if data.get("schema") == CONCEPT_SCHEMA or ("concepts" in data and "similar" in data and "edges" not in data):
         projected = concept_edges(data)
         return data, projected["edges"], [node["id"] for node in projected["nodes"]]
-    return data, data["edges"], data.get("nodes")
+    nodes = data.get("nodes")
+    if nodes is not None:
+        if type(nodes) is not list:
+            raise ValueError("nodes must be a list")
+        # ONTO's shared graph contract carries node metadata in objects.
+        # The core algorithms only require the explicit identities.
+        nodes = [node.get("id") if isinstance(node, dict) else node for node in nodes]
+        if any(not isinstance(node, str) or not node for node in nodes):
+            raise ValueError("each node requires a nonempty string identity")
+        if len(nodes) != len(set(nodes)):
+            raise ValueError("duplicate node identity")
+    return data, data["edges"], nodes
 
 
 OPS = {"AND": all, "OR": any, "NAND": lambda v: not all(v), "NOR": lambda v: not any(v), "NOT": lambda v: not v[0]}

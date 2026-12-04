@@ -77,6 +77,15 @@ class TrackingTests(unittest.TestCase):
             args = ["--document", "slide", str(first), str(second), "-o", str(output)]
             self.assertEqual(main(args), 0)
             original = output.read_bytes()
+            # Exercise the documented canonical core CLI on the adapter's
+            # real output, not an adapter-specific node-list conversion.
+            from contextlib import redirect_stdout
+            observed = io.StringIO()
+            with redirect_stdout(observed):
+                self.assertEqual(ot.main(["check", str(output)]), 0)
+            self.assertEqual(json.loads(observed.getvalue()), [])
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ot.main(["order", str(output)]), 0)
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
             self.assertEqual(output.read_bytes(), original)

@@ -230,6 +230,22 @@ class CommandLine(unittest.TestCase):
         with self.assertRaises(SystemExit):  # argparse: why needs a node
             self.run_cli(graph, "why")
 
+    def test_core_cli_consumes_shared_typed_graph_nodes(self):
+        graph = {"nodes": [{"id": "a", "type": "Snapshot"}, {"id": "b"},
+                           {"id": "isolated"}], "edges": [e("next", "a", "b")]}
+        code, out = self.run_cli(graph, "check")
+        self.assertEqual((code, json.loads(out)), (0, []))
+        plain = {**graph, "nodes": ["a", "b", "isolated"]}
+        self.assertEqual(self.run_cli(graph, "order"), self.run_cli(plain, "order"))
+        for invalid in ([{"id": "a"}, {"id": "a"}], [{"type": "missing"}],
+                        [True], {"id": "a"}, [""]):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(self.run_cli({**graph, "nodes": invalid}, "check")[0], 1)
+        missing = {**graph, "nodes": [{"id": "a"}]}
+        code, out = self.run_cli(missing, "check")
+        self.assertEqual(code, 2)
+        self.assertTrue(any(row["kind"] == "missing-reference" for row in json.loads(out)))
+
     def test_output_is_the_same_for_the_same_input_in_any_edge_order(self):
         shuffled = list(reversed(CHAIN))
         self.assertEqual(self.run_cli({"edges": CHAIN}, "reach", "tool:tool.py")[1],
