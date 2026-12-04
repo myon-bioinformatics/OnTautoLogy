@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TaxOntOy
-          ref: c80f39cd9a5359403fdfce0fec9be4605594c8eb # 📌 TOO_COMMIT: the sibling-format snapshot
+          ref: 9cb231880486815666b9eea0098c5301b8cfcdb0 # 📌 TOO_COMMIT: the sibling-format snapshot
           path: too
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

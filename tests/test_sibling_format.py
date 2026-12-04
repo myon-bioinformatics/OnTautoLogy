@@ -30,7 +30,7 @@ from examples.sibling_format import (  # noqa: E402
 )
 from tautolib import gh_audit as ga  # noqa: E402
 
-# TOO main c80f39cd9a5359403fdfce0fec9be4605594c8eb の弾ごとの対応。
+# wave-relations.yml で固定した TaxOntOy 分類表の対応。
 # direction と excluded は taxontoy coverage が見る。holds false は表に無い。
 # similarTo は mutual なので、TOL と同じく往復を畳んでから数える。
 ASSUMED = {

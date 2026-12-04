@@ -260,7 +260,7 @@ flowchart LR
 
 | クラス | 識別子 | 出ていく関係 → 先 |
 | --- | --- | --- |
-| `Observation` | `observation:` スナップショット digest ＋ PR | `hasRun` → ActionsRun・`targetsBranch` → Branch・`hasBase` / `hasHead` / `hasMain` → Commit・`hasCompletion` → CompletionRecord・`hasEvidence` → Evidence・`missingEvidence` → EvidenceGap・`changesFile` → PRの変更ファイル・`updates` → 移管先ファイル・`hasPin` → FixedSHA・`hasGeneratedArtifact` → GeneratedArtifact・`hasIssue` → Issue・`missingFromMain` → MainGap・`observes` → PullRequest・`hasReview` → Review・`derived_from` → Snapshot・`hasTask` → Task |
+| `Observation` | `observation:` スナップショット digest ＋ PR | `hasRun` → ActionsRun・`targetsBranch` → Branch・`hasBase` / `hasHead` / `hasMain` → Commit・`hasCompletion` → CompletionRecord・`hasEvidence` → Evidence・`missingEvidence` → EvidenceGap・`changesFile` / `updates` → File・`hasPin` → FixedSHA・`hasGeneratedArtifact` → GeneratedArtifact・`hasIssue` → Issue・`missingFromMain` → MainGap・`observes` → PullRequest・`hasReview` → Review・`derived_from` → Snapshot・`hasTask` → Task |
 | `PullRequest` | `pr:` リポジトリ ＋ PR 番号 | `integrates_into` → Branch・`verified_by` → Evidence・`has_status` → Observation・`blocks` / `dependsOn` / `duplicates` → PullRequest・`belongsTo` → Repository |
 | `Repository` | `repo:` owner/name | `has_status` → Observation・`same_as` → Repository |
 | `Snapshot` | `snapshot:` digest | `supersedes` → Snapshot |
@@ -278,6 +278,8 @@ flowchart LR
 | `Evidence` | `evidence:` 観測 ＋ digest | — |
 | `EvidenceGap` | `evidencegap:` 観測 ＋ digest | — |
 | `MainGap` | `main-gap:` 観測 | — |
+
+`changesFile` はPRの変更ファイル、`updates` は移管先ファイルを指します。
 
 ```mermaid
 flowchart TD
