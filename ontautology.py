@@ -1,4 +1,4 @@
-"""OnTautoLogy: look across repositories as one small knowledge graph (Python 3.11+, standard library).
+"""OnTautoLogy: look across repositories as one small knowledge graph (Python 3.12+, standard library).
 
 The name: take an ontology up to the level of a tautology. A statement starts as a guess, becomes something
 seen, and only at the top is true whatever the data — a proof. One file, generic only — it knows no repository,

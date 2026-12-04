@@ -1,6 +1,6 @@
 """第一弾 (phase 1) — GitHub audit dashboard: PR audit snapshots of many repositories → one graph with history.
 
-Python 3.11+, standard library only. Phase 1 lives in this module alone; phase 2 (concept definitions) is the
+Python 3.12+, standard library only. Phase 1 lives in this module alone; phase 2 (concept definitions) is the
 core and tools/tautology.py, and neither reads this file.
 
 The use of the core for the parent's continuous audit pages (integration-audit/3) and the Flutter absorption
@@ -10,7 +10,7 @@ core (ontautology.py) and the generic tools stay free of it. Never fetches or mu
 CLI: python -S tautolib/gh_audit.py audit | plan | turtle | diff | transfers ...; the core commands (check, reach,
 why, cycles, order, ladder, keys) read an audit graph here too, through the core's own command line.
 
-Dependency goes one way: this file imports the core and tautolib.ontology; nothing generic imports it.
+Dependency goes one way: this file imports the core and ontautology_shared._onto.ontology; nothing generic imports it.
 Audit enhancements go into this module (tautolib/gh_audit.py), not into the core or tools/.
 Every function is callable by name from Python, and from Node through vendor/py_launch.cjs (--call).
 """
@@ -24,7 +24,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ontautology as ot  # noqa: E402
 from ontautology import digest, timestamp  # noqa: E402,F401  (the watch layer is shared with phase 2)
-from tautolib import ontology  # noqa: E402
+from ontautology_shared._onto import ontology  # noqa: E402
 
 __all__ = ["KG_SCHEMA", "RELATIONS", "STATES", "audit", "audit_entities", "audit_runs", "digest", "edges_of", "enrich", "inventory_entries", "observation_diff", "plan", "pr_id", "repository", "timestamp", "transfer_entities", "transfer_report", "turtle", "validate", "main"]
 
@@ -561,7 +561,7 @@ def audit(documents, *, owner="myon-bioinformatics"):
 
 
 def validate(graph):
-    """An audit graph against its vocabulary (tools/ontology.violations lists every place it is left; the first is
+    """An audit graph against its vocabulary (ontautology_shared._onto.ontology.violations lists every place it is left; the first is
     raised) and the audit's own rules: work states, timestamps, the open-PR inventory, observed dependency claims."""
     if graph.get("schema") != KG_SCHEMA:
         raise ValueError("unsupported graph schema")

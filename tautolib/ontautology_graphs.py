@@ -1,4 +1,4 @@
-"""Generic graph algorithms for OnTautoLogy (Python 3.11+, standard library only).
+"""Generic graph algorithms for OnTautoLogy (Python 3.12+, standard library only).
 
 Callers such as a topology summary or a relation table keep their own aggregation.
 This file only folds edges, lists a cycle basis, reports one directed cycle and

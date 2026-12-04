@@ -27,7 +27,7 @@ jobs:
       !cancelled() && (github.event_name == 'pull_request' ||
       (github.event_name == 'schedule' && needs.follow-main.result == 'success') ||
       (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
@@ -55,7 +55,7 @@ jobs:
           # Unknown or unclassifiable paths fail open (run_all=true). Renames are
           # checked on both sides by the shared classifier.
           suite_paths: >-
-            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","onto_path.py","ontautology_shared/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl","tools/knowledgegraph.py","tools/tautology.py","scripts/atlas.py","gh_audit/","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","conftest.py","ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","ontautology_shared/","vendor/","ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
+            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","tautolib/onto_path.py","ontautology_shared/","tautolib/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts-20261115.json","examples/K001-night-db.ttl","tautolib/knowledgegraph.py","tools/tautology.py","scripts/atlas.py","tautolib/gh_audit.py","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","conftest.py","tautolib/ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","tautolib/","ontautology_shared/","vendor/","tautolib/ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes","conftest.py"]}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
@@ -105,7 +105,7 @@ jobs:
     needs: [changes, follow-main]
     # ⏱ the heavy lanes run on main only; nothing for docs-only changes
     if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true')) }}
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -167,7 +167,7 @@ jobs:
         (github.event_name == 'push' && needs.changes.result == 'success' &&
          needs.changes.outputs.docs_only != 'true')
       )
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -276,7 +276,7 @@ jobs:
       contents: write
     with:
       node-version: "26"
-      # 🧩 examples/wave-profiles.json and site/relations carry the vendored ONTO's digest: rebuild them from wave-relations.yml's 📌 TOO · TOL
+      # 🧩 examples/wave-profiles.json carries the vendored ONTO's digest: rebuild them from wave-relations.yml's 📌 TOO · TOL
       after: uv run --no-project python -S scripts/ci_checks.py rebuild-wave-profiles
       check: uv run --no-project python -S -m unittest discover -s tests
 

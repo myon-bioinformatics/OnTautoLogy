@@ -4,7 +4,7 @@ import json
 import unittest
 
 from examples.ssis_vacuum_evidence import VOCABULARY, evidence_graph
-from tautolib import ontology
+from ontautology_shared._onto import ontology
 
 
 def fixture():

@@ -112,8 +112,8 @@ class NodeEntry(unittest.TestCase):
         for script, target, request, expected in (
                 ("ontautology.py", "reach", [edges, ["a"]], ot.reach(edges, ["a"])),
                 ("tools/tautology.py", "standing", [edges, "c"], {"node": "c", "level": "hypothesis", "edges": 2, "tautology": False}),
-                ("tools/ontology.py", "identity", [[{"id": 1}, {"id": 2}], [["id"]]], {"key": ["id"], "report": ot.key_report([{"id": 1}, {"id": 2}], [("id",)])}),
-                ("tools/knowledgegraph.py", "topological_order", [edges], {"order": ["a", "b", "c"], "cycle": None})):
+                ("ontautology_shared/_onto/ontology.py", "identity", [[{"id": 1}, {"id": 2}], [["id"]]], {"key": ["id"], "report": ot.key_report([{"id": 1}, {"id": 2}], [("id",)])}),
+                ("ontautology_shared/_onto/knowledgegraph.py", "topological_order", [edges], {"order": ["a", "b", "c"], "cycle": None})):
             with self.subTest(script=script, target=target):
                 done = launch("--call", target, "--", script, *(json.dumps(arg) for arg in request))
                 self.assertEqual(done.returncode, 0, done.stderr)

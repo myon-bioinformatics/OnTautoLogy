@@ -1,5 +1,6 @@
 """Run with an installed copy of ontautology, from any checkout."""
-from tautolib import knowledgegraph, ontology
+from ontautology_shared._onto import knowledgegraph, ontology
+from tautolib.knowledgegraph import graph_mermaid
 
 # The consumer defines its vocabulary and stable IDs. Edges point from parent to child.
 vocabulary = {"narrower": (["Category"], "Category")}
@@ -13,6 +14,6 @@ graph = {
 
 assert ontology.violations(graph, vocabulary) == []
 assert knowledgegraph.relation_cycles(graph["edges"]) == []
-diagram = knowledgegraph.graph_mermaid(graph, focus="A")
+diagram = graph_mermaid(graph, focus="A")
 assert diagram.count(' -->|"narrower"| ') == 2
 print(diagram, end="")

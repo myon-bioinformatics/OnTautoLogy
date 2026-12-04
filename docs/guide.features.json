@@ -3,6 +3,6 @@
   {"source": "tautolib/ontautology_graphs.py", "cli": [[]]},
   {"source": "tautolib/gh_audit.py", "cli": [[]]},
   {"source": "tools/tautology.py", "cli": [[]]},
-  {"source": "tautolib/knowledgegraph.py", "entry": "tools/knowledgegraph.py", "cli": [[]]},
-  {"source": "tautolib/ontology.py"}
+  {"source": "tautolib/knowledgegraph.py", "cli": [[]]},
+  {"source": "ontautology_shared/_onto/ontology.py"}
 ]

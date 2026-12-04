@@ -167,9 +167,15 @@ class ProjectionTests(unittest.TestCase):
 
     def test_published_page_is_the_profile_table(self):
         html = render_relations_page(self.published)
-        self.assertEqual((ROOT / "site/relations/index.html").read_text(encoding="utf-8"), html)
-        self.assertEqual((ROOT / "site/relations/profiles.json").read_bytes(),
-                         (ROOT / "examples/wave-profiles.json").read_bytes())
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            source = ROOT / "examples/wave-profiles.json"
+            write_relations_site(source, output)
+            self.assertEqual((output / "index.html").read_text(encoding="utf-8"), html)
+            self.assertEqual((output / "profiles.json").read_bytes(), source.read_bytes())
+            first = {path.name: path.read_bytes() for path in output.iterdir()}
+            write_relations_site(source, output)
+            self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, first)
         self.assertIn(TOO_COMMIT, html)
         self.assertIn(TOL_COMMIT, html)
         self.assertIn("topontology", html)
@@ -224,7 +230,7 @@ class ProjectionTests(unittest.TestCase):
             self.assertEqual(broken.returncode, 1)
             write_relations_site(ROOT / "examples/wave-profiles.json", folder / "site")
             self.assertEqual((folder / "site/index.html").read_text(encoding="utf-8"),
-                             (ROOT / "site/relations/index.html").read_text(encoding="utf-8"))
+                             render_relations_page(self.published))
 
     def test_rejected_tables_graphs_and_cli_paths(self):
         base = {

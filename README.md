@@ -2,13 +2,13 @@
 
 <p align="center"><img src="https://myon-bioinformatics.github.io/OnTautoLogy/icon.png" alt="OnTautoLogy のアイコン（開いた本から伸びるナレッジグラフと王冠）" width="160"></p>
 
-オントロジーをトートロジーの水準まで持っていく、小さなナレッジグラフです。主張は 🤔 候補 → 🧮 規則で導出 → 👀 観測 → ✅ 証明 の段を上り、最上段は「見ていない場合も含めて常に成り立つ」＝トートロジーです。Python 3.11 以降の標準ライブラリだけで動き、取得・書き込み・マージ・CI 起動・LLM 呼び出しは行いません。
+オントロジーをトートロジーの水準まで持っていく、小さなナレッジグラフです。主張は 🤔 候補 → 🧮 規則で導出 → 👀 観測 → ✅ 証明 の段を上り、最上段は「見ていない場合も含めて常に成り立つ」＝トートロジーです。Python 3.12 以降の標準ライブラリだけで動き、取得・書き込み・マージ・CI 起動・LLM 呼び出しは行いません。
 
 ## 🔬 SSIS・Aoiの真空分子計算の証跡（実験用アダプター）
 
 `examples/ssis_vacuum_evidence.py` は、SSISの原子座標・力場パラメータとAoiの最適化記録から
 入力SHA・モデル・受理ステップ・エネルギー履歴の整合性を確認し、型付きグラフに変換する。
-検証には既存の `tautolib.ontology.violations` を再利用する。
+検証には既存の `ontautology_shared._onto.ontology.violations` を再利用する。
 **計算の出典と記録の検査であり、分子力場の科学的正確性の証明ではない。**
 追加の実行時依存はない。
 
@@ -117,7 +117,7 @@ flowchart LR
 | ══ 太線 | 管理層の関数で扱う（実装済み。🔭 は `validate` が `violations` を使い、🧩 は `define`・`rules` で定義を出す） |
 | ┄┄ 点線 | 中間層どうしをつなぐ関係の設計案（`represents`・`relatedConcept`・`classifiedAs`）。まだ実装していない |
 
-- 🔁 **案件を足すときは中間層を1つ足します。** 🔭 第一弾のやり方にならい、案件ごとにモジュールを分けて語彙（`RELATIONS`）と読み込み・コマンドを置き、本体の口 `main(commands=..., load=...)` に差し込みます。語彙を引数で受ける `tools/ontology.violations` で検査できるので、管理層（本体と tools）は変えずに済みます。
+- 🔁 **案件を足すときは中間層を1つ足します。** 🔭 第一弾のやり方にならい、案件ごとにモジュールを分けて語彙（`RELATIONS`）と読み込み・コマンドを置き、本体の口 `main(commands=..., load=...)` に差し込みます。語彙を引数で受ける `ontautology_shared._onto.ontology.violations` で検査できるので、管理層（本体と tools）は変えずに済みます。
 - 🧪 **図とコードがずれないようにしています。** 実線の関係はコードの語彙にあること、点線の関係はまだ無いこと、中間層の2つの枠にそれぞれの語彙のクラスだけが入っていることをテストで確かめます。点線を実装したら、図も実線に直さないとテストが落ちます。
 
 ## 📂 構成
@@ -128,10 +128,10 @@ tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
   onto_path.py          🧭 checkout の根（明示 > 環境変数 > 隣 > マーカーを上へ辿る）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
+  knowledgegraph.py     🕸️ OTL の概念・RDF 描画アダプター（CLI）
+ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
 tools/
   tautology.py          🧩⚖️ 第二弾の判定（規則・可逆な定義・真理値表）、証明の段までの距離
-  ontology.py           📚 語彙の違反を全部挙げる・鍵に昇格できる属性の組
-  knowledgegraph.py     🕸️ 親の fleet コードと同じ名前・形の答え
 vendor/                 📦 親から借りるもの（vendor.lock.json で SHA 固定）: py_launch.cjs・fleet_check.py
 examples/               🌱 第二弾の類似コーパス、第一弾の監査スナップショット・移管台帳
 tests/                  🧪 unittest（Redis の答え合わせは任意）
@@ -146,7 +146,7 @@ docs/                   🖼️ 概念図（repository-concept.png）、📝 方
 
 ## 🚀 すぐ試す
 
-🐍 Python 3.11 以降（✅ 3.12 は SHA 照合で確認済み ／ 🧪 実装とテストは最新の 3.x ／ ⭐ 推奨: 最新の 3.x）
+🐍 Python 3.12 以降（✅ 3.12 は SHA 照合で確認済み ／ 🧪 実装とテストは最新の 3.x ／ ⭐ 推奨: 最新の 3.x）
 
 ```sh
 # 🧩 第二弾
@@ -235,7 +235,7 @@ python -S examples/wave_relations.py
 | 👀 監視層 | Observation（観測した概念ごと）・Snapshot（コーパスごと） | Observation（PR ごと）・Snapshot（スナップショットごと） |
 | 語彙の置き場 | `ontautology.concept_edges` | `gh_audit.RELATIONS`（domain と range） |
 | 芯の辺への写し | `concept_edges` | `edges_of` |
-| 検証 | `check` | `check` ＋ `tools/ontology.violations` ＋ 監査固有の規則 |
+| 検証 | `check` | `check` ＋ `ontautology_shared._onto.ontology.violations` ＋ 監査固有の規則 |
 | 手順 | ⚖️ `rules`（〇〇の定義） | 🪜 `plan`（PR の統合順序） |
 | 証明の段 | ✅ `equivalent` が埋める | まだ 0 本 |
 
@@ -968,7 +968,7 @@ Actions の `graph-exports` Artifact に保存する。保持期間はリポジ�
 出力した Markdown を Mermaid 対応ビューアで開く。
 
 ```sh
-uv run --extra exchange python tools/knowledgegraph.py examples/K001-night-db.ttl > graph.md
+uv run --extra exchange python tautolib/knowledgegraph.py examples/K001-night-db.ttl > graph.md
 ```
 
 `knowledgegraph.py` は RDF の主語・目的語をノード、述語を矢印に写す。
@@ -985,21 +985,21 @@ ID と述語は RDF の N3 表記を使い、リテラルの型と言語を保�
 
 #### 第一弾〜第三弾を同じ表示器で見る
 
-`tools/knowledgegraph.py` は保存したグラフを Mermaid Markdown に写す。
+`tautolib/knowledgegraph.py` は保存したグラフを Mermaid Markdown に写す。
 JSON の表示は Python 標準ライブラリだけで動く。`--focus` にノード ID を渡すと、
 そのノードと直接つながる辺だけが図に入る。以下は checkout のルートで実行する。
 
 ```sh
 # 第一弾：既存の監査から Aoi に直接つながる関係を表示
 python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o audit.json
-python -S tools/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
+python -S tautolib/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
 
 # 第二弾：コーパスに登録された「連絡」と概念の関係を表示
-python -S tools/knowledgegraph.py examples/concepts-20261115.json --focus elem:連絡 > concepts.md
+python -S tautolib/knowledgegraph.py examples/concepts-20261115.json --focus elem:連絡 > concepts.md
 
 # 第三弾：K001〜K004 の候補・人の判断・未登録要素と状態を表示
 python -S tools/tautology.py cases examples/concepts-20261115.json --graph -o cases.json
-python -S tools/knowledgegraph.py cases.json > cases.md
+python -S tautolib/knowledgegraph.py cases.json > cases.md
 ```
 
 第三弾の `cases --graph` は既存の評価結果から表示用のノード・辺を作る。
@@ -1012,18 +1012,19 @@ OTL をインストールした Python から次の入口を使う。TOO など�
 [ONTO](https://github.com/myon-bioinformatics/ONTO) の直下にある `ontology.py` と `knowledgegraph.py` が共通実装の正本。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
-from tautolib import ontology, knowledgegraph
+from ontautology_shared._onto import ontology, knowledgegraph
+from tautolib.knowledgegraph import graph_mermaid
 
 findings = ontology.violations(graph, vocabulary)
 cycles = knowledgegraph.relation_cycles(graph["edges"])
-diagram = knowledgegraph.graph_mermaid(graph, focus="A")
+diagram = graph_mermaid(graph, focus="A")
 ```
 
 [実行例](examples/shared_taxonomy.py) は親 B・C から子 A への分類を定義し、同じデータで
 語彙と循環を検査して Mermaid 図を作る。追加の Python 依存は不要。CI は wheel をクリーンな環境に
 インストールしてこの例を実行する。TOO・TOL で共通 API のみを使う場合は ONTO の版を指定し、
 `import ontology` と `import knowledgegraph` で直接利用できる。
-既存の `tools/ontology.py` と `tools/knowledgegraph.py` も同じ実装を呼び出す。
+OTL 固有の概念・RDF 描画は `tautolib/knowledgegraph.py` に集約し、語彙・一般グラフ演算は固定版 ONTO を直接利用する。
 
 ### 弾別のTurtleと関係図
 
@@ -1034,7 +1035,7 @@ diagram = knowledgegraph.graph_mermaid(graph, focus="A")
 
 Pagesは公開時に `python scripts/atlas.py site/atlas --renderer-output site/shared/mermaid.js` で再生成する（RDFLibとNodeを使用）。データベースは不要。
 `examples/wave-profiles.json` は `examples/wave-relations.md` の手順とCIの固定版TOO・TOLで生成した3弾の集計です。
-[構造集計](https://myon-bioinformatics.github.io/OnTautoLogy/relations/) はその JSON を表にして公開します。
+[構造集計](https://myon-bioinformatics.github.io/OnTautoLogy/relations/) は Pages ビルド時にその JSON から HTML と公開用 JSON を再生成します。生成物は Git に登録しません。
 
 OTL から TOO の分類表と TOL の構造集計へ渡す処理は `examples/sibling_format.py` に閉じます。
 監査グラフの `relation` と、概念・事例グラフの `kind` を、TOL が読む `source`・`target`・`kind` だけにそろえて `otl-tol-graph/1` として書き出します。
