@@ -5,7 +5,7 @@
     "inputs": [
       {
         "path": "examples/tol-export/audit.json",
-        "sha256": "0c4ed54313f7b31e8d6d75f8c26f70c8d0762574d1fec9f09f0dfc03264642e8"
+        "sha256": "cad2682042cf065a90151d841aff66c3d79270ff30af822c6d0eb4411e0e968e"
       },
       {
         "path": "examples/tol-export/cases.json",
@@ -17,7 +17,7 @@
       },
       {
         "path": "too/otl-relations.json",
-        "sha256": "857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a"
+        "sha256": "49c5546dab9e7b351b833665b8781da466b2ede34514ef2d22e5054cadf806ee"
       }
     ],
     "ok": true,
@@ -42,64 +42,8 @@
             "detection": "inverse-pair",
             "folded": false,
             "relations": [
-              "blocks",
-              "depends_on"
-            ]
-          },
-          {
-            "detection": "inverse-pair",
-            "folded": false,
-            "relations": [
               "has_status",
               "observes"
-            ]
-          },
-          {
-            "detection": "inverse-pair",
-            "folded": false,
-            "relations": [
-              "has_status",
-              "targets"
-            ]
-          },
-          {
-            "detection": "same-pairs",
-            "folded": false,
-            "relations": [
-              "changesFile",
-              "updates"
-            ]
-          },
-          {
-            "detection": "same-pairs",
-            "folded": false,
-            "relations": [
-              "dependsOn",
-              "depends_on"
-            ]
-          },
-          {
-            "detection": "same-pairs",
-            "folded": false,
-            "relations": [
-              "duplicates",
-              "overlapsWith"
-            ]
-          },
-          {
-            "detection": "same-pairs",
-            "folded": false,
-            "relations": [
-              "observes",
-              "targets"
-            ]
-          },
-          {
-            "detection": "separator",
-            "folded": false,
-            "relations": [
-              "dependsOn",
-              "depends_on"
             ]
           }
         ],
@@ -110,18 +54,17 @@
         "edge_weight": {
           "classified": 38,
           "classified_ratio": {
-            "denominator": 2342,
+            "denominator": 1726,
             "numerator": 38
           },
-          "excluded": 2304,
-          "total": 2342,
+          "excluded": 1688,
+          "total": 1726,
           "unclassified": 0
         },
         "excluded_edges": {
           "belongsTo": 691,
           "blocks": 13,
           "changesFile": 564,
-          "depends_on": 13,
           "derived_from": 14,
           "hasBase": 14,
           "hasHead": 14,
@@ -131,11 +74,8 @@
           "integrates_into": 14,
           "missingFromMain": 6,
           "observes": 14,
-          "overlapsWith": 25,
           "runsAt": 93,
-          "targets": 14,
-          "targetsBranch": 14,
-          "updates": 564
+          "targetsBranch": 14
         },
         "names": {
           "classified": [
@@ -146,7 +86,6 @@
             "belongsTo",
             "blocks",
             "changesFile",
-            "depends_on",
             "derived_from",
             "hasBase",
             "hasHead",
@@ -156,21 +95,18 @@
             "integrates_into",
             "missingFromMain",
             "observes",
-            "overlapsWith",
             "runsAt",
-            "targets",
-            "targetsBranch",
-            "updates"
+            "targetsBranch"
           ],
           "stale": [],
           "unclassified": []
         },
         "partition": {
           "classified": 2,
-          "excluded": 18,
+          "excluded": 14,
           "holds": true,
           "stale": 0,
-          "total": 20,
+          "total": 16,
           "unclassified": 0
         },
         "relations": {
@@ -839,11 +775,11 @@
       "provenance": {
         "classification": {
           "path": "too/otl-relations.json",
-          "sha256": "857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a"
+          "sha256": "49c5546dab9e7b351b833665b8781da466b2ede34514ef2d22e5054cadf806ee"
         },
         "graph": {
           "path": "examples/tol-export/audit.json",
-          "sha256": "0c4ed54313f7b31e8d6d75f8c26f70c8d0762574d1fec9f09f0dfc03264642e8"
+          "sha256": "cad2682042cf065a90151d841aff66c3d79270ff30af822c6d0eb4411e0e968e"
         },
         "profile": "audit"
       },
@@ -855,7 +791,7 @@
         "name": "topontology",
         "version": "0.9.0"
       },
-      "unclassified_edges": 2304
+      "unclassified_edges": 1688
     },
     "concepts": {
       "classes": {
@@ -1460,7 +1396,7 @@
       "provenance": {
         "classification": {
           "path": "too/otl-relations.json",
-          "sha256": "857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a"
+          "sha256": "49c5546dab9e7b351b833665b8781da466b2ede34514ef2d22e5054cadf806ee"
         },
         "graph": {
           "path": "examples/tol-export/concepts.json",
@@ -7161,7 +7097,7 @@
       "provenance": {
         "classification": {
           "path": "too/otl-relations.json",
-          "sha256": "857e015d7df020509dda6ec43dd8a9f74784c8a1976a40828d174b7cba4c3b4a"
+          "sha256": "49c5546dab9e7b351b833665b8781da466b2ede34514ef2d22e5054cadf806ee"
         },
         "graph": {
           "path": "examples/tol-export/cases.json",

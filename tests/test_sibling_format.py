@@ -30,7 +30,7 @@ from examples.sibling_format import (  # noqa: E402
 )
 from tautolib import gh_audit as ga  # noqa: E402
 
-# TOO main c80f39cd9a5359403fdfce0fec9be4605594c8eb の弾ごとの対応。
+# wave-relations.yml で固定した TaxOntOy 分類表の対応。
 # direction と excluded は taxontoy coverage が見る。holds false は表に無い。
 # similarTo は mutual なので、TOL と同じく往復を畳んでから数える。
 ASSUMED = {
@@ -172,7 +172,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn(TOL_COMMIT, html)
         self.assertIn("topontology", html)
         self.assertIn("独立閉路", html)
-        self.assertIn("2,304", html)
+        self.assertIn("1,688", html)
         self.assertIn("K002-share-only", html)
         self.assertIn("食い違い", html)
         self.assertIn('"href": "./relations/"', (ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))

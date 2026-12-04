@@ -260,8 +260,8 @@ flowchart LR
 
 | クラス | 識別子 | 出ていく関係 → 先 |
 | --- | --- | --- |
-| `Observation` | `observation:` スナップショット digest ＋ PR | `hasRun` → ActionsRun・`targetsBranch` → Branch・`hasBase` / `hasHead` / `hasMain` → Commit・`hasCompletion` → CompletionRecord・`hasEvidence` → Evidence・`missingEvidence` → EvidenceGap・`changesFile` / `updates` → File・`hasPin` → FixedSHA・`hasGeneratedArtifact` → GeneratedArtifact・`hasIssue` → Issue・`missingFromMain` → MainGap・`observes` / `targets` → PullRequest・`hasReview` → Review・`derived_from` → Snapshot・`hasTask` → Task |
-| `PullRequest` | `pr:` リポジトリ ＋ PR 番号 | `integrates_into` → Branch・`verified_by` → Evidence・`has_status` → Observation・`blocks` / `dependsOn` / `depends_on` / `duplicates` / `overlapsWith` → PullRequest・`belongsTo` → Repository |
+| `Observation` | `observation:` スナップショット digest ＋ PR | `hasRun` → ActionsRun・`targetsBranch` → Branch・`hasBase` / `hasHead` / `hasMain` → Commit・`hasCompletion` → CompletionRecord・`hasEvidence` → Evidence・`missingEvidence` → EvidenceGap・`changesFile` / `updates` → File・`hasPin` → FixedSHA・`hasGeneratedArtifact` → GeneratedArtifact・`hasIssue` → Issue・`missingFromMain` → MainGap・`observes` → PullRequest・`hasReview` → Review・`derived_from` → Snapshot・`hasTask` → Task |
+| `PullRequest` | `pr:` リポジトリ ＋ PR 番号 | `integrates_into` → Branch・`verified_by` → Evidence・`has_status` → Observation・`blocks` / `dependsOn` / `duplicates` → PullRequest・`belongsTo` → Repository |
 | `Repository` | `repo:` owner/name | `has_status` → Observation・`same_as` → Repository |
 | `Snapshot` | `snapshot:` digest | `supersedes` → Snapshot |
 | `Commit` | `commit:` リポジトリ ＋ 完全 SHA | `belongsTo` → Repository |
@@ -278,6 +278,8 @@ flowchart LR
 | `Evidence` | `evidence:` 観測 ＋ digest | — |
 | `EvidenceGap` | `evidencegap:` 観測 ＋ digest | — |
 | `MainGap` | `main-gap:` 観測 | — |
+
+`changesFile` はPRの変更ファイル、`updates` は移管先ファイルを指します。
 
 ```mermaid
 flowchart TD
@@ -635,9 +637,9 @@ Portfolio のチャットと CLI は `ontautology.GuessGame` を共有します�
 
 - 観測に取得日時・出典・作業状態・merged・mergeable・main 包含を残します。未取得は `null` のままで、false にしません。変更ファイルの未取得は `files_observed=false` で区別します。
 - run は自分のコミット（`runsAt`）にだけ結び付けます。PR の head と同じだとは仮定せず、head が未取得の run にはコミットを作りません。attempt ごとに別のノードです。
-- 同じリポジトリで変更パスが重なったときだけ `overlapsWith` を導出します（basis は derived）。Git の競合を意味しません。
+- 同じリポジトリで変更パスが重なったときだけ `duplicates` を導出します（basis は derived）。Git の競合を意味しません。
 - 依存は監査側の主張として取り込み、出典と観測 ID を関係に付けます。Turtle では `rdf:Statement` で表し、古い依存を今も有効な事実に昇格させません。
-- `edges_of(graph)` が監査グラフを芯の辺に直します。`dependsOn` と `changesFile` は向きを返し、向きのない `overlapsWith` は両向きにします。循環と順序は `cycles GRAPH dependsOn`、`order GRAPH dependsOn` のように依存の辺だけで問います。
+- `edges_of(graph)` が監査グラフを芯の辺に直します。`dependsOn` と `changesFile` は向きを返し、向きのない `duplicates` は両向きにします。循環と順序は `cycles GRAPH dependsOn`、`order GRAPH dependsOn` のように依存の辺だけで問います。
 
 ### 🪜 統合順序（`plan`）の補足
 
@@ -1033,7 +1035,7 @@ Pagesは公開時に `python scripts/atlas.py site/atlas --renderer-output site/
 OTL から TOO の分類表と TOL の構造集計へ渡す処理は `examples/sibling_format.py` に閉じます。
 監査グラフの `relation` と、概念・事例グラフの `kind` を、TOL が読む `source`・`target`・`kind` だけにそろえて `otl-tol-graph/1` として書き出します。
 向きと ID は保存されたグラフのままで、芯の `edges_of` が行う反転はかけません。
-分類表は TOO の main `c80f39cd9a5359403fdfce0fec9be4605594c8eb`（親は `d6ab38ec14d5aa2cb06f304227bc22b791288fb0` と `7424da3f9a6747eddef2abe0cfec0475e8b47034`、版 0.6.0）の `taxontoy-relations/3` です。`taxontoy-relations/2` と `/1` も読めます。入口は `taxontoy.py` で、`taxonomy.py` はありません。`audit`・`concepts`・`cases` が「関係名 → 分類名」、`direction` が向き、`excluded` がその弾では数えない関係です（`/3` では理由付きオブジェクト）。`/2` と `/3` は同じキーに `properties` を足し、`/3` は任意で `repos` も持てます。`properties.classes` は `transitive`・`symmetric`・`acyclic`、`properties.relations` はそれらに `inverse_of` と `disjoint_with` を足した宣言で、各宣言に `since`（ASCII の YYYY-MM-DD）と `reason` があり、相手を指す宣言は `relation` も持ちます。版ごとのトップレベルキーは過不足なく一致させ、未知の schema は一行のエラーにします。`taxontoy coverage` は分類済み・除外・未分類・表にあってグラフに無い名前が重ならず全体を覆うことを見ます。`taxontoy candidates` は畳まずに候補を出します。固定例に `holds false` の辺は無いので、否定は表に入っていません。
+分類表は TOO の固定コミット `9cb231880486815666b9eea0098c5301b8cfcdb0`（版 0.6.0）の `taxontoy-relations/3` です。`taxontoy-relations/2` と `/1` も読めます。入口は `taxontoy.py` で、`taxonomy.py` はありません。`audit`・`concepts`・`cases` が「関係名 → 分類名」、`direction` が向き、`excluded` がその弾では数えない関係です（`/3` では理由付きオブジェクト）。`/2` と `/3` は同じキーに `properties` を足し、`/3` は任意で `repos` も持てます。`properties.classes` は `transitive`・`symmetric`・`acyclic`、`properties.relations` はそれらに `inverse_of` と `disjoint_with` を足した宣言で、各宣言に `since`（ASCII の YYYY-MM-DD）と `reason` があり、相手を指す宣言は `relation` も持ちます。版ごとのトップレベルキーは過不足なく一致させ、未知の schema は一行のエラーにします。`taxontoy coverage` は分類済み・除外・未分類・表にあってグラフに無い名前が重ならず全体を覆うことを見ます。`taxontoy candidates` は畳まずに候補を出します。固定例に `holds false` の辺は無いので、否定は表に入っていません。
 集計そのものは TOL の main `d61c3fc6bc813966357dfc8f614217aaf50d2c15`（親は `ec14e4daa2c7dd4c0a9e22d4c523722f6f6a5dd5` と `c3e9bffe689ae6ae7e96b407f142caab263f6fa7`、版 0.9.0）の `topontology.py` に任せます。`from topology import summarize` は互換の入口として残っていますが、OTL は両方とも CLI を呼び、版と入力の sha256 を結果に残します。分類ごとの次数・弱連結成分・独立閉路・深さは、従来の辺数と一緒に Pages へ出します。OTL が自分で数えるのは辺の本数だけで、`mutual` / `undirected` は TOL と同じく往復を畳んでから数え、CI では `edges` と `unclassified_edges` を突き合わせます。TOL も `taxontoy-relations/3` を読む。閉路検出は再実装しません。
 
 ```sh

@@ -58,17 +58,13 @@ RELATIONS = {
     "hasRun": (("Observation",), "ActionsRun"),
     "runsAt": (("ActionsRun",), "Commit"),
     "dependsOn": (("PullRequest",), "PullRequest"),
-    "overlapsWith": (("PullRequest",), "PullRequest"),
+    "duplicates": (("PullRequest",), "PullRequest"),
 }
 
-# Public audit vocabulary; legacy relation names retain their meaning.
 RELATIONS.update({
-    "depends_on": (("PullRequest",), "PullRequest"),
-    "duplicates": (("PullRequest",), "PullRequest"),
     "updates": (("Observation",), "File"),
     "verified_by": (("PullRequest",), "Evidence"),
     "derived_from": (("Observation",), "Snapshot"),
-    "targets": (("Observation",), "PullRequest"),
     "blocks": (("PullRequest",), "PullRequest"),
     "integrates_into": (("PullRequest",), "Branch"),
     "same_as": (("Repository",), "Repository"),
@@ -213,7 +209,7 @@ def transfer_entities(graph, doc, sid):
 
 
 def enrich(value, documents, owner):
-    """Project observed inventory and aliases without guessing identity or run SHAs."""
+    """Project inventory and derived relations without guessing identity or run SHAs."""
     graph = Graph()
     graph.nodes = {n['id']: n for n in value['nodes']}
     graph.edges = {digest(e): e for e in value['edges']}
@@ -261,14 +257,9 @@ def enrich(value, documents, owner):
             audit_entities(graph, row, obs, name, doc['captured_at'])
         transfer_entities(graph, doc, 'snapshot:' + digest(doc))
     observations = {e['source']: e['target'] for e in graph.edges.values() if e['relation'] == 'observes'}
-    aliases = {'dependsOn': 'depends_on', 'overlapsWith': 'duplicates', 'changesFile': 'updates', 'observes': 'targets'}
     for e in list(graph.edges.values()):
         relation = e['relation']
         props = {k:v for k,v in e.items() if k not in ('source','relation','target')}
-        if relation in aliases:
-            if relation == 'overlapsWith':
-                props.update(basis='hypothesis', interpretation='shared changed path; duplicate-change candidate only')
-            graph.edge(e['source'], aliases[relation], e['target'], **props)
         if relation == 'dependsOn':
             graph.edge(e['target'], 'blocks', e['source'], **props)
         if relation == 'observes':
@@ -553,7 +544,7 @@ def audit(documents, *, owner="myon-bioinformatics"):
             prs = sorted(set(prs))
             for i, left in enumerate(prs):
                 for right in prs[i + 1:]:
-                    graph.edge(left, "overlapsWith", right, file=file, snapshot=snapshot,
+                    graph.edge(left, "duplicates", right, file=file, snapshot=snapshot,
                                observed_at=observed, basis="derived: same repository and changed path; not a conflict")
     result = graph.export()
     validate(result)
@@ -666,21 +657,21 @@ def plan(graph):
 def edges_of(graph):
     """An audit graph as core edges, so reach / why / cycles / ladder answer on it too.
 
-    Core direction is "depended on → look again". Three relations point the other way in the audit vocabulary
-    and are turned round: dependsOn (dependent → prerequisite), changesFile (observation → file) and
-    precedes stays as it is (earlier task → later task). overlapsWith has no direction — two PRs touch the
-    same path — so it is given both ways; ask cycles and order about dependsOn only. Free-text ``basis``
+    Core direction is "depended on → look again". Reverse dependsOn (dependent → prerequisite)
+    and the two file relations changesFile and updates (observation → file). Keep precedes
+    from earlier task to later task. A duplicates edge records a shared changed path in both
+    directions. Use dependsOn for dependency cycles and order. Free-text ``basis``
     notes become the core basis (a note starting with "derived" → derived, anything else → observed).
     """
     edges = []
     for edge in graph["edges"]:
-        flip = edge["relation"] in ("dependsOn", "depends_on", "changesFile", "updates")
+        flip = edge["relation"] in ("dependsOn", "changesFile", "updates")
         note = edge.get("basis")
         edges.append({**{k: v for k, v in edge.items() if k not in ("relation", "basis")}, "kind": edge["relation"],
                       "source": edge["target"] if flip else edge["source"], "target": edge["source"] if flip else edge["target"],
                       "basis": note if note in ot.BASIS else "derived" if str(note or "").startswith("derived") else "observed",
                       **({"note": note} if note else {}), **({"lock": edge["observation"]} if edge.get("observation") else {})})
-        if edge["relation"] == "overlapsWith":
+        if edge["relation"] == "duplicates":
             edges.append({**edges[-1], "source": edge["target"], "target": edge["source"]})
     return edges
 
