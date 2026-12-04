@@ -71,7 +71,7 @@ class FleetContracts(unittest.TestCase):
 
     def test_ci_provisions_node_before_tests(self):
         job = fleet.workflow_job(ROOT, "test", node_floor=26)
-        self.assertLess(job.index("actions/setup-node@"), job.index("-m unittest"))
+        self.assertLess(job.index("actions/setup-node@"), job.index("-m pytest"))
         self.assertNotIn("node_major=", job)
 
     def test_no_per_tool_wrapper_and_readme_documents_the_direct_command(self):
