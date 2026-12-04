@@ -806,7 +806,7 @@ uv run --no-project --with redis python -m unittest discover -s tests -p test_to
 語彙検査・グラフの構造解析と表示・RDF/DB 入出力の編集元は [ONTO](https://github.com/myon-bioinformatics/ONTO)。
 OTL は規則・同値性と反例・候補と人の判断の照合を担当する。
 例えば K002 の候補を RDF に保存する処理は ONTO、候補と判断を比較して `disputed` と判定する処理は OTL に置く。
-OTL の交換処理は ONTO 直下の `ontology.py` を固定して利用する。
+OTL の交換処理は ONTO の `ontolib/ontology.py` を固定して利用する。
 
 ### Python で Neo4j・ArcadeDB と Turtle を往復する
 
@@ -1004,7 +1004,7 @@ python -S tautolib/knowledgegraph.py cases.json > cases.md
 #### TOO・TOL・ONTO など外部から使う Python API
 
 OTL をインストールした Python から次の入口を使う。TOO などの利用側が語彙・概念 ID・関係の向きを決め、
-[ONTO](https://github.com/myon-bioinformatics/ONTO) の直下にある `ontology.py` と `knowledgegraph.py` が共通実装の正本。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
+[ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py` と `ontolib/knowledgegraph.py` が共通実装の正本。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
 from ontautology_shared._onto import ontology, knowledgegraph
