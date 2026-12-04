@@ -73,10 +73,9 @@ class FleetContracts(unittest.TestCase):
         self.assertTrue(fleet.check_actions(ROOT))
 
     def test_ci_provisions_node_before_tests(self):
-        floor = None if os.name == "nt" else 26  # a bare "bash" on Windows is the WSL launcher
-        job = fleet.workflow_job(ROOT, "test", node_floor=floor)
-        self.assertLess(job.index("actions/setup-node@"), job.index("node_major="))
-        self.assertLess(job.index("node_major="), job.index("-m unittest"))
+        job = fleet.workflow_job(ROOT, "test", node_floor=26)
+        self.assertLess(job.index("actions/setup-node@"), job.index("-m unittest"))
+        self.assertNotIn("node_major=", job)
 
     def test_no_per_tool_wrapper_and_readme_documents_the_direct_command(self):
         self.assertEqual(sorted(p.name for p in ROOT.glob("*.[cm]js")), [])
@@ -147,7 +146,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports", graph)
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
-        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow]", "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
+        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('[\"junit-py3.15/junit.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
                          "commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}",
                          "log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}", "contents: read", "actions: read",
@@ -181,13 +180,11 @@ class ScheduledRevisionTests(unittest.TestCase):
         wave = fleet.workflow_job(ROOT, "examples", "wave-relations.yml")
         self.assertIn("steps.checkout.outputs.commit != inputs.checkout-ref", wave)
         self.assertIn("EXPECTED_TREE: ${{ inputs.checkout-tree }}", wave)
-        self.assertIn("check_wave_report.py report.json", wave)
+        self.assertIn("build-wave-report --input too/otl-relations.json --output report.json", wave)
         follow = fleet.workflow_job(ROOT, "follow-main")
         self.assertEqual(follow.count("-m unittest discover -s tests"), 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 # 🧰 Scripts: 📝 each one describes itself and ⌨️ one that reads sys.argv declares its arguments (argparse /
@@ -204,3 +201,38 @@ class ScriptsDescribeThemselves(unittest.TestCase):
     def test_no_top_level_vendor_package_imports(self):
         # 📦 vendored modules load by path under a repo-unique name (cli_args README: Loading a vendored copy)
         self.assertEqual(fleet.check_no_vendor_package_imports(ROOT), [])
+
+
+class DeclarativeHelperTests(unittest.TestCase):
+    def test_audit_plan_distinguishes_blocked_from_execution_failure(self):
+        from argparse import Namespace
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        helper = load_vendored("ontautology_ci_helper_test", "scripts/ci_checks.py")
+        cli = helper._load_cli_args()
+        for rc, expected in ((0, 0), (2, 0), (3, 3), (None, 1)):
+            with self.subTest(returncode=rc), patch.object(cli, "run_command", return_value=SimpleNamespace(returncode=rc)) as run:
+                self.assertEqual(helper._cmd_audit_plan(Namespace(graph="graph.json")), expected)
+                self.assertEqual(list(run.call_args.args[0].argv[-2:]), ["plan", "graph.json"])
+
+    def test_pages_stops_after_first_failed_command(self):
+        from argparse import Namespace
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        helper = load_vendored("ontautology_ci_helper_test", "scripts/ci_checks.py")
+        cli = helper._load_cli_args()
+        with patch.object(cli, "run_command", return_value=SimpleNamespace(returncode=7)) as run:
+            self.assertEqual(helper._cmd_build_pages(Namespace()), 7)
+            self.assertEqual(run.call_count, 1)
+            self.assertIn("rdflib==7.6.0", run.call_args.args[0].argv)
+
+    def test_redis_uses_current_nano_apt_contract(self):
+        job = fleet.workflow_job(ROOT, "redis")
+        self.assertIn("--list ci/apt-redis.txt --install --strict", job)
+        self.assertNotIn("--packages-file", job)
+        self.assertNotIn("apt-get", job)
+
+if __name__ == "__main__":
+    unittest.main()
