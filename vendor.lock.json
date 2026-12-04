@@ -4,7 +4,7 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "57a56da3580d85c6c1ad7b373eea4f0ee94dfa50",
+      "commit": "217a8053b14740e708d31b9fed07e9a1bc9da566",
       "source": "LICENSE",
       "destination": "vendor/myon-bioinformatics-LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
@@ -13,7 +13,7 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "57a56da3580d85c6c1ad7b373eea4f0ee94dfa50",
+      "commit": "217a8053b14740e708d31b9fed07e9a1bc9da566",
       "source": "py_launch.cjs",
       "destination": "vendor/py_launch.cjs",
       "blob_sha": "caf5ef6d42bd572e9cfde84ee570e3036edc4726",
@@ -22,11 +22,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "57a56da3580d85c6c1ad7b373eea4f0ee94dfa50",
+      "commit": "217a8053b14740e708d31b9fed07e9a1bc9da566",
       "source": "fleet_check.py",
       "destination": "vendor/fleet_check.py",
-      "blob_sha": "8069c8672b4d0163b829cb05f2144cddf1eddbaa",
-      "sha256": "d412b284c418e58de445c57d848dca4ad94536d3b2eafe4192e9524d8ee790c6"
+      "blob_sha": "522aac0d80974581d677138e816c54632155c43b",
+      "sha256": "ebd6f9af0076a9cdd568a9bbb3cfcd641f3e854352909d9b2ab412967afc876e"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
@@ -57,7 +57,7 @@
     },
     {
       "repository": "myon-bioinformatics/QueRyu",
-      "ref": "0b075f45dc1552057f173697d028353f1df79f5c",
+      "ref": "main",
       "commit": "0b075f45dc1552057f173697d028353f1df79f5c",
       "source": "queryulib/graph_query.py",
       "destination": "ontautology_shared/_onto/graph_query.py",
@@ -76,16 +76,16 @@
     {
       "repository": "myon-bioinformatics/PythDRagoras",
       "ref": "main",
-      "commit": "c411c10e9fae8fdbcf345ef43bcbb88b07680d69",
+      "commit": "b1c5e4b0f1f812039da3f294eb598bae8eb2342d",
       "source": "pythdragoras.py",
       "destination": "vendor/pythdragoras.py",
-      "blob_sha": "dc7427cdf7769c8a67a5de8a19deec5ece16bd87",
-      "sha256": "e4aa1076bad918896374cbe4e37fc79b2031be436ad31e4156a16f236ed6b592"
+      "blob_sha": "acc274ae3a97e2818dc252472964bfcd18342acf",
+      "sha256": "b3614bb001c30589afeafadebe42c5b2d603dfeb6be0c9095027e2b0bec6c7c0"
     },
     {
       "repository": "myon-bioinformatics/PythDRagoras",
       "ref": "main",
-      "commit": "c411c10e9fae8fdbcf345ef43bcbb88b07680d69",
+      "commit": "b1c5e4b0f1f812039da3f294eb598bae8eb2342d",
       "source": "LICENSE",
       "destination": "vendor/PythDRagoras-LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
@@ -94,16 +94,16 @@
     {
       "repository": "myon-bioinformatics/cli_args",
       "ref": "main",
-      "commit": "66fe7314b8a4f4069ccafa48f6ec442aee934ae5",
+      "commit": "06bcc86fbcb10f877547d748c1ab49828ef033b0",
       "source": "cli_args.py",
       "destination": "vendor/cli_args.py",
-      "blob_sha": "09b1ac5fc71c1cbd45049076c04bfcea25ec7f1f",
-      "sha256": "30a74da30fa7c59a77c6196c7022ed88c764e0a95c402ee819d348110bc32fa8"
+      "blob_sha": "e34ecad8730bd812fa4653fbd96d734db61d27e0",
+      "sha256": "fa08e730ec9d7c6566dfafb6798aa6fb9edb8ef70f910d37b36fddebbc488172"
     },
     {
       "repository": "myon-bioinformatics/cli_args",
       "ref": "main",
-      "commit": "66fe7314b8a4f4069ccafa48f6ec442aee934ae5",
+      "commit": "06bcc86fbcb10f877547d748c1ab49828ef033b0",
       "source": "LICENSE",
       "destination": "vendor/cli_args-LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
@@ -111,7 +111,7 @@
     },
     {
       "repository": "myon-bioinformatics/xprobe",
-      "ref": "a51c3b789cc8c8f4e0f56a122e77d6167cfeb1a6",
+      "ref": "main",
       "commit": "a51c3b789cc8c8f4e0f56a122e77d6167cfeb1a6",
       "source": "scripts/branch_trace.py",
       "destination": "tests/branch_trace.py",
@@ -120,7 +120,7 @@
     },
     {
       "repository": "myon-bioinformatics/xprobe",
-      "ref": "a51c3b789cc8c8f4e0f56a122e77d6167cfeb1a6",
+      "ref": "main",
       "commit": "a51c3b789cc8c8f4e0f56a122e77d6167cfeb1a6",
       "source": "LICENSE",
       "destination": "tests/xprobe-LICENSE",
