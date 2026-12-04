@@ -96,7 +96,6 @@ class ExchangePathContract(unittest.TestCase):
         for path in (
             ".github/workflows/ci.yml",
             "ontautology.py",
-            "tautolib/onto_path.py",
             "ontautology_shared/_onto/ontology.py",
             "ontautology_shared/_onto/graph_query.py",
             "ontautology_shared/_onto/__init__.py",

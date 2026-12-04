@@ -97,18 +97,17 @@ class OneWayDependency(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertNotIn("gh_audit", imports)
                 self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
-                if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/onto_path.py"):
-                    # Finite first-order logic and checkout path resolution are independent of the graph core.
+                if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/ontautology_graphs.py"):
+                    # Both are independent of the graph core and all checkout discovery.
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
-                elif path == ROOT / "tautolib/ontautology_graphs.py":
-                    self.assertIn("from tautolib import onto_path", imports)
                 elif path.name != "__init__.py" and path != ROOT / "ontautology.py":
                     self.assertIn("import ontautology as ot", imports)
         audit = "\n".join(re.findall(r"(?m)^(?:from|import) .*", (ROOT / "tautolib/gh_audit.py").read_text(encoding="utf-8")))
         self.assertIn("import ontautology as ot", audit)
 
     def test_retired_wrappers_are_absent(self):
-        for path in ("tools/ontology.py", "tools/knowledgegraph.py", "tautolib/ontology.py"):
+        for path in ("tools/ontology.py", "tools/knowledgegraph.py", "tautolib/ontology.py",
+                     "tautolib/onto_path.py", "conftest.py"):
             self.assertFalse((ROOT / path).exists(), path)
         self.assertFalse(hasattr(otl_graph, "turtle_mermaid"))
         self.assertFalse(hasattr(otl_graph, "relation_cycles"))

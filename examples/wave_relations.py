@@ -14,7 +14,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tautolib import onto_path  # noqa: E402
 from examples.sibling_format import PROFILES, classification, counts_agree, export_graph, relation_groups
 from tools.tautology import cases
 
@@ -54,18 +53,17 @@ def run_cli(argv):
     return json.loads(result.stdout)
 
 
-def checkout_script(short, root_name, script, *, base=None):
-    """短いディレクトリ名がファイルならそれを使い、無ければ隣の checkout を探す。"""
-    base = ROOT if base is None else base
-    bundled = base / short / script
-    if bundled.is_file():
-        return bundled
-    return onto_path.resolve_root(root_name, anchor=base) / script
+def checkout_script(short, script, *, base=None):
+    """Use only the checkout path declared by the pinned CI."""
+    path = (ROOT if base is None else Path(base)) / short / script
+    if not path.is_file():
+        raise FileNotFoundError(f"missing pinned checkout script: {path}")
+    return path
 
 
 def coverage_cli(classification_path):
     argv = [
-        str(checkout_script("too", "TaxOntOy", "taxontoy.py")), "coverage",
+        str(checkout_script("too", "taxontoy.py")), "coverage",
         Path(classification_path).as_posix(),
         "--onto", ONTO.as_posix(), "--strict", "--format", "json",
     ]
@@ -76,7 +74,7 @@ def coverage_cli(classification_path):
 
 def summarize_cli(classification_path, profile):
     return run_cli([
-        str(checkout_script("tol", "TopOntoLogy", "topontology.py")),
+        str(checkout_script("tol", "topontology.py")),
         (EXPORTS / f"{profile}.json").as_posix(),
         Path(classification_path).as_posix(),
         profile,
@@ -114,22 +112,12 @@ def report(classification_path):
     }}
 
 
-def default_classification(anchor=None):
-    """TaxOntOy のマーカー。無ければ CI が使う短いディレクトリ名に戻す。"""
-    anchor = ROOT if anchor is None else anchor
-    try:
-        return onto_path.marker_file("TaxOntOy", anchor=anchor)
-    except onto_path.RootError:
-        return Path("too") / onto_path.TAXONTOY_MARKER
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("target", nargs="?", help="classification to read (default: the bundled one)")
+    parser.add_argument("target", nargs="?", default="too/otl-relations.json", help="classification to read (default: too/otl-relations.json)")
     args = parser.parse_args(argv)
     try:
-        target = args.target or default_classification()
-        print(json.dumps(report(target), indent=2, ensure_ascii=False))
+        print(json.dumps(report(args.target), indent=2, ensure_ascii=False))
     except Exception as error:
         print(f"wave_relations: {error}", file=sys.stderr)
         return 1

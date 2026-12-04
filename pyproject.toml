@@ -22,3 +22,7 @@ packages = ["tautolib", "ontautology_shared", "ontautology_shared._onto"]
 
 [tool.setuptools.package-data]
 "ontautology_shared._onto" = ["LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

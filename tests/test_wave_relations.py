@@ -35,21 +35,13 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 
 
 class WaveRelationTests(unittest.TestCase):
-    def test_omitted_table_uses_the_marker_or_the_short_name(self):
+    def test_omitted_table_uses_only_the_pinned_short_path(self):
         import io
         from contextlib import redirect_stderr, redirect_stdout
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            anchor = root / "app" / "tool.py"
-            anchor.parent.mkdir()
-            anchor.write_text("", encoding="utf-8")
-            with patch.dict(os.environ, {}, clear=False):
-                os.environ.pop("TAXONTOY_ROOT", None)
-                self.assertEqual(wr.default_classification(anchor), Path("too") / "otl-relations.json")
-                table = root / "TaxOntOy" / "otl-relations.json"
-                table.parent.mkdir()
-                table.write_text("{}\n", encoding="utf-8")
-                self.assertEqual(wr.default_classification(anchor), table.resolve())
+        with patch.object(wr, "report", return_value={"ok": True}) as report:
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(wr.main([]), 0)
+            report.assert_called_once_with("too/otl-relations.json")
         stdout, stderr = io.StringIO(), io.StringIO()
         with patch.object(wr, "report", side_effect=ValueError("分類表がない")):
             with redirect_stdout(stdout), redirect_stderr(stderr):
@@ -73,33 +65,24 @@ class WaveRelationTests(unittest.TestCase):
         self.assertEqual(missing.stderr.count("\n"), 1)
         self.assertTrue(missing.stderr.startswith("wave_relations: "))
 
-    def test_short_checkout_wins_over_a_sibling(self):
+    def test_checkout_does_not_fall_back_to_unpinned_siblings(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
-            short = folder / "too" / "taxontoy.py"
-            short.parent.mkdir()
-            short.write_text("", encoding="utf-8")
-            sibling = folder / "TaxOntOy" / "taxontoy.py"
-            sibling.parent.mkdir()
-            sibling.write_text("", encoding="utf-8")
-            _touch_marker = folder / "TaxOntOy" / "otl-relations.json"
-            _touch_marker.write_text("{}\n", encoding="utf-8")
-            with patch.dict(os.environ, {}, clear=False):
-                os.environ.pop("TAXONTOY_ROOT", None)
-                os.environ.pop("TOPONTOLOGY_ROOT", None)
-                self.assertEqual(
-                    wr.checkout_script("too", "TaxOntOy", "taxontoy.py", base=folder),
-                    short,
-                )
-                short.unlink()
-                self.assertEqual(
-                    wr.checkout_script("too", "TaxOntOy", "taxontoy.py", base=folder),
-                    sibling.resolve(),
-                )
-                sibling.unlink()
-                _touch_marker.unlink()
-                with self.assertRaises(wr.onto_path.RootError):
-                    wr.checkout_script("too", "TaxOntOy", "taxontoy.py", base=folder)
+            for short, old_name, script in (("too", "TaxOntOy", "taxontoy.py"),
+                                             ("tol", "TopOntoLogy", "topontology.py")):
+                with self.subTest(short=short):
+                    sibling = folder / old_name / script
+                    sibling.parent.mkdir()
+                    sibling.write_text("", encoding="utf-8")
+                    with self.assertRaisesRegex(FileNotFoundError, "missing pinned checkout script"):
+                        wr.checkout_script(short, script, base=folder)
+                    pinned = folder / short / script
+                    pinned.parent.mkdir()
+                    pinned.write_text("", encoding="utf-8")
+                    self.assertEqual(wr.checkout_script(short, script, base=folder), pinned)
+                    pinned.unlink()
+                    with self.assertRaises(FileNotFoundError):
+                        wr.checkout_script(short, script, base=folder)
 
     def test_paths_stay_relative_inside_the_checkout(self):
         self.assertEqual(wr.as_relative("too/otl-relations.json"), Path("too/otl-relations.json"))
