@@ -150,7 +150,7 @@ def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
 
         env = dict(os.environ)
         env["ONTO_ROOT"] = "ontautology_shared/_onto"
-        env["OTL_ROOT"] = "tautolib"
+        env["OTL_ROOT"] = "."
         return _build_wave_report("too/otl-relations.json", ROOT / "examples/wave-profiles.json", env=env)
     finally:
         for dirname, _, _ in clones:

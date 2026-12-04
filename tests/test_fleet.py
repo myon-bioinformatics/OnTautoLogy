@@ -252,7 +252,7 @@ class DeclarativeHelperTests(unittest.TestCase):
                 self.assertEqual(helper._build_wave_report("too/otl-relations.json", target), 5)
                 self.assertEqual(run.call_count, 1)
                 self.assertFalse(target.exists())
-            env = {"ONTO_ROOT": "ontautology_shared/_onto", "OTL_ROOT": "tautolib"}
+            env = {"ONTO_ROOT": "ontautology_shared/_onto", "OTL_ROOT": "."}
             with patch.object(helper.cli_args, "run_command", side_effect=[
                     SimpleNamespace(returncode=0, stdout='{"ok":true}\n', stderr=""),
                     SimpleNamespace(returncode=9)]) as run:

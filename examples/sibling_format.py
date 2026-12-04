@@ -17,9 +17,8 @@
   ``taxontoy coverage`` は分類済み・除外・未分類・表にあってグラフに無い名前が
   重ならず全体を覆うことを見ます。``taxontoy candidates`` は畳まずに候補を出します。
   CLI の JSON には版と入力の sha256 が入ります。
-- TOL ``d61c3fc6bc813966357dfc8f614217aaf50d2c15``（親は ``ec14e4daa2c7dd4c0a9e22d4c523722f6f6a5dd5``
-  と ``c3e9bffe689ae6ae7e96b407f142caab263f6fa7``、版 0.9.0）の ``topontology.py``。
-  ``from topology import summarize`` は互換のために残っている。
+- TOL ``ac4a8ca98296278140eea911a1a998ea5616e380``（版 0.9.0）の ``topontology.py``。
+  OTL の正規パッケージ ``tautolib.ontautology_graphs`` を checkout ルートから読む。
   ``graph["edges"]`` の各要素は ``source`` と ``target`` を持つ。
   関係名は ``kind`` があればそれ、無ければ ``relation``。
   ``mutual`` / ``undirected`` は集計前に往復を畳む。``taxontoy-relations/3`` も読む。
@@ -52,7 +51,7 @@ TOO_COMMIT = "9cb231880486815666b9eea0098c5301b8cfcdb0"
 SCHEMA_V1 = "taxontoy-relations/1"
 SCHEMA_V2 = "taxontoy-relations/2"
 SCHEMA_V3 = "taxontoy-relations/3"
-TOL_COMMIT = "d61c3fc6bc813966357dfc8f614217aaf50d2c15"
+TOL_COMMIT = "ac4a8ca98296278140eea911a1a998ea5616e380"
 _VERSION_KEYS = {
     SCHEMA_V1: frozenset({"schema", *PROFILES, "direction", "excluded"}),
     SCHEMA_V2: frozenset({"schema", *PROFILES, "direction", "excluded", "properties"}),
@@ -324,21 +323,6 @@ def classification(document):
     if not isinstance(schema, str) or schema not in _VERSION_KEYS:
         _unsupported(schema)
     return _read_version(document, schema)
-
-
-def tol_table(document):
-    """TOL が読める ``taxontoy-relations/2`` に落とす。``/3`` 以外はそのまま返す。"""
-    if not isinstance(document, dict) or document.get("schema") != SCHEMA_V3:
-        return document
-    down = {key: value for key, value in document.items() if key != "repos"}
-    down["schema"] = SCHEMA_V2
-    excluded = {}
-    for profile, items in document["excluded"].items():
-        if profile == "repos":
-            continue
-        excluded[profile] = _excluded_names(items, f"excluded.{profile}")
-    down["excluded"] = excluded
-    return down
 
 
 def project(graph):
