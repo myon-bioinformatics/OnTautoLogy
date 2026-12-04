@@ -951,13 +951,14 @@ class RedisCrossCheck(unittest.TestCase):
             if any(item.get(f) in (None, "") for f in fields):
                 missing += 1
                 continue
-            value, text = "+".join(str(item[f]) for f in fields), json.dumps(item, sort_keys=True, ensure_ascii=False)
+            value = json.dumps([item[f] for f in fields], sort_keys=True, ensure_ascii=False, allow_nan=False)
+            text = json.dumps(item, sort_keys=True, ensure_ascii=False, allow_nan=False)
             if not self.client.hsetnx("key:" + "+".join(fields), value, text):
                 if self.client.hget("key:" + "+".join(fields), value) != text:
                     collides += 1
                 else:
                     repeats += 1
-        return "incomplete" if missing else "collides" if collides else "repeat" if repeats else "key"
+        return "collides" if collides else "incomplete" if missing or not items else "repeat" if repeats else "key"
 
     def test_reach_agrees_with_redis(self):
         for seed in range(30):
