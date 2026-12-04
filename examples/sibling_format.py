@@ -1,9 +1,8 @@
 """OTL のグラフを TaxOntOy の分類表と TopOntoLogy の集計へ渡す境界。
 
-想定する版は両リポジトリの main のマージコミットです。
+両方のCLIは wave-relations.yml に記載したコミットを使います。
 
-- TOO ``c80f39cd9a5359403fdfce0fec9be4605594c8eb``（親は ``d6ab38ec14d5aa2cb06f304227bc22b791288fb0``
-  と ``7424da3f9a6747eddef2abe0cfec0475e8b47034``、版 0.6.0）の ``taxontoy.py``。
+- TOO ``9cb231880486815666b9eea0098c5301b8cfcdb0``（版 0.6.0）の ``taxontoy.py``。
   ``taxonomy.py`` は無い。表は ``taxontoy-relations/3`` で、``/2`` と ``/1`` も読む。
   ``audit`` / ``concepts`` / ``cases`` が「関係名 → 分類名」、``direction`` が向き、
   ``excluded`` がその弾では数えない関係です。``/2`` と ``/3`` は ``properties`` を足す。
@@ -49,7 +48,7 @@ sys.path.insert(0, str(ROOT))
 
 SCHEMA = "otl-tol-graph/1"
 PROFILES = ("audit", "concepts", "cases")
-TOO_COMMIT = "c80f39cd9a5359403fdfce0fec9be4605594c8eb"
+TOO_COMMIT = "9cb231880486815666b9eea0098c5301b8cfcdb0"
 SCHEMA_V1 = "taxontoy-relations/1"
 SCHEMA_V2 = "taxontoy-relations/2"
 SCHEMA_V3 = "taxontoy-relations/3"

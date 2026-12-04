@@ -172,7 +172,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn(TOL_COMMIT, html)
         self.assertIn("topontology", html)
         self.assertIn("独立閉路", html)
-        self.assertIn("2,304", html)
+        self.assertIn("1,688", html)
         self.assertIn("K002-share-only", html)
         self.assertIn("食い違い", html)
         self.assertIn('"href": "./relations/"', (ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))

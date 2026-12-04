@@ -17,7 +17,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from examples import wave_relations as wr  # noqa: E402
-from examples.sibling_format import classification, relation_groups  # noqa: E402
+from examples.sibling_format import TOL_COMMIT, TOO_COMMIT, classification, relation_groups  # noqa: E402
 
 
 from tautolib import load_vendored
@@ -143,8 +143,8 @@ class CheckWaveReportTests(unittest.TestCase):
 
 class PinnedTaxOntOyTests(unittest.TestCase):
     def test_wave_relations_runs_against_the_pinned_checkout(self):
-        too_sha = "c80f39cd9a5359403fdfce0fec9be4605594c8eb"
-        tol_sha = "d61c3fc6bc813966357dfc8f614217aaf50d2c15"
+        too_sha = TOO_COMMIT
+        tol_sha = TOL_COMMIT
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
         self.assertIn(too_sha, workflow)
         self.assertIn(tol_sha, workflow)
