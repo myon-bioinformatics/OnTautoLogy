@@ -51,10 +51,17 @@ class EvidenceInput(unittest.TestCase):
             ('{"x":Infinity}', "nonfinite JSON"),
             ('{"x":-Infinity}', "nonfinite JSON"),
             ('{"x":1e9999}', "nonfinite JSON"),
-            ('[' * (sys.getrecursionlimit() + 100), "nesting limit"),
         ):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 ot.parse_evidence_json(raw)
+        # Python versions do not share a fixed JSON decoder recursion depth.
+        # Verify malformed deep input is refused and normalize a decoder
+        # recursion failure independently of the interpreter's implementation.
+        with self.assertRaises(ValueError):
+            ot.parse_evidence_json('[' * (sys.getrecursionlimit() + 100))
+        from unittest.mock import patch
+        with patch.object(ot.json, "loads", side_effect=RecursionError), self.assertRaisesRegex(ValueError, "nesting limit"):
+            ot.parse_evidence_json('[]')
 
 
 class JsonTransport(unittest.TestCase):
