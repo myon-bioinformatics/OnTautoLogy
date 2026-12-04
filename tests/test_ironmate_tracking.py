@@ -9,7 +9,6 @@ import io
 
 import ontautology as ot
 from examples.ironmate_tracking import main, tracking_graph
-from examples.sibling_format import project
 
 
 def receipt(before, after, *, lexical=False, truncated=False):
@@ -47,6 +46,7 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(ot.cycles(graph["edges"]), [])
         # The existing graph consumer boundary accepts this shape without
         # inventing classification or dependency relationships.
+        from examples.sibling_format import project
         self.assertEqual(len(project(graph)["edges"]), len(graph["edges"]))
         self.assertIn("stable element identity", graph["not_verified"])
         self.assertEqual(graph["order"], "caller-supplied")
