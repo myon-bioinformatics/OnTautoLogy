@@ -25,7 +25,7 @@ _TRACE = BranchTrace([_TARGET])
 _TRACE.start()
 from examples.sibling_format import (  # noqa: E402
     SCHEMA, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, TOL_COMMIT, TOO_COMMIT, classification, counts_agree,
-    export_graph, main, project, relation_groups, render_relations_page, source_graph, tol_table,
+    export_graph, main, project, relation_groups, render_relations_page, source_graph,
     write_relations_site,
 )
 from tautolib import gh_audit as ga  # noqa: E402
@@ -186,6 +186,8 @@ class ProjectionTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(TOO_COMMIT, workflow)
         self.assertIn(TOL_COMMIT, workflow)
+        self.assertIn('OTL_ROOT: "."', workflow)
+        self.assertIn('env["OTL_ROOT"] = "."', ci_helper)
         self.assertNotIn("5c138352", workflow)
         self.assertNotIn("1d5ad6c", workflow)
         self.assertNotIn("workflow_dispatch", workflow)
@@ -422,13 +424,6 @@ class RelationTableV2Tests(unittest.TestCase):
         del without_repos["direction"]["vendor"]
         del without_repos["properties"]["relations"]["vendor"]
         self.assertEqual(set(classification(without_repos)), {"audit", "concepts", "cases"})
-        down = tol_table(_version(SCHEMA_V3))
-        self.assertEqual(down["schema"], SCHEMA_V2)
-        self.assertEqual(down["excluded"]["audit"], ["blocks"])
-        self.assertNotIn("repos", down)
-        unchanged = _version(SCHEMA_V2)
-        self.assertIs(tol_table(unchanged), unchanged)
-        self.assertEqual(tol_table("raw"), "raw")
 
     def test_version_3_domain_and_range_declarations(self):
         document = _version(SCHEMA_V3)
