@@ -69,12 +69,9 @@ jobs:
       - name: Exercise installed shared API from outside the checkout
         if: steps.paths.outputs.docs_only != 'true'
         run: uv run --no-project python -S scripts/ci_checks.py verify-installed-wheel --temp-dir "${{ runner.temp }}"
-      - name: Standard-library tests
-        id: stdlib
-        run: uv run --no-project python -S -m unittest discover -s tests -v
+      # One suite, native JUnit. Existing subprocess tests exercise the actual -S runtime.
+      - name: Run tests with native JUnit
         if: steps.paths.outputs.docs_only != 'true'
-      - name: Publish native JUnit from the test suite
-        if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - run: uv run --no-project python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
         if: steps.paths.outputs.docs_only != 'true'

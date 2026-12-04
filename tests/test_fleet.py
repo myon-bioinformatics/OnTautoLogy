@@ -132,13 +132,13 @@ class SharedJUnitHandoffTests(unittest.TestCase):
             with self.subTest(job=job_id):
                 job = fleet.workflow_job(ROOT, job_id)
                 self.assertEqual(job.count(command), 1)
+                self.assertNotIn("-m unittest discover", job)
+                self.assertNotIn("steps.stdlib.outcome", job)
                 if job_id == "test":
-                    # Keep the separate -S dependency-free gate; DB lanes already require extras.
-                    for expected in ("id: stdlib", "-m unittest discover", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}"):
-                        self.assertIn(expected, job)
-                else:
-                    self.assertNotIn("-m unittest discover", job)
-                    self.assertNotIn("steps.stdlib.outcome", job)
+                    self.assertIn("name: Run tests with native JUnit", job)
+                    self.assertIn("verify-installed-wheel", job)
+                    self.assertIn("python -S tautolib/gh_audit.py", job)
+                    self.assertIn("if: steps.paths.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
                 self.assertNotIn("continue-on-error: true", job)
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
