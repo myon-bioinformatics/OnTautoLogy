@@ -331,8 +331,8 @@ function validateImport(board){
   for(const key of ['plans','cases','decisions']){
     if(board[key].some(item=>!statuses.includes(item.status))) throw Error('状態の値が不正です。');
   }
-  if(board.reviewRevision!==undefined&&board.reviewRevision!==1) throw Error('記録の形式に対応していません。');
-  const criteria=board.reviewRevision===1?board.criteria:defaultCriteria;
+  if(board.reviewRevision!==1) throw Error('現行形式の記録だけを読み込めます。');
+  const criteria=board.criteria;
   if(!Array.isArray(criteria)||criteria.some(c=>!validId(c?.id)||typeof c.title!=='string'||
     typeof c.rule!=='string'||!['%','問','件','点'].includes(c.unit)||![1,-1].includes(c.direction)||
     (c.sample!==undefined&&typeof c.sample!=='boolean')||(c.sample&&c.unit!=='件'))||
@@ -347,7 +347,7 @@ function validateImport(board){
     }
     const snapshot=JSON.parse(run.signature);
     if(!Array.isArray(snapshot?.steps)||snapshot.steps.some(step=>!Array.isArray(step))||
-      (snapshot.criteria!==undefined&&(!Array.isArray(snapshot.criteria)||snapshot.criteria.some(row=>!Array.isArray(row))))||
+      (!Array.isArray(snapshot.criteria)||snapshot.criteria.some(row=>!Array.isArray(row)))||
       (run.scope!=='corpus28'&&!Array.isArray(JSON.parse(run.input)))) throw Error('保存した評価条件が不正です。');
     for(const criterion of criteria){
       const value=resultValue(run,criterion.id);
@@ -360,18 +360,18 @@ function validateImport(board){
       }
     }
   }
-  for(const original of fresh(false).runs){
+  for(const original of fresh().runs){
     const run=board.runs.find(r=>r.id===original.id);
     const same=run&&['plan','scope','denominator','input','settings','model','locked','evidence'].every(key=>run[key]===original[key])&&
       criteria.every(c=>resultValue(run,c.id)===resultValue(original,c.id)&&sampleSize(run,c.id)===sampleSize(original,c.id));
     if(!same) throw Error('固定済みの既存基準値は変更できません。');
   }
   if(typeof board.proposal?.draft!=='string') throw Error('下書きの形式が不正です。');
-  return addReviewRecords(board);
+  return board;
 }
 
 $('#import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>5000000)throw Error('5MB以下のJSONを選んでください。');const incoming=validateImport(JSON.parse(await f.text()));modal('JSONを読み込む',`<p>現在の記録を置き換えます。必要なら先にキャンセルしてJSON保存してください。</p><p class="form-help">${incoming.plans.length}案 / ${incoming.cases.length}ケース / ${incoming.runs.length}結果</p>`,()=>{data=incoming;selectedPlan=data.plans.find(p=>p.id==='middle')?.id||data.plans.find(p=>p.id!=='baseline')?.id;selectScope('corpus28');save('JSONから記録を読み込み');});}catch(err){toast(err.message);}e.target.value='';};
-(async()=>{try{const res=await fetch('baseline-evidence.json');if(!res.ok)throw Error('基準値の読み込みに失敗');evidence=await res.json();let stored;try{stored=localStorage.getItem(KEY);}catch{}if(stored){try{const parsed=JSON.parse(stored);const needsUpgrade=parsed.reviewRevision===undefined;data=validateImport(parsed);if(needsUpgrade)save('',false);}catch{data=fresh();sessionNotice='保存データを読み込めないため、初期状態を表示しています。保存データはJSON読み込みで確認できます。';}}else{data=fresh();save('',false);}render();}catch(err){$('#view').innerHTML=`<div class="callout">${esc(err.message)}。ページを再読み込みしてください。</div>`;}})();
+(async()=>{try{const res=await fetch('baseline-evidence.json');if(!res.ok)throw Error('基準値の読み込みに失敗');evidence=await res.json();let stored;try{stored=localStorage.getItem(KEY);}catch{}if(stored){try{data=validateImport(JSON.parse(stored));}catch{data=fresh();sessionNotice='保存データを読み込めないため、初期状態を表示しています。保存データはJSON読み込みで確認できます。';}}else{data=fresh();save('',false);}render();}catch(err){$('#view').innerHTML=`<div class="callout">${esc(err.message)}。ページを再読み込みしてください。</div>`;}})();
 
 // Review of the public #23 fixture. This view is independent of editable board data.
 function caseGraphReview(){
