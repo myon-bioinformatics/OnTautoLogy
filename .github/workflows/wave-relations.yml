@@ -1,5 +1,13 @@
 name: OTL relation profiles
 on:
+  workflow_call:
+    inputs:
+      checkout-ref:
+        type: string
+        required: true
+      checkout-tree:
+        type: string
+        required: true
   push:
     branches: [main]
   pull_request:
@@ -14,8 +22,18 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || inputs.checkout-ref }}
+      - name: Reject missing or mismatched scheduled checkout
+        if: github.event_name == 'schedule' && (inputs.checkout-ref == '' || inputs.checkout-tree == '' || steps.checkout.outputs.commit != inputs.checkout-ref)
+        run: exit 1
+      - name: Verify scheduled checkout tree
+        if: github.event_name == 'schedule'
+        env:
+          EXPECTED_TREE: ${{ inputs.checkout-tree }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TaxOntOy
