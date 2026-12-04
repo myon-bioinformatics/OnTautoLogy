@@ -232,6 +232,30 @@ class DeclarativeHelperTests(unittest.TestCase):
             self.assertEqual(run.call_count, 1)
             self.assertIn("rdflib==7.6.0", run.call_args.args[0].argv)
 
+    def test_wave_report_generation_and_check_share_one_gate(self):
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        helper = load_vendored("ontautology_ci_helper_test", "scripts/ci_checks.py")
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / "report.json"
+            with patch.object(helper.cli_args, "run_command",
+                              side_effect=[SimpleNamespace(returncode=5, stdout="", stderr="")]) as run:
+                self.assertEqual(helper._build_wave_report("too/otl-relations.json", target), 5)
+                self.assertEqual(run.call_count, 1)
+                self.assertFalse(target.exists())
+            env = {"ONTO_ROOT": "ontautology_shared/_onto", "OTL_ROOT": "tautolib"}
+            with patch.object(helper.cli_args, "run_command", side_effect=[
+                    SimpleNamespace(returncode=0, stdout='{"ok":true}\n', stderr=""),
+                    SimpleNamespace(returncode=9)]) as run:
+                self.assertEqual(helper._build_wave_report("too/otl-relations.json", target, env=env), 9)
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_args_list[0].kwargs["env"], env)
+                self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"ok": True})
+                self.assertEqual(list(run.call_args_list[1].args[0].argv[-2:]),
+                                 [str(ROOT / "examples/check_wave_report.py"), str(target)])
+
     def test_redis_uses_current_nano_apt_contract(self):
         job = fleet.workflow_job(ROOT, "redis")
         self.assertIn("--list ci/apt-redis.txt --install --strict", job)

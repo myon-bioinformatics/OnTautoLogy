@@ -1,13 +1,10 @@
 """wave_relations と check_wave_report を、TOO と TOL の checkout なしで通す。
 
-実物の CLI は CI の examples ジョブが固定コミットで実行する。ここはパスの切り方、
+実物の CLI は wave-relations.yml の examples ジョブで一度だけ固定コミットから実行し、
+check_wave_report.py が公開 JSON と完全照合する。ここはパスの切り方、
 CLI の失敗、辺数が合わないときの停止、公開 JSON の回帰を見る。
 """
 import json
-import os
-import shutil
-from concurrent.futures import ThreadPoolExecutor
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,7 +14,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from examples import wave_relations as wr  # noqa: E402
-from examples.sibling_format import TOL_COMMIT, TOO_COMMIT, classification, relation_groups  # noqa: E402
+from examples.sibling_format import classification, relation_groups  # noqa: E402
 
 
 from tautolib import load_vendored
@@ -140,64 +137,6 @@ class CheckWaveReportTests(unittest.TestCase):
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("一致しません", bad.stderr + bad.stdout)
 
-
-class PinnedTaxOntOyTests(unittest.TestCase):
-    def test_wave_relations_runs_against_the_pinned_checkout(self):
-        too_sha = TOO_COMMIT
-        tol_sha = TOL_COMMIT
-        workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
-        self.assertIn(too_sha, workflow)
-        self.assertIn(tol_sha, workflow)
-        with tempfile.TemporaryDirectory(prefix="otl-wave-") as directory:
-            workspace = Path(directory)
-            shutil.copytree(ROOT / "examples", workspace / "examples",
-                            ignore=shutil.ignore_patterns("tol-export", "__pycache__"))
-            shutil.copytree(ROOT / "ontautology_shared", workspace / "ontautology_shared",
-                            ignore=shutil.ignore_patterns("__pycache__"))
-
-            def checkout(name, repository, sha):
-                destination = workspace / name
-                existing = ROOT / name
-                if existing.exists() or existing.is_symlink():
-                    head = subprocess.check_output(
-                        ["git", "-C", str(existing), "rev-parse", "HEAD"], text=True).strip()
-                    self.assertEqual(head, sha, name)
-                    destination.symlink_to(existing, target_is_directory=True)
-                    return
-                subprocess.run(["git", "init", "--quiet", str(destination)], check=True)
-                subprocess.run(["git", "fetch", "--quiet", "--depth=1",
-                                f"https://github.com/myon-bioinformatics/{repository}.git", sha],
-                               cwd=destination, check=True)
-                subprocess.run(["git", "checkout", "--quiet", "--detach", sha], cwd=destination, check=True)
-
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                too = pool.submit(checkout, "too", "TaxOntOy", too_sha)
-                tol = pool.submit(checkout, "tol", "TopOntoLogy", tol_sha)
-                too.result()
-                tol.result()
-            env = os.environ.copy()
-            env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(ROOT), env.get("PYTHONPATH"))))
-            env["ONTO_ROOT"] = str(workspace / "ontautology_shared" / "_onto")
-            env["OTL_ROOT"] = str(ROOT / "tautolib")
-            result = run_cli(
-                workspace / "examples/wave_relations.py", "too/otl-relations.json",
-                python_options=("-S",), cwd=workspace, env=env,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-            report = json.loads(result.stdout)
-            self.assertEqual(report["taxontoy"]["tool"], "taxontoy")
-            self.assertEqual(report["taxontoy"]["version"], "0.6.0")
-            self.assertTrue(report["taxontoy"]["ok"])
-            self.assertEqual(report["taxontoy"]["errors"], [])
-            published = json.loads((ROOT / "examples/wave-profiles.json").read_text(encoding="utf-8"))
-            self.assertEqual(report, published)
-            path = workspace / "report.json"
-            path.write_text(result.stdout, encoding="utf-8")
-            checked = run_cli(
-                ROOT / "examples/check_wave_report.py", str(path),
-                python_options=("-S",), cwd=workspace,
-            )
-            self.assertEqual(checked.returncode, 0, checked.stderr + checked.stdout)
 
 class WaveTransportContract(unittest.TestCase):
     def test_existing_wave_workflow_reuses_public_entry_and_preserves_gate(self):

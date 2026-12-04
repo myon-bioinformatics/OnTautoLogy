@@ -151,19 +151,7 @@ def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
         env = dict(os.environ)
         env["ONTO_ROOT"] = "ontautology_shared/_onto"
         env["OTL_ROOT"] = "tautolib"
-        wave_res = cli_args.run_command(
-            cli_args.Command(["uv", "run", "--no-project", "python", "-S", "examples/wave_relations.py", "too/otl-relations.json"]),
-            cwd=ROOT,
-            env=env,
-            capture=True,
-        )
-        if wave_res.stderr:
-            sys.stderr.write(wave_res.stderr)
-        if wave_res.returncode != 0:
-            return int(wave_res.returncode or 1)
-        (ROOT / "examples/wave-profiles.json").write_text(wave_res.stdout or "", encoding="utf-8")
-
-        return 0  # Pages renders the single tracked report at publication time.
+        return _build_wave_report("too/otl-relations.json", ROOT / "examples/wave-profiles.json", env=env)
     finally:
         for dirname, _, _ in clones:
             target = ROOT / dirname
@@ -199,17 +187,18 @@ def _cmd_build_pages(_args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_build_wave_report(args: argparse.Namespace) -> int:
+def _build_wave_report(input_path, out_path: Path, *, env=None) -> int:
+    """Generate the report once, then run the authoritative frozen-profile gate."""
     gen_res = cli_args.run_command(
-        cli_args.Command([sys.executable, "-S", str(ROOT / "examples/wave_relations.py"), args.input]),
+        cli_args.Command([sys.executable, "-S", str(ROOT / "examples/wave_relations.py"), str(input_path)]),
         cwd=ROOT,
+        env=env,
         capture=True,
     )
     if gen_res.stderr:
         sys.stderr.write(gen_res.stderr)
     if gen_res.returncode != 0:
         return int(gen_res.returncode or 1)
-    out_path = Path(args.output)
     out_path.write_text(gen_res.stdout or "", encoding="utf-8")
 
     check_res = cli_args.run_command(
@@ -218,6 +207,10 @@ def _cmd_build_wave_report(args: argparse.Namespace) -> int:
         capture=False,
     )
     return int(check_res.returncode if check_res.returncode is not None else 1)
+
+
+def _cmd_build_wave_report(args: argparse.Namespace) -> int:
+    return _build_wave_report(args.input, Path(args.output))
 
 
 def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
