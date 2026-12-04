@@ -57,12 +57,12 @@
     },
     {
       "repository": "myon-bioinformatics/QueRyu",
-      "ref": "main",
-      "commit": "a1b9f353592986d93cb24352f6d4a6b9fd8695a8",
+      "ref": "0b075f45dc1552057f173697d028353f1df79f5c",
+      "commit": "0b075f45dc1552057f173697d028353f1df79f5c",
       "source": "queryulib/graph_query.py",
       "destination": "ontautology_shared/_onto/graph_query.py",
-      "blob_sha": "6d6fd0583c4951f732776010d848474027520c86",
-      "sha256": "4ebcecf0983f885655d8651871d2163a4a00ec8c73069501729f2a665bf71e53"
+      "blob_sha": "cbaf1f1e80f41971540b3f734b9a79df34037cae",
+      "sha256": "435e995a03058b467ceccaad44f8f20b8cb7a999b5d2833c4f0e535e824e7336"
     },
     {
       "repository": "myon-bioinformatics/QueRyu",
