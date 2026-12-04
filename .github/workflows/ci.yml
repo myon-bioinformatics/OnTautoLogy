@@ -138,11 +138,7 @@ jobs:
         with:
           version: latest
           python-version: '3'  # the newest 3.x
-      - name: Redis cross-check unittest
-        id: stdlib
-        run: uv run --no-project --with redis python -m unittest discover -s tests -p test_tools.py -k RedisCrossCheck -v
-      - name: Publish native JUnit from Redis cross-checks
-        if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
+      - name: Redis cross-check with native JUnit
         run: uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml
 
       - name: Preserve raw JUnit (including failed tests)
@@ -213,11 +209,10 @@ jobs:
         run: uv run --no-sync python scripts/ci_checks.py check-python-version --expected "${{ matrix.python }}"
       - name: Wait for both query engines
         run: uv run python scripts/ci_checks.py wait-query-engines --attempts 40 --interval 3
-      - name: Graph exchange unittest
-        id: stdlib
-        run: uv run python -m unittest discover -s tests -p test_exchange.py -v
+      - name: Graph exchange with native JUnit
         env:
           OTL_EXPORT_DIR: graph-exports
+        run: uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml
       - name: Save both database round trips
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -229,11 +224,6 @@ jobs:
       - name: Show the exported graph
         run: uv run python scripts/ci_checks.py append-summary --graph graph-exports/neo4j-arcade-neo4j.ttl
 
-      - name: Publish native JUnit from graph exchange
-        if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
-        env:
-          OTL_EXPORT_DIR: ${{ runner.temp }}/graph-junit-exports
-        run: uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
