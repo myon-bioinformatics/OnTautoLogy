@@ -14,6 +14,28 @@
 
 [入力形式・グラフの関係・検証限界](docs/ssis-vacuum-evidence.md)
 
+## XML構造の変遷（Ironmate連携）
+
+[Ironmate #362](https://github.com/myon-bioinformatics/Ironmate/pull/362) の統合済み
+`diff_xml` が出す `ironmate-xml-diff/1` を `examples/ironmate_tracking.py` で
+観測グラフへ変換する。XML編集・構造差分は Ironmate の責務。こちらでは
+報告された前後SHAの連続性、観測の順序、同じ内容への復帰、打切りを保持する。
+入力JSONそのもののSHAを観測に記録し、既存 `digest`・`check` と共有ONTOの
+`build_graph` を再利用する。時刻・要素の同一性・未観測の操作は推測しない。
+
+```sh
+python -S ../Ironmate/ironmate.py xml diff before.xml --against after.xml -o first.json
+python -S ../Ironmate/ironmate.py xml diff after.xml --against final.xml -o second.json
+python -S examples/ironmate_tracking.py --document deck:slide1 first.json second.json -o history.json
+python -S ontautology.py check history.json
+```
+
+入力順は呼出者の指定であり、実時刻を保証しない。元XMLを読み直した検証ではなく
+報告された連続性の検査。重複・欠落を補完せず、同じSHAへの復帰も別の観測位置。
+履歴の永続保存・圧縮は既存の QueRyu / TalkCompress に任せ、描画は DRAgoWing、
+分類・時系列集計は TaxOntOy / TopOntoLogy の既存入口を使う（連携候補、
+このアダプターは保存・描画・分類を実行しない）。
+
 ## 🧭 2つの用途
 
 | | 問い | 置き場 | 例データ |
