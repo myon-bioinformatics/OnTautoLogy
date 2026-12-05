@@ -2,6 +2,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -312,6 +313,64 @@ class PagesGraph(unittest.TestCase):
 
 
 class WaveAtlas(unittest.TestCase):
+    def test_dataset_projection_reuses_the_observed_case_results(self):
+        from scripts import atlas
+
+        project = atlas.tautology.case_graph
+        seen = []
+
+        def observe(corpus, found):
+            seen.append((corpus, found))
+            return project(corpus, found)
+
+        with patch.object(atlas.tautology, "case_graph", side_effect=observe):
+            datasets = {slug: data for _, slug, _, _, data in atlas.datasets()}
+        self.assertTrue(seen, "real case datasets must exercise the canonical projection")
+        self.assertTrue(any(found["summary"]["disputed"] for _, found in seen))
+        for corpus, found in seen:
+            with self.subTest(corpus=corpus.get("title")):
+                # The public CLI is an independent entry to the same observed
+                # judgments, including disputed cases (exit 2 is data).
+                output = run_cli(ROOT / "tools/tautology.py", "cases", "-", "--graph",
+                                 stdin=json.dumps(corpus, ensure_ascii=False))
+                self.assertEqual(output.returncode, 2 if found["summary"]["disputed"] else 0,
+                                 output.stderr)
+                self.assertEqual(project(corpus, found), json.loads(output.stdout))
+        case_graphs = [data for slug, data in datasets.items() if slug.startswith("cases-concepts-")]
+        self.assertEqual(len(case_graphs), len(seen))
+        self.assertTrue(all(isinstance(graph, Graph) and len(graph) for graph in case_graphs))
+
+    def test_board_export_failure_cannot_publish_a_dataset(self):
+        from scripts import atlas
+
+        run = atlas.cli_args.run_command
+
+        def fail_board(command, **options):
+            self.assertEqual(command.argv[0], "node")
+            return run(atlas.cli_args.Command(["node", "-e", "process.exit(7)"]), **options)
+
+        with patch.object(atlas.cli_args, "run_command", side_effect=fail_board):
+            with self.assertRaises(subprocess.CalledProcessError) as error:
+                list(atlas.datasets())
+        self.assertEqual(error.exception.returncode, 7)
+
+    def test_git_failure_stops_before_writing_catalog(self):
+        from scripts import atlas
+
+        run = atlas.cli_args.run_command
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / "atlas"
+
+            def fail_git(command, **options):
+                self.assertEqual(command.argv, ("git", "rev-parse", "HEAD"))
+                return run(atlas.cli_args.Command(["git", "-C", folder, "rev-parse", "HEAD"]),
+                           **options)
+
+            with patch.object(atlas.cli_args, "run_command", side_effect=fail_git):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    atlas.build(output)
+            self.assertEqual(list(output.iterdir()), [])
+
     def test_claim_is_queryable_without_asserting_candidate(self):
         from scripts.atlas import OT, domain_graph, resource, views
 

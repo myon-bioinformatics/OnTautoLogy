@@ -5,7 +5,6 @@ from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
-import subprocess
 import sys
 from urllib.parse import quote, unquote
 
@@ -18,9 +17,12 @@ from tautolib.gh_audit import audit, plan, transfer_report, turtle
 from ontautology import concept_edges, define_concepts
 from ontautology_shared._onto.knowledgegraph import graph_mermaid, mermaid_renderer_js
 from tautolib.truth import judgment_graph
+from tautolib import load_vendored
 from tools import tautology
 from examples.relation_holdout import replay
 from examples import detail_propositions, reversi
+
+cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 OT = Namespace("urn:otl:")
 TITLES = ("第一弾　GitHub監査と移管", "第二弾　概念・語彙と論理検証", "第三弾　事例・判断と比較評価")
@@ -110,11 +112,7 @@ def datasets():
         yield 2, path.stem+"-results", title+"の検証結果", source, results
         if data.get("cases"):
             rows = tautology.cases(data)
-            output = subprocess.run([sys.executable, "tools/tautology.py", "cases", source, "--graph"],
-                                    cwd=ROOT, capture_output=True, text=True)
-            if output.returncode != (2 if rows["summary"]["disputed"] else 0):
-                raise RuntimeError(output.stderr or "case graph failed")
-            projection = json.loads(output.stdout)
+            projection = tautology.case_graph(data, rows)
             for node in projection["nodes"]:
                 node.pop("markers", None)  # judgment_graph emits the queryable slots once.
             graph = domain_graph(projection)
@@ -143,8 +141,10 @@ def datasets():
     yield 3, "reversi", "リバーシの合法手と二つの評価", "examples/reversi.py", reversi.graph(reversi.opening_cases(), preview=True)
     source = "site/third-design/baseline-evidence.json"
     yield 3, "baseline", "固定版の評価値・測定条件", source, read(source)
-    board = subprocess.check_output(["node", "scripts/board_export.cjs"], cwd=ROOT)
-    yield 3, "board", "設計案・評価順序・比較記録", "site/third-design/review-records.js", json.loads(board)
+    board = cli_args.run_command(
+        cli_args.Command(["node", "scripts/board_export.cjs"]),
+        cwd=ROOT, timeout=60, max_output_bytes=4 * 1024 * 1024, check=True)
+    yield 3, "board", "設計案・評価順序・比較記録", "site/third-design/review-records.js", json.loads(board.stdout)
     for wave, name in enumerate(("audit", "concepts", "cases"), 1):
         yield wave, name+"-profile", "TOO分類・TOL構造集計", "examples/wave-profiles.json", profiles[name]
 
@@ -191,7 +191,9 @@ def views(graph, entry):
 
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
-    revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT,text=True).strip()
+    revision = cli_args.run_command(
+        cli_args.Command(["git", "rev-parse", "HEAD"]),
+        cwd=ROOT, timeout=15, max_output_bytes=1024, check=True).stdout.strip()
     groups = {i: Graph() for i in range(1,4)}
     cards = {i: [] for i in groups}
     for wave, slug, title, source, data in datasets():
