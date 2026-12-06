@@ -60,7 +60,7 @@ jobs:
         with:
           node-version: '26'
 
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.paths.outputs.docs_only != 'true'
         with:
           version: latest
@@ -159,7 +159,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Install redis-server via shared nano_apt
         run: sudo python3 -S .ci-tools/cacherecycle/ci/nano_apt.py --list ci/apt-redis.txt --install --strict
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: latest
           python-version: '3'  # the newest 3.x
@@ -225,7 +225,7 @@ jobs:
         env:
           EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
         run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: latest
           python-version: ${{ matrix.python }}
