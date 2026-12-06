@@ -160,6 +160,7 @@ def duplication_graph(document, raw):
     nodes, edges, by_id, created = [], [], {}, {}
     slide_parts, part_slides, rule_parts, used = {}, {}, {}, set()
     last_rule = -1
+    first_allocated, last_allocated = {}, {}
 
     def add(identity, kind, **facts):
         nodes.append({"id": identity, "type": kind, **facts})
@@ -204,6 +205,15 @@ def duplication_graph(document, raw):
         source, copy = (member, row["source_id"]), (member, row["new_id"])
         if (rule, source) in used or copy in by_id or created.get(source, -1) >= rule:
             raise ValueError("conflicting native identity or rule")
+        # Ironmate allocates max(existing slide-local IDs) + 1 and only
+        # appends copies in a duplication-only batch. A later unseen source
+        # above that original maximum or a gap in allocation contradicts the
+        # reported batch, even if its projected graph would be acyclic.
+        first = first_allocated.setdefault(member, copy[1])
+        if (member in last_allocated and copy[1] != last_allocated[member] + 1
+                or source not in created and source[1] >= first):
+            raise ValueError("inconsistent native copy allocation")
+        last_allocated[member] = copy[1]
         used.add((rule, source))
         if source not in by_id:
             by_id[source] = native(source[0], source[1], "ReportedNativeSource")

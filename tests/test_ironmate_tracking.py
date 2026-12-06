@@ -126,6 +126,25 @@ class TrackingTests(unittest.TestCase):
             changed[position].update(mutation)
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 duplication_graph("book", json.dumps({**data, "changes": changed}).encode())
+        # Mutate the allocation in one member, leaving the other member
+        # and the original observed receipt untouched.
+        for mutation in ({"new_id": 5}, {"source_id": 4, "new_id": 5}):
+            changed = [dict(r) for r in rows]
+            changed[2].update(mutation)
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(
+                    ValueError, "inconsistent native copy allocation"):
+                duplication_graph("book", json.dumps({**data, "changes": changed}).encode())
+        # First allocated IDs need not be small or adjacent across members.
+        valid = [row(0, 2, a, 2, 10), row(1, 1, b, 2, 30), row(2, 2, a, 10, 11)]
+        self.assertTrue(duplication_graph(
+            "book", json.dumps({**data, "changes": valid}).encode())["edges"])
+        # Allocation can be consecutive yet an alleged original source is
+        # impossible when it occupies an ID already allocated by the batch.
+        missing = [row(0, 2, a, 2, 10), row(1, 2, a, 11, 12)]
+        with self.assertRaisesRegex(ValueError, "inconsistent native copy allocation"):
+            duplication_graph("book", json.dumps({
+                **data, "change_count": 2, "changes": missing}).encode())
+        self.assertEqual(raw, json.dumps(data).encode())
         for patch in ({"dry_run": True}, {"change_count": 0}):
             with self.assertRaises(ValueError):
                 duplication_graph("book", json.dumps({**data, **patch}).encode())
