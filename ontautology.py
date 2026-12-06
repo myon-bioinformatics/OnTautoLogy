@@ -602,8 +602,13 @@ def _roundtrip_elements(element_sets, elements):
 
 def define_concepts(corpus, targets=None, *, max_keys=5, max_key_size=5):
     """Derive genus (common elements across similar pairs) and differentia (minimal distinguishing keys)."""
-    concepts, _, pairs, neighbors = _normalize_corpus(corpus)
-    element_sets = _element_sets(concepts)
+    normalized = _normalize_corpus(corpus)
+    return _define_concepts(normalized, _element_sets(normalized[0]), targets,
+                            max_keys=max_keys, max_key_size=max_key_size)
+
+
+def _define_concepts(normalized, element_sets, targets, *, max_keys=5, max_key_size=5):
+    concepts, _, pairs, neighbors = normalized
     all_names = list(element_sets)
     if targets:
         requested = list(dict.fromkeys(_nonempty_str(t, "target concept") for t in targets))

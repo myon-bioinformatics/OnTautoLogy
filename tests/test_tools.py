@@ -322,6 +322,33 @@ class JudgeTests(unittest.TestCase):
                 self.assertFalse(genus["fn"])
                 self.assertEqual(genus["propositions"], {"proposition": False, "contrapositive": False, "converse": True, "inverse": True})
 
+    def test_rules_share_one_validated_observation_across_candidate_judgments(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        corpus = {"concepts": {"b": ["common", "b"], "a": ["common", "a", "a"], "empty": [], "unseen": None},
+                  "similar": [["a", "b"]]}
+        before = deepcopy(corpus)
+        with patch.object(ot, "_normalize_corpus", wraps=ot._normalize_corpus) as normalize, \
+                patch.object(ot, "_element_sets", wraps=ot._element_sets) as prepare:
+            report = tautology.rules(corpus, "a")
+            self.assertEqual(normalize.call_count, 1)
+            self.assertEqual(prepare.call_count, 1)
+        self.assertEqual(corpus, before)
+        self.assertGreater(len(report["candidates"]), 1)
+        for candidate in report["candidates"]:
+            with self.subTest(shape=candidate["shape"]):
+                expected = tautology.judge(corpus, "a", candidate["rule"])
+                self.assertEqual({key: candidate[key] for key in expected}, expected)
+                self.assertEqual(candidate["to_model"], ["unseen"])
+        for name in ("unseen", "missing"):
+            self.assertEqual(tautology.rules(corpus, name),
+                             {"concept": name, "candidates": [], "definition": None, "to_model": [name]})
+        with self.assertRaises(ValueError):
+            tautology.judge(corpus, "missing", "a")
+        with self.assertRaises(ValueError):
+            tautology.rules({"concepts": {"bad": 42}}, "bad")
+
     def test_command_line_rules_judge_and_equivalent(self):
         from test_ontautology import run_cli
         script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts-20261115.json")

@@ -54,15 +54,18 @@ def judge(corpus, concept, rule):
     to_model: concepts whose elements were not observed; the rule cannot decide them, a judgment model may.
     verdict: reversible (no fn, no fp, nothing left undecided) · refuted (a counterexample) · undecided.
     """
-    observed = ot._normalize_corpus(corpus)[0]  # the elements are all a judge needs; no definitions
+    return _judge(ot._element_sets(ot._normalize_corpus(corpus)[0]), concept, rule)
+
+
+def _judge(observed, concept, rule):
     if concept not in observed:
         raise ValueError(f"unknown concept: {concept!r}")
     matched, fp, fn, to_model, tn = [], [], [], [], 0
-    for name, elements in sorted(observed.items()):
+    for name, elements in observed.items():
         if elements is None:
             to_model.append(name)
             continue
-        said = holds(rule, set(elements))
+        said = holds(rule, elements)
         matched += [name] if said else []
         fp += [name] if said and name != concept else []
         fn += [name] if not said and name == concept else []
@@ -92,7 +95,9 @@ def rules(corpus, concept):
     neighbours' features too, so a NOR of them lets it in. Those two are the fallback.
     ``definition`` is the first reversible rule, or None while every candidate is refuted or undecided.
     """
-    info = ot.define_concepts(corpus, [concept])["concepts"].get(concept)
+    normalized = ot._normalize_corpus(corpus)
+    observed = ot._element_sets(normalized[0])
+    info = ot._define_concepts(normalized, observed, [concept])["concepts"].get(concept)
     if info is None or info["elements"] is None:
         return {"concept": concept, "candidates": [], "definition": None, "to_model": [concept]}
     genus = info["definition"]["genus"]
@@ -115,7 +120,7 @@ def rules(corpus, concept):
               ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
               ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
               ("all-elements", ["AND", *info["elements"]], True)]
-    found = [{"shape": shape, "atoms": len(atoms(rule)), **judge(corpus, concept, rule)} for shape, rule, usable in shapes if usable]
+    found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
     rank = [shape for shape, _, _ in shapes]  # on a tie, the genus-built shapes come before listing every element
     found.sort(key=lambda row: (row["verdict"] != "reversible", -(row["accuracy"] or 0), row["shape"].endswith("-neighbours"),
                                 row["atoms"], rank.index(row["shape"])))
