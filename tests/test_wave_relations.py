@@ -149,7 +149,7 @@ class WaveTransportContract(unittest.TestCase):
     def test_existing_wave_workflow_reuses_public_entry_and_preserves_gate(self):
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
         helper = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
-        self.assertIn("ref: c58e4ef9e6222933cae082c80f906fcb67d81bab", workflow)
+        self.assertIn("repository: myon-bioinformatics/TalkCompress\n          ref: main", workflow)
         self.assertIn("repository: myon-bioinformatics/TalkCompress", workflow)
         self.assertIn("talkcompress.py\n            RulePeerCodec/snapshot_delta.py", workflow)
         self.assertIn("scripts/ci_checks.py build-wave-report --input too/otl-relations.json --output report.json", workflow)

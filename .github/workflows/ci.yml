@@ -74,7 +74,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/Ironmate
-          ref: 8ab4b096ed6a2d14cab6e8115875fc3af2a46cc8
+          ref: main
           path: .test-deps/ironmate
           persist-credentials: false
           sparse-checkout: |

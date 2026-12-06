@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TalkCompress
-          ref: c58e4ef9e6222933cae082c80f906fcb67d81bab
+          ref: main
           path: .test-deps/TalkCompress
           persist-credentials: false
           sparse-checkout: |
