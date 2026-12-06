@@ -54,10 +54,10 @@ def judge(corpus, concept, rule):
     to_model: concepts whose elements were not observed; the rule cannot decide them, a judgment model may.
     verdict: reversible (no fn, no fp, nothing left undecided) · refuted (a counterexample) · undecided.
     """
-    return _judge(ot._element_sets(ot._normalize_corpus(corpus)[0]), concept, rule)
+    return _judge_observed(ot._element_sets(ot._normalize_corpus(corpus)[0]), concept, rule)
 
 
-def _judge(observed, concept, rule):
+def _judge_observed(observed, concept, rule):
     if concept not in observed:
         raise ValueError(f"unknown concept: {concept!r}")
     matched, fp, fn, to_model, tn = [], [], [], [], 0
@@ -120,7 +120,7 @@ def rules(corpus, concept):
               ("genus-nor-neighbours", ["AND", *genus, ["NOR", *neighbours]], genus and neighbours),
               ("genus-nand-neighbours", ["AND", *genus, ["NAND", *neighbours]], genus and neighbours),
               ("all-elements", ["AND", *info["elements"]], True)]
-    found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge(observed, concept, rule)} for shape, rule, usable in shapes if usable]
+    found = [{"shape": shape, "atoms": len(atoms(rule)), **_judge_observed(observed, concept, rule)} for shape, rule, usable in shapes if usable]
     rank = [shape for shape, _, _ in shapes]  # on a tie, the genus-built shapes come before listing every element
     found.sort(key=lambda row: (row["verdict"] != "reversible", -(row["accuracy"] or 0), row["shape"].endswith("-neighbours"),
                                 row["atoms"], rank.index(row["shape"])))
