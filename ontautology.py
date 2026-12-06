@@ -844,19 +844,20 @@ def _fact_options(partial, limit):
         raise ValueError("partial must be Boolean and limit must be in [0,16]")
 
 
-def prepare_fact_evaluator(rule, *, partial=True, limit=16):
+def prepare_fact_evaluator(rule):
     """Prepare one rule for a batch of independent Boolean fact observations.
 
     Snapshot the rule and extract its names once. Each call still decides its
-    own missing facts and completions; no verdicts or observations are cached.
+    own options, missing facts and completions; no verdicts or observations
+    are cached. Options are validated at evaluation, not preparation.
     """
-    _fact_options(partial, limit)
     snapshot = deepcopy(rule)
     names = atoms(snapshot)
 
-    def evaluate(facts):
+    def evaluate(facts, *, partial=True, limit=16):
         if not isinstance(facts, dict):
             raise ValueError("facts must be an object")
+        _fact_options(partial, limit)
         return _fact_verdict(snapshot, names, facts, partial, limit)
 
     return evaluate

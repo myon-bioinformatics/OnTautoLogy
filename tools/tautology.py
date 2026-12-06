@@ -519,7 +519,7 @@ def _classify(args):
 
 def evaluate_nodes(graph, rule, *, node_type=None, partial=False):
     """Check boolean properties for each selected node. Missing evidence stays unknown."""
-    evaluate = ot.prepare_fact_evaluator(rule, partial=partial)  # validate even for an empty selection
+    evaluate = ot.prepare_fact_evaluator(rule)  # validate even for an empty selection
     if not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list):
         raise ValueError("expected a graph with a nodes array")
     rows = []
@@ -529,7 +529,7 @@ def evaluate_nodes(graph, rule, *, node_type=None, partial=False):
             raise ValueError("expected a node with a string id")
         if node_type is not None and node.get("type") != node_type:
             continue
-        result = evaluate(node)
+        result = evaluate(node, partial=partial)
         rows.append({"id": node["id"], **result})
         counts[result["verdict"]] += 1
     return {"nodes": rows, "counts": counts}
