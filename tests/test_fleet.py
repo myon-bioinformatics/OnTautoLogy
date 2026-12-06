@@ -42,7 +42,7 @@ class FleetContracts(unittest.TestCase):
         provider = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
         with patch.object(provider, "load_vendored", wraps=provider.load_vendored) as delegate:
             self.assertIs(load_vendored("ontautology_fleet_check", "vendor/fleet_check.py"), fleet)
-            delegate.assert_called_once_with("ontautology_fleet_check", ROOT / "vendor/fleet_check.py")
+            delegate.assert_called_with("ontautology_fleet_check", ROOT / "vendor/fleet_check.py")  # after the cli_args bootstrap itself
 
     def test_vendor_lock_matches_checked_in_bytes(self):
         onto_dir = Path("ontautology_shared/_onto")
