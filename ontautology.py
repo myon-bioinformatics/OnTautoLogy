@@ -27,6 +27,7 @@ Every function is callable by name from Python, and from Node through the Python
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import itertools
 import json
@@ -40,7 +41,7 @@ from pathlib import Path
 
 BASIS = ("hypothesis", "derived", "observed", "proof")
 __all__ = ["BASIS", "check", "reach", "why", "order", "ladder",
-           "entailment", "evaluate_facts", "digest", "timestamp", "parse_evidence_json", "require_sha256", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
+           "entailment", "evaluate_facts", "prepare_fact_evaluator", "digest", "timestamp", "parse_evidence_json", "require_sha256", "define_concepts", "roundtrip_elements", "concept_edges", "GuessGame", "exchange", "main"]
 
 
 def digest(value):
@@ -834,9 +835,35 @@ def evaluate_facts(rule, facts, *, partial=True, limit=16):
     """
     if not isinstance(facts, dict):
         raise ValueError("facts must be an object")
+    _fact_options(partial, limit)
+    return _fact_verdict(rule, atoms(rule), facts, partial, limit)
+
+
+def _fact_options(partial, limit):
     if type(partial) is not bool or type(limit) is not int or not 0 <= limit <= 16:
         raise ValueError("partial must be Boolean and limit must be in [0,16]")
-    names = atoms(rule)
+
+
+def prepare_fact_evaluator(rule):
+    """Prepare one rule for a batch of independent Boolean fact observations.
+
+    Snapshot the rule and extract its names once. Each call still decides its
+    own options, missing facts and completions; no verdicts or observations
+    are cached. Options are validated at evaluation, not preparation.
+    """
+    snapshot = deepcopy(rule)
+    names = atoms(snapshot)
+
+    def evaluate(facts, *, partial=True, limit=16):
+        if not isinstance(facts, dict):
+            raise ValueError("facts must be an object")
+        _fact_options(partial, limit)
+        return _fact_verdict(snapshot, names, facts, partial, limit)
+
+    return evaluate
+
+
+def _fact_verdict(rule, names, facts, partial, limit):
     missing = [name for name in names if type(facts.get(name)) is not bool]
     present = {name for name in names if facts.get(name) is True}
     if not missing:

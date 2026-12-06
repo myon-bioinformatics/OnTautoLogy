@@ -39,6 +39,56 @@ class PartialFactEvaluation(unittest.TestCase):
                     self.assertEqual(ot.evaluate_facts(rule, facts),
                                      {"verdict": expected, "missing": missing})
 
+    def test_prepared_rule_reuses_names_but_not_verdicts(self):
+        from unittest.mock import patch
+
+        rule = ["AND", "p", ["NOT", "q"]]
+        facts = [{"p": True, "q": False}, {"p": False}, {}, {"p": True, "q": True}]
+        for partial in (True, False):
+            expected = [ot.evaluate_facts(rule, row, partial=partial) for row in facts]
+            with patch.object(ot, "atoms", wraps=ot.atoms) as observe:
+                ot.atoms(rule)
+                one_walk = observe.call_count
+                observe.reset_mock()
+                evaluate = ot.prepare_fact_evaluator(rule)
+                self.assertEqual(observe.call_count, one_walk)
+                self.assertEqual([evaluate(row, partial=partial) for row in facts], expected)
+                self.assertEqual(observe.call_count, one_walk)
+            self.assertRaises(ValueError, evaluate, [])
+
+        evaluate = ot.prepare_fact_evaluator(rule)
+        rule[2][1] = "changed"
+        self.assertEqual(evaluate(facts[0]), {"verdict": "holds", "missing": []})
+        with self.assertRaises(ValueError):
+            ot.prepare_fact_evaluator(["BAD", "p"])
+        with self.assertRaises(ValueError):
+            ot.prepare_fact_evaluator("p")({}, limit=True)
+        with self.assertRaisesRegex(ValueError, "truth-table limit"):
+            ot.prepare_fact_evaluator(["AND", "p", "q"])({}, limit=1)
+
+    def test_graph_evaluation_prepares_once_and_validates_empty_selection(self):
+        from unittest.mock import patch
+        from tools import tautology
+
+        graph = {"nodes": [{"id": "a", "p": True}, {"id": "b", "p": False},
+                           {"id": "c"}, {"id": "skip", "type": "other"}]}
+        rule = "p"
+        with patch.object(ot, "atoms", wraps=ot.atoms) as observe:
+            report = tautology.evaluate_nodes(graph, rule)
+            self.assertEqual(observe.call_count, 1)
+        self.assertEqual(report["counts"], {"holds": 1, "violated": 1, "unknown": 2})
+        with self.assertRaises(ValueError):
+            tautology.evaluate_nodes({"nodes": []}, ["BAD", "p"])
+        # The old adapter validates the rule first, but options only for a
+        # selected node. Preserve empty/filtered and malformed-node behavior.
+        empty = {"nodes": [], "counts": {"holds": 0, "violated": 0, "unknown": 0}}
+        self.assertEqual(tautology.evaluate_nodes({"nodes": []}, rule, partial=1), empty)
+        self.assertEqual(tautology.evaluate_nodes(graph, rule, node_type="absent", partial=1), empty)
+        with self.assertRaisesRegex(ValueError, "partial must be Boolean"):
+            tautology.evaluate_nodes(graph, rule, partial=1)
+        with self.assertRaisesRegex(ValueError, "expected a node"):
+            tautology.evaluate_nodes({"nodes": [{}]}, rule, partial=1)
+
     def test_invalid_inputs_and_budget(self):
         for rule, facts in ((["BAD", "p"], {}), (["NOT", "p", "q"], {}), ("p", [])):
             with self.assertRaises(ValueError):
