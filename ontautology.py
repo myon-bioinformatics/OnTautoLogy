@@ -578,15 +578,23 @@ def _minimal_hitting_sets(requirements, *, max_keys=5, max_key_size=5):
     return found
 
 
+def _element_sets(concepts):
+    return {name: None if elems is None else set(elems) for name, elems in sorted(concepts.items())}
+
+
 def roundtrip_elements(corpus, elements):
     """Reverse lookup (TalkCompress-style roundtrip): which observed concepts contain all ``elements``?"""
     concepts, _, _, _ = _normalize_corpus(corpus)
+    return _roundtrip_elements(_element_sets(concepts), elements)
+
+
+def _roundtrip_elements(element_sets, elements):
     if not isinstance(elements, (list, tuple, set)):
         raise ValueError("elements must be a list")
     query = sorted({_nonempty_str(el, "element") for el in elements})
     qset = set(query)
-    matched = [name for name in sorted(concepts) if concepts[name] is not None and qset <= set(concepts[name])]
-    unobserved = [name for name in sorted(concepts) if concepts[name] is None]
+    matched = [name for name, elems in element_sets.items() if elems is not None and qset <= elems]
+    unobserved = [name for name, elems in element_sets.items() if elems is None]
     verdict = "unique" if len(matched) == 1 else "collides" if len(matched) > 1 else "empty"
     return {"schema": "ontautology-roundtrip/1", "query": query, "verdict": verdict,
             "matched": matched, "unobserved": unobserved}
@@ -595,7 +603,8 @@ def roundtrip_elements(corpus, elements):
 def define_concepts(corpus, targets=None, *, max_keys=5, max_key_size=5):
     """Derive genus (common elements across similar pairs) and differentia (minimal distinguishing keys)."""
     concepts, _, pairs, neighbors = _normalize_corpus(corpus)
-    all_names = sorted(concepts)
+    element_sets = _element_sets(concepts)
+    all_names = list(element_sets)
     if targets:
         requested = list(dict.fromkeys(_nonempty_str(t, "target concept") for t in targets))
         unknown = [t for t in requested if t not in concepts]
@@ -622,31 +631,27 @@ def define_concepts(corpus, targets=None, *, max_keys=5, max_key_size=5):
                                "roundtrip": {"verdict": "incomplete", "matched": []}},
             }
             continue
-        elem_set = set(elems)
+        elem_set = element_sets[name]
         obs_sim = [s for s in sim_names if concepts[s] is not None]
         unobs_sim = [s for s in sim_names if concepts[s] is None]
         by_similar, vs_similar = {}, {}
         for s in obs_sim:
-            s_set = set(concepts[s])
+            s_set = element_sets[s]
             common = sorted(elem_set & s_set)
             only_target = sorted(elem_set - s_set)
             only_similar = sorted(s_set - elem_set)
             by_similar[s] = {"common": common, "basis": sim_map[s]}
             vs_similar[s] = {"only_target": only_target, "only_similar": only_similar}
-        if obs_sim:
-            common_sets = [elem_set] + [set(concepts[s]) for s in obs_sim]
-            all_common = sorted(set.intersection(*common_sets))
-        else:
-            all_common = []
+        all_common = sorted(elem_set.intersection(*(element_sets[s] for s in obs_sim))) if obs_sim else []
         cluster = [name] + obs_sim
-        support = [{"element": el, "count": sum(el in concepts[c] for c in cluster), "of": len(cluster)}
+        support = [{"element": el, "count": sum(el in element_sets[c] for c in cluster), "of": len(cluster)}
                    for el in elems]
         support.sort(key=lambda row: (-row["count"], row["element"]))
         reqs, collisions = [], []
         for other in observed_names:
             if other == name:
                 continue
-            diff = elem_set - set(concepts[other])
+            diff = elem_set - element_sets[other]
             if not diff:
                 collisions.append(other)
             else:
@@ -654,7 +659,7 @@ def define_concepts(corpus, targets=None, *, max_keys=5, max_key_size=5):
         minimal_keys = [] if collisions else _minimal_hitting_sets(reqs, max_keys=max_keys, max_key_size=max_key_size)
         primary_diff = minimal_keys[0] if minimal_keys else []
         def_elements = sorted(set(all_common) | set(primary_diff)) if primary_diff else elems
-        rt = roundtrip_elements(corpus, def_elements)
+        rt = _roundtrip_elements(element_sets, def_elements)
         if collisions:
             status, basis = "collides", "hypothesis"
         elif unobs_sim:

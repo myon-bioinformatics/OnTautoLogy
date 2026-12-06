@@ -128,6 +128,33 @@ class ConceptDefinitionTests(unittest.TestCase):
                 self.assertEqual(entry["definition"]["roundtrip"], {"verdict": "unique", "matched": [name]})
                 self.assertTrue(entry["definition"]["differentia"])
 
+    def test_definitions_reuse_one_validated_corpus_and_element_inventory(self):
+        from unittest.mock import patch
+
+        corpus = {"concepts": {"z": ["common", "z", "z"], "a": ["a", "common"], "empty": []},
+                  "similar": [["z", "a"], ["z", "unseen"]]}
+        original = copy.deepcopy(corpus)
+        with patch.object(ot, "_normalize_corpus", wraps=ot._normalize_corpus) as normalize, \
+                patch.object(ot, "_element_sets", wraps=ot._element_sets) as prepare:
+            report = ot.define_concepts(corpus)
+            self.assertEqual(normalize.call_count, 1)
+            self.assertEqual(prepare.call_count, 1)
+        self.assertEqual(corpus, original)
+        for name, entry in report["concepts"].items():
+            with self.subTest(concept=name):
+                if entry["elements"] is None:
+                    self.assertEqual(entry["definition"]["roundtrip"], {"verdict": "incomplete", "matched": []})
+                    continue
+                rt = ot.roundtrip_elements(corpus, entry["definition"]["elements"])
+                self.assertEqual(entry["definition"]["roundtrip"],
+                                 {key: rt[key] for key in ("verdict", "matched")})
+        self.assertEqual(ot.roundtrip_elements(corpus, ["common"])["matched"], ["a", "z"])
+        self.assertEqual(ot.roundtrip_elements(corpus, [])["matched"], ["a", "empty", "z"])
+        self.assertEqual(ot.roundtrip_elements(corpus, ["missing"])["unobserved"], ["unseen"])
+        self.assertEqual(ot.define_concepts(corpus, ["missing"])["unknown"], ["missing"])
+        with self.assertRaises(ValueError):
+            ot.roundtrip_elements(corpus, "common")
+
     def test_counterexample_breaks_roundtrip_and_forces_stronger_differentia(self):
         corpus = _load_example()
         before = ot.define_concepts(corpus, ["ギター"])["concepts"]["ギター"]
