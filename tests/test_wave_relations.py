@@ -205,7 +205,8 @@ class WaveTransportContract(unittest.TestCase):
                     out = Path(argv[argv.index("--output") + 1])
                     out.write_bytes(b"packet" if "encode" in argv else target)
                 else:
-                    self.assertTrue(argv[-2].endswith("examples/check_wave_report.py"))
+                    self.assertEqual(Path(argv[-2]).name, "check_wave_report.py")
+                    self.assertEqual(Path(argv[-2]).parent.name, "examples")
                     self.assertEqual(Path(argv[-1]).read_bytes(), target)
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
