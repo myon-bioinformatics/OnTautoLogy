@@ -14,7 +14,7 @@ python -S -m unittest discover -s tests -p test_ssis_vacuum_evidence.py -v
 Inputs are the JSON report from
 [Aoi #308](https://github.com/myon-bioinformatics/Aoi/pull/308),
 whose atomic energy/force evaluator comes from
-[SSIS #127](https://github.com/myon-bioinformatics/search_seq_including_spaces/pull/127).
+[SSIS #127](https://github.com/myon-bioinformatics/SciSeqInfSuites/pull/127).
 
 ## Graph model
 
