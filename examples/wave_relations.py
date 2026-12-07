@@ -19,7 +19,7 @@ from tautolib import load_vendored
 cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 EXPORTS = Path("examples/tol-export")
-ONTO = Path("ontautology_shared/_onto")
+ONTO = Path("onto")  # ONTO main checkout, like too/ and tol/
 
 
 def read(path):

@@ -47,11 +47,9 @@ sys.path.insert(0, str(ROOT))
 
 SCHEMA = "otl-tol-graph/1"
 PROFILES = ("audit", "concepts", "cases")
-TOO_COMMIT = "9cb231880486815666b9eea0098c5301b8cfcdb0"
 SCHEMA_V1 = "taxontoy-relations/1"
 SCHEMA_V2 = "taxontoy-relations/2"
 SCHEMA_V3 = "taxontoy-relations/3"
-TOL_COMMIT = "ac4a8ca98296278140eea911a1a998ea5616e380"
 _VERSION_KEYS = {
     SCHEMA_V1: frozenset({"schema", *PROFILES, "direction", "excluded"}),
     SCHEMA_V2: frozenset({"schema", *PROFILES, "direction", "excluded", "properties"}),
@@ -564,8 +562,8 @@ def render_relations_page(report):
             + "".join(statuses)
             + "</tbody></table></section>"
         )
-    too = f"https://github.com/myon-bioinformatics/TaxOntOy/commit/{TOO_COMMIT}"
-    tol = f"https://github.com/myon-bioinformatics/TopOntoLogy/commit/{TOL_COMMIT}"
+    too = "https://github.com/myon-bioinformatics/TaxOntOy"
+    tol = "https://github.com/myon-bioinformatics/TopOntoLogy"
     body = "\n".join(sections)
     return f"""<!doctype html>
 <html lang="ja">
@@ -585,8 +583,8 @@ caption {{ text-align: left; font-weight: 600; margin-bottom: .4rem; }}
 <nav><a href="../">OnTautoLogy</a> · <a href="../atlas/">知識グラフ</a></nav>
 <h1>TOO の分類で見た構造集計</h1>
 <p>第一弾から第三弾の固定例を <code>otl-tol-graph/1</code> に写し、
-<a href="{too}">TOO {TOO_COMMIT[:12]}</a> の <code>taxontoy.py</code> で被覆を確かめ、
-<a href="{tol}">TOL {TOL_COMMIT[:12]}</a> の <code>topontology.py</code> が数えた結果です。
+<a href="{too}">TOO main</a> の <code>taxontoy.py</code> で被覆を確かめ、
+<a href="{tol}">TOL main</a> の <code>topontology.py</code> が数えた結果です。
 数値の正本は <a href="profiles.json">profiles.json</a>（リポジトリの <code>examples/wave-profiles.json</code>）です。</p>
 {body}
 {status_section}

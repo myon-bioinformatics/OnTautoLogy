@@ -37,24 +37,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TaxOntOy
-          ref: 9cb231880486815666b9eea0098c5301b8cfcdb0 # 📌 TOO_COMMIT: the sibling-format snapshot
+          ref: main
           path: too
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TopOntoLogy
-          ref: ac4a8ca98296278140eea911a1a998ea5616e380 # 📌 TOL_COMMIT: the sibling-format snapshot
+          ref: main
           path: tol
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/ONTO
+          ref: main
+          path: onto
           persist-credentials: false
       - name: Generate and verify relation profiles report
         run: python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.json --output report.json
         env:
-          ONTO_ROOT: ontautology_shared/_onto
+          ONTO_ROOT: onto
           OTL_ROOT: "."
 
       # The published JSON is the exact base available to a cached consumer.
       # Only the optional transport is added; TOO/TOL and the original check stay authoritative.
-      - name: Checkout pinned TalkCompress public entry
+      - name: Checkout TalkCompress public entry (main)
         id: talkcompress
         continue-on-error: true
         timeout-minutes: 1

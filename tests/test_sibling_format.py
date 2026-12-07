@@ -24,7 +24,7 @@ _TARGET = str((ROOT / "examples" / "sibling_format.py").resolve())
 _TRACE = BranchTrace([_TARGET])
 _TRACE.start()
 from examples.sibling_format import (  # noqa: E402
-    SCHEMA, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, TOL_COMMIT, TOO_COMMIT, classification, counts_agree,
+    SCHEMA, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, classification, counts_agree,
     export_graph, main, project, relation_groups, render_relations_page, source_graph,
     write_relations_site,
 )
@@ -169,8 +169,8 @@ class ProjectionTests(unittest.TestCase):
             first = {path.name: path.read_bytes() for path in output.iterdir()}
             write_relations_site(source, output)
             self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, first)
-        self.assertIn(TOO_COMMIT, html)
-        self.assertIn(TOL_COMMIT, html)
+        self.assertIn(">TOO main</a>", html)
+        self.assertIn(">TOL main</a>", html)
         self.assertIn("topontology", html)
         self.assertIn("独立閉路", html)
         self.assertIn("1,688", html)
@@ -178,15 +178,16 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn("食い違い", html)
         self.assertIn('"href": "./relations/"', (ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))
 
-    def test_adapter_stays_out_of_the_core_and_pins_match_ci(self):
+    def test_adapter_stays_out_of_the_core_and_siblings_follow_main(self):
         for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"), *(ROOT / "tautolib").glob("*.py")]:
             self.assertNotIn("sibling_format", path.read_text(encoding="utf-8"), path.name)
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
         pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
         ci_helper = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(TOO_COMMIT, workflow)
-        self.assertIn(TOL_COMMIT, workflow)
+        for repo in ("TaxOntOy", "TopOntoLogy", "ONTO"):
+            self.assertIn(f"repository: myon-bioinformatics/{repo}\n          ref: main", workflow)
+        self.assertIn("ONTO_ROOT: onto", workflow)
         self.assertIn('OTL_ROOT: "."', workflow)
         self.assertIn('env["OTL_ROOT"] = "."', ci_helper)
         self.assertNotIn("5c138352", workflow)
@@ -194,8 +195,8 @@ class ProjectionTests(unittest.TestCase):
         self.assertNotIn("workflow_dispatch", workflow)
         self.assertIn("scripts/ci_checks.py build-pages", pages)
         self.assertIn('"examples/sibling_format.py", "page"', ci_helper)
-        self.assertIn(TOO_COMMIT, readme)
-        self.assertIn(TOL_COMMIT, readme)
+        self.assertIn("TOO main", readme)
+        self.assertIn("TOL main", readme)
 
     def test_cli_exports_and_rejects_a_broken_graph(self):
         script = str(ROOT / "examples/sibling_format.py")

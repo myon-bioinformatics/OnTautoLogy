@@ -129,32 +129,24 @@ def _cmd_append_summary(args: argparse.Namespace) -> int:
 
 
 def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
-    wave_wf = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
-    clones = [("too", "TaxOntOy", "TOO_COMMIT"), ("tol", "TopOntoLogy", "TOL_COMMIT")]
+    clones = [("too", "TaxOntOy"), ("tol", "TopOntoLogy"), ("onto", "ONTO")]  # all at main, like CI
     try:
-        for dirname, repo, marker in clones:
-            match = re.search(rf"ref:\s*([0-9a-f]{{40}})\s*#\s*📌\s*{re.escape(marker)}", wave_wf)
-            if not match:
-                raise SystemExit(f"missing pinned commit marker {marker} in wave-relations.yml")
-            sha = match.group(1)
+        for dirname, repo in clones:
             dest = ROOT / dirname
             if dest.exists():
                 shutil.rmtree(dest)
-            for argv in (
-                ["git", "init", "-q", str(dest)],
-                ["git", "-C", str(dest), "fetch", "-q", "--depth=1", f"https://github.com/myon-bioinformatics/{repo}.git", sha],
-                ["git", "-C", str(dest), "checkout", "-q", "--detach", sha],
-            ):
-                res = cli_args.run_command(cli_args.Command(argv), cwd=ROOT, capture=False)
-                if res.returncode != 0:
-                    return int(res.returncode or 1)
+            argv = ["git", "clone", "-q", "--depth=1", "--branch", "main",
+                    f"https://github.com/myon-bioinformatics/{repo}.git", str(dest)]
+            res = cli_args.run_command(cli_args.Command(argv), cwd=ROOT, capture=False)
+            if res.returncode != 0:
+                return int(res.returncode or 1)
 
         env = dict(os.environ)
-        env["ONTO_ROOT"] = "ontautology_shared/_onto"
+        env["ONTO_ROOT"] = "onto"
         env["OTL_ROOT"] = "."
         return _build_wave_report("too/otl-relations.json", ROOT / "examples/wave-profiles.json", env=env)
     finally:
-        for dirname, _, _ in clones:
+        for dirname, _ in clones:
             target = ROOT / dirname
             if target.exists():
                 shutil.rmtree(target)
