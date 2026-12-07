@@ -14,7 +14,7 @@ from rdflib.namespace import DCTERMS
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tautolib.gh_audit import audit, plan, transfer_report, turtle
-from ontautology import concept_edges, define_concepts
+from ontautology import concept_edges, define_concepts, read_concept_corpora
 from ontautology_shared._onto.knowledgegraph import graph_mermaid, mermaid_renderer_js
 from tautolib.truth import judgment_graph
 from tautolib import load_vendored
@@ -26,7 +26,7 @@ cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 
 OT = Namespace("urn:otl:")
 TITLES = ("第一弾　GitHub監査と移管", "第二弾　概念・語彙と論理検証", "第三弾　事例・判断と比較評価")
-CORPUS = "examples/concepts-20261115.json"
+CORPUS = "examples/concepts.jsonl"
 
 
 def read(path):
@@ -98,18 +98,19 @@ def datasets():
         result = plan(graph) if path.startswith("audit") else transfer_report(data)
         yield 1, path+"-result", title+"の判定", source, result
 
-    for path in sorted((ROOT / "examples").glob("concepts-*.json")):
-        source = path.relative_to(ROOT).as_posix()
-        data = read(source)
-        title = "概念・名前・階層" if source == CORPUS else data.get("title", "ポリゴン2・人間・AI")
+    corpora = read_concept_corpora(ROOT / CORPUS)
+    sources = {}
+    for line, (slug, data) in enumerate(corpora.items(), 1):
+        source = sources[slug] = f"{CORPUS}#L{line}"
+        title = "概念・名前・階層" if slug == "concepts-20261115" else data.get("title", "ポリゴン2・人間・AI")
         graph = domain_graph(concept_edges(data))
         # Keep attributes outside the graph projection, including citation URLs.
-        record(graph, resource(path.stem), {k: v for k, v in data.items() if k not in ("cases", "judgments")})
-        yield 2, path.stem, title, source, graph
+        record(graph, resource(slug), {k: v for k, v in data.items() if k not in ("cases", "judgments")})
+        yield 2, slug, title, source, graph
         results = {"definitions": define_concepts(data), "rules": {n: tautology.rules(data,n) for n in data["seeds"]},
                    "holdout": tautology.holdout(data), "guess": tautology.guess_report(data),
                    "wobble": tautology.wobble(data)}
-        yield 2, path.stem+"-results", title+"の検証結果", source, results
+        yield 2, slug+"-results", title+"の検証結果", source, results
         if data.get("cases"):
             rows = tautology.cases(data)
             projection = tautology.case_graph(data, rows)
@@ -122,10 +123,10 @@ def datasets():
                 details = dict(rows["cases"][case["id"]])
                 details.pop("markers")
                 record(graph, term, {"input": case, **details})
-            yield 3, "cases-"+path.stem, "事例・候補・人の判断", source, graph
-    source = "examples/concepts-20261120.json"
+            yield 3, "cases-"+slug, "事例・候補・人の判断", source, graph
+    source = sources["concepts-20261120"]
     yield 2, "bot-replay", "未登録語と手掛かりごとの判定", source, replay(
-        read(source), "AI搭載bot", ["用途:自動応答", "入力から出力を推論"])
+        corpora["concepts-20261120"], "AI搭載bot", ["用途:自動応答", "入力から出力を推論"])
     source = "examples/detail-propositions.json"
     yield 2, "detail-propositions", "同じ命題を異なる条件で検証", source, detail_propositions.run(ROOT / source)
     source = "examples/lexical-gender.json"

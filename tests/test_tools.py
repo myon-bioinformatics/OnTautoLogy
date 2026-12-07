@@ -280,7 +280,7 @@ class TautologyTests(unittest.TestCase):
 
 def concepts():
     """The example corpus; its ``seeds`` are the 〇〇 to define (edit the JSON to add more)."""
-    return json.loads((ROOT / "examples/concepts-20261115.json").read_text(encoding="utf-8"))
+    return ot._read_json(ROOT / "examples/concepts.jsonl#concepts-20261115")
 
 
 def random_rule(rng, names, depth=3):
@@ -351,7 +351,7 @@ class JudgeTests(unittest.TestCase):
 
     def test_command_line_rules_judge_and_equivalent(self):
         from test_ontautology import run_cli
-        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts-20261115.json")
+        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts.jsonl#concepts-20261115")
         found = run_cli(script, "rules", corpus_path)
         self.assertEqual(found.returncode, 0, found.stderr)
         answer = json.loads(found.stdout)
@@ -454,7 +454,7 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(rows["ギター"]["masked"]["fn"], sorted(["ボディ", "弦楽器", "楽器"]))
         self.assertEqual(rows["ピカチュウ"]["masked"]["fn"], ["ポケモン"])
         from test_ontautology import run_cli
-        self.assertEqual(run_cli(ROOT / "tools/tautology.py", "holdout", str(ROOT / "examples/concepts-20261115.json"), "ギター").returncode, 0)
+        self.assertEqual(run_cli(ROOT / "tools/tautology.py", "holdout", str(ROOT / "examples/concepts.jsonl#concepts-20261115"), "ギター").returncode, 0)
 
     def test_only_the_shortest_keys_are_used(self):
         # With ウクレレ hidden, 中高音主体 ∧ 撥弦 also tells ギター from the rest; used as a key it would let ウクレレ in.
@@ -703,7 +703,7 @@ class GuessTests(unittest.TestCase):
 
     def test_command_line_guess(self):
         from test_ontautology import run_cli
-        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts-20261115.json")
+        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts.jsonl#concepts-20261115")
         done = run_cli(script, "guess", corpus_path, "ギター", "ピカチュウ", "--lies", "1")
         self.assertEqual(done.returncode, 0, done.stderr)
         answer = json.loads(done.stdout)
@@ -918,7 +918,7 @@ class CasesTests(unittest.TestCase):
     def test_stage_views(self):
         from test_ontautology import run_cli
         diagram = ROOT / "tautolib/knowledgegraph.py"
-        corpus = ROOT / "examples/concepts-20261115.json"
+        corpus = ROOT / "examples/concepts.jsonl#concepts-20261115"
         audit = run_cli(ROOT / "tautolib/gh_audit.py", "audit", str(ROOT / "examples/audit-20261114.json"))
         self.assertEqual(audit.returncode, 0, audit.stderr)
         first = run_cli(diagram, "-", "--focus", "repo:myon-bioinformatics/Aoi", data=audit.stdout.decode())
@@ -936,7 +936,7 @@ class CasesTests(unittest.TestCase):
     def test_command_line_cases(self):
         from test_ontautology import run_cli
         script = ROOT / "tools/tautology.py"
-        done = run_cli(script, "cases", str(ROOT / "examples/concepts-20261115.json"))
+        done = run_cli(script, "cases", str(ROOT / "examples/concepts.jsonl#concepts-20261115"))
         self.assertEqual(done.returncode, 2, done.stderr)  # one case is disputed
         corpus = concepts()
         corpus["judgments"] = [j for j in corpus["judgments"] if j["case"] != "K002-share-only"]

@@ -13,12 +13,46 @@ import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
 from test_ontautology import run_cli  # noqa: E402
 
-EXAMPLE_PATH = Path(__file__).resolve().parent.parent / "examples/concepts-20261115.json"
+EXAMPLE_PATH = Path(__file__).resolve().parent.parent / "examples/concepts.jsonl#concepts-20261115"
 SCRIPT_PATH = Path(__file__).resolve().parent.parent / "ontautology.py"
 
 
 def _load_example():
-    return json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+    return ot._read_json(EXAMPLE_PATH)
+
+
+class ConceptLedgerTests(unittest.TestCase):
+    def test_public_ledger_matches_three_original_corpora(self):
+        ledger = EXAMPLE_PATH.with_name("concepts.jsonl")
+        corpora = ot.read_concept_corpora(ledger)
+        self.assertEqual(list(corpora), ["concepts-20261115", "concepts-20261120", "concepts-20261126"])
+        self.assertEqual([len(data["concepts"]) for data in corpora.values()], [43, 11, 31])
+        for ident, data in corpora.items():
+            with self.subTest(ident=ident):
+                original = json.loads(ledger.with_name(ident + ".json").read_text(encoding="utf-8"))
+                self.assertEqual(data, original)
+                self.assertEqual(ot.digest(data), ot.digest(original))
+                self.assertEqual(ot._read_json(str(ledger) + "#" + ident), original)
+
+    def test_rejects_ambiguous_or_invalid_ledger(self):
+        import tempfile
+        data = _load_example()
+        row = {"id": "one", "document": data}
+        valid = json.dumps(row, ensure_ascii=False)
+        cases = ("", valid + "\n" + valid, valid + "\n\n", '{"id":"one","document":null}',
+                 '{"id":"one","id":"two","document":{}}')
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = Path(directory) / "concepts.jsonl"
+            for content in cases:
+                with self.subTest(content=content[:60]):
+                    ledger.write_text(content, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        ot.read_concept_corpora(ledger)
+            ledger.write_text(valid + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unknown corpus id"):
+                ot._read_json(str(ledger) + "#missing")
+            with self.assertRaisesRegex(ValueError, "select a concept ledger row"):
+                ot._read_json(ledger)
 
 
 def _reversed(spec):
@@ -33,7 +67,7 @@ def _node(name, spec):
 
 class ConceptDefinitionTests(unittest.TestCase):
     def test_porygon_human_ai_comparison(self):
-        corpus = json.loads(EXAMPLE_PATH.with_name("concepts-20261120.json").read_text(encoding="utf-8"))
+        corpus = ot._read_json(EXAMPLE_PATH.with_name("concepts.jsonl#concepts-20261120"))
         defined = ot.define_concepts(corpus)["concepts"]
         for name in ("ポリゴン2", "人間", "AI"):
             self.assertEqual(defined[name]["definition"]["roundtrip"], {"verdict": "unique", "matched": [name]})
@@ -64,7 +98,7 @@ class ConceptDefinitionTests(unittest.TestCase):
 
     def test_grammatical_gender_stays_on_language_specific_words(self):
         graph = json.loads(EXAMPLE_PATH.with_name("lexical-gender.json").read_text(encoding="utf-8"))
-        corpus = json.loads(EXAMPLE_PATH.with_name("concepts-20261120.json").read_text(encoding="utf-8"))
+        corpus = ot._read_json(EXAMPLE_PATH.with_name("concepts.jsonl#concepts-20261120"))
         human = "concept:" + corpus["concepts"]["人間"]["id"]
         self.assertEqual(ot.check(graph["edges"], graph["nodes"]), [])
         for word, gender in (("de:Mädchen", "neuter"), ("es:persona", "feminine"),
@@ -78,7 +112,7 @@ class ConceptDefinitionTests(unittest.TestCase):
 
     def test_japanese_english_labels_roundtrip_in_both_directions(self):
         from tools.tautology import wobble
-        corpus = json.loads(EXAMPLE_PATH.with_name("concepts-20261120.json").read_text(encoding="utf-8"))
+        corpus = ot._read_json(EXAMPLE_PATH.with_name("concepts.jsonl#concepts-20261120"))
         translations = {
             "ポリゴン": "Porygon", "ポリゴン2": "Porygon2", "ポリゴンZ": "Porygon-Z",
             "人間": "human", "人型模型": "human figure model", "ヒューマノイド": "humanoid robot",
@@ -99,7 +133,7 @@ class ConceptDefinitionTests(unittest.TestCase):
 
     def test_person_in_the_individual_human_sense(self):
         from tools.tautology import wobble
-        corpus = json.loads(EXAMPLE_PATH.with_name("concepts-20261120.json").read_text(encoding="utf-8"))
+        corpus = ot._read_json(EXAMPLE_PATH.with_name("concepts.jsonl#concepts-20261120"))
         words = wobble(corpus, ["person", "Person", "legal person"])["words"]
         for word, tier in [("person", "exact"), ("Person", "notation")]:
             self.assertEqual({h["id"] for h in words[word][tier]}, {"C013-human"})

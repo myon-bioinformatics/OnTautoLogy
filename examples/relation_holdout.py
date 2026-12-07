@@ -48,5 +48,5 @@ if __name__ == "__main__":
     parser.add_argument("word")
     parser.add_argument("clues", nargs="*")
     args = parser.parse_args()
-    result = replay(json.loads(args.corpus.read_text(encoding="utf-8")), args.word, args.clues)
+    result = replay(ot._read_json(args.corpus), args.word, args.clues)
     print(json.dumps(result, ensure_ascii=False, indent=2))

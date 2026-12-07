@@ -42,7 +42,7 @@
                   "blocks": [
                     {
                       "type": "output",
-                      "text": "python -S ontautology.py check examples/concepts-20261120.json"
+                      "text": "python -S ontautology.py check examples/concepts.jsonl#concepts-20261120"
                     }
                   ]
                 },
@@ -126,7 +126,7 @@
                       {
                         "id": "check",
                         "title": "🧪 例の概念を検査",
-                        "command": "python3 -S ontautology.py check examples/concepts-20261120.json",
+                        "command": "python3 -S ontautology.py check examples/concepts.jsonl#concepts-20261120",
                         "expect": "[]",
                         "expect_stdout_contains": "[]",
                         "run": true

@@ -22,7 +22,7 @@ try:
     from ontautology_shared._onto import graph_query, ontology
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import statements
-    from ontautology import exchange, main as command_cli
+    from ontautology import _read_json, exchange, main as command_cli
 except ModuleNotFoundError as exc:
     if exc.name != "rdflib" or os.getenv("OTL_LIVE"):
         raise
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def case_graph():
     """Project the first case, its source, and the human judgments from the existing fixture."""
-    corpus = json.loads((ROOT / "examples/concepts-20261115.json").read_text())
+    corpus = _read_json(ROOT / "examples/concepts.jsonl#concepts-20261115")
     case = corpus["cases"][0]
     resource = OTL[case["id"]]
     graph = Graph()
@@ -165,7 +165,7 @@ class Exchange(unittest.TestCase):
                 self.assertEqual(json.loads(str(graph.value(check, OTL.counterexample))), {"p": False})
 
     def test_opposing_judgments_share_one_proposition(self):
-        corpus = json.loads((ROOT / "examples/concepts-20261115.json").read_text())
+        corpus = _read_json(ROOT / "examples/concepts.jsonl#concepts-20261115")
         first = corpus["judgments"][0]
         corpus["judgments"].append({**first, "actor": "再確認者", "holds": False, "evidence": "追試記録"})
         done = run_cli(ROOT / "tools/tautology.py", "cases", "-", "--ttl",
@@ -185,7 +185,7 @@ class Exchange(unittest.TestCase):
     def test_event_is_the_shared_object_of_judgments_not_the_recipient(self):
         from tools.tautology import cases
         from tautolib.truth import judgment_graph
-        corpus = json.loads((ROOT / "examples/concepts-20261115.json").read_text())
+        corpus = _read_json(ROOT / "examples/concepts.jsonl#concepts-20261115")
         share = next(j for j in corpus["judgments"] if j["case"] == "K002-share-only")
         corpus["judgments"].append({**share, "actor": "担当F", "holds": False})
         graph = judgment_graph(corpus, cases(corpus)["cases"])

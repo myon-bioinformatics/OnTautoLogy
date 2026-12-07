@@ -34,7 +34,7 @@ def main(argv=None):
     parser.add_argument("--focus", help="show only this node ID and its immediate neighbours")
     args = parser.parse_args(argv)
     try:
-        if args.file.suffix.lower() == ".json" or str(args.file) == "-":
+        if args.file.suffix.lower() == ".json" or ".jsonl#" in str(args.file) or str(args.file) == "-":
             diagram = graph_mermaid(ot._read_json(args.file), focus=args.focus)
         else:
             diagram = rdf_mermaid(args.file, focus=args.focus)

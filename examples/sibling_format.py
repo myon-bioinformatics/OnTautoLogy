@@ -606,9 +606,8 @@ def write_relations_site(report_path, output_dir):
 
 
 def _load(path):
-    if str(path) == "-":
-        return json.loads(sys.stdin.read())
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    from ontautology import _read_json
+    return _read_json(path)
 
 
 def main(argv=None):

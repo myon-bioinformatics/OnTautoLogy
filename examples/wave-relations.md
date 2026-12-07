@@ -8,8 +8,8 @@ OTL のルートから実行する。`too` と `tol` は CI の `wave-relations.
 
 ```sh
 python3 -S examples/sibling_format.py export audit examples/audit-20261114.json -o audit.json
-python3 -S examples/sibling_format.py export concepts examples/concepts-20261115.json -o concepts.json
-python3 -S examples/sibling_format.py export cases examples/concepts-20261115.json -o cases.json
+python3 -S examples/sibling_format.py export concepts examples/concepts.jsonl#concepts-20261115 -o concepts.json
+python3 -S examples/sibling_format.py export cases examples/concepts.jsonl#concepts-20261115 -o cases.json
 ONTO_ROOT=ontautology_shared/_onto OTL_ROOT=. python3 -S examples/wave_relations.py too/otl-relations.json > report.json
 python3 -S examples/check_wave_report.py report.json
 ```

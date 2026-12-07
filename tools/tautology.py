@@ -469,7 +469,7 @@ def _rule(text):
 
 
 def _corpus(parser):
-    parser.add_argument("graph", type=Path, help="a concept corpus (ontautology-concepts/1) or - for stdin")
+    parser.add_argument("graph", type=Path, help="concept corpus JSON, .jsonl#corpus-id, or - for stdin")
 
 
 def _rules_arguments(parser):

@@ -57,7 +57,8 @@ class ProjectionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.snapshot = json.loads((ROOT / "examples/audit-20261114.json").read_text(encoding="utf-8"))
-        cls.corpus = json.loads((ROOT / "examples/concepts-20261115.json").read_text(encoding="utf-8"))
+        from ontautology import _read_json
+        cls.corpus = _read_json(ROOT / "examples/concepts.jsonl#concepts-20261115")
         cls.published = json.loads((ROOT / "examples/wave-profiles.json").read_text(encoding="utf-8"))
 
     def test_projection_keeps_audit_direction_and_drops_other_fields(self):
@@ -199,7 +200,7 @@ class ProjectionTests(unittest.TestCase):
     def test_cli_exports_and_rejects_a_broken_graph(self):
         script = str(ROOT / "examples/sibling_format.py")
         exported = run_cli(
-            script, "export", "cases", str(ROOT / "examples/concepts-20261115.json"),
+            script, "export", "cases", str(ROOT / "examples/concepts.jsonl#concepts-20261115"),
             python_options=("-S",), cwd=ROOT,
         )
         self.assertEqual(exported.returncode, 0, exported.stderr)
@@ -734,7 +735,7 @@ class ZCoverageTests(unittest.TestCase):
         cli = subprocess.run(
             trace_command(
                 _TARGET, dest, [_TARGET], "export", "cases",
-                str(ROOT / "examples" / "concepts-20261115.json"),
+                str(ROOT / "examples" / "concepts.jsonl#concepts-20261115"),
             ),
             cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
         )
