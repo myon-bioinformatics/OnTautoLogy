@@ -23,7 +23,8 @@ ONTO = Path("ontautology_shared/_onto")
 
 
 def read(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    from ontautology import _read_json
+    return _read_json(path)
 
 
 def as_relative(path):
@@ -88,7 +89,7 @@ def report(classification_path):
     table = classification(document)
     directions = document.get("direction") if isinstance(document.get("direction"), dict) else None
     examples = ROOT / "examples"
-    corpus = read(examples / "concepts-20261115.json")
+    corpus = read(examples / "concepts.jsonl#concepts-20261115")
     graphs = {
         "audit": export_graph("audit", read(examples / "audit-20261114.json")),
         "concepts": export_graph("concepts", corpus),

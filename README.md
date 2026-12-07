@@ -40,7 +40,7 @@ python -S ontautology.py check history.json
 
 | | 問い | 置き場 | 例データ |
 | --- | --- | --- | --- |
-| 🧩 第二弾 | 〇〇は何の要素があれば〇〇として成立するか。「〇〇は🔳🔳の類似」を集め、共通項と見分けから定義を作る | `ontautology.py`（define・roundtrip）＋ `tools/tautology.py`（rules・judge・equivalent） | `examples/concepts-20261115.json` |
+| 🧩 第二弾 | 〇〇は何の要素があれば〇〇として成立するか。「〇〇は🔳🔳の類似」を集め、共通項と見分けから定義を作る | `ontautology.py`（define・roundtrip）＋ `tools/tautology.py`（rules・judge・equivalent） | `examples/concepts.jsonl#concepts-20261115` |
 | 🔭 第一弾 | 多数のリポジトリの PR を、観測の履歴ごと1つのグラフで見る（親の監査ダッシュボード向け） | `tautolib/gh_audit.py` | `examples/audit-20261114.json`・`examples/flutter-absorption.json` |
 
 どちらも同じ芯（辿る・循環・順序・根拠の段・鍵の昇格）の上に乗っています。Aoi の命題（逆・裏・対偶と判例）や TalkCompress の往復・判定モデルの延長線です。
@@ -66,7 +66,7 @@ flowchart LR
       R[Repository]
       F[File]
     end
-    subgraph SIM["🧩 第二弾 類似語集め（examples/concepts-*.json）"]
+    subgraph SIM["🧩 第二弾 類似語集め（examples/concepts.jsonl）"]
       E[Element 要素]
       K[Concept 概念]
       S[Concept 類似概念]
@@ -108,7 +108,7 @@ flowchart LR
 | 層 | 役目 | 今あるもの |
 | --- | --- | --- |
 | 👀 監視層 | いつ・何を見たか（観測と履歴） | Observation・Snapshot（🔭 第一弾と 🧩 第二弾で共通。同じ関係 `observes`・`derived_from` を使い、`digest`・`timestamp` は本体にある） |
-| 🔁 中間層 | 案件ごとの実体。ここだけを差し替える | 🔭 第一弾 GitHub（`tautolib/gh_audit.py`）・🧩 第二弾 類似語集め（`concept_edges` と `examples/concepts-*.json`） |
+| 🔁 中間層 | 案件ごとの実体。ここだけを差し替える | 🔭 第一弾 GitHub（`tautolib/gh_audit.py`）・🧩 第二弾 類似語集め（`concept_edges` と `examples/concepts.jsonl`） |
 | 🗂️ 管理層 | どの案件にも使うオントロジー | 📚 語彙の検査・🪜 根拠の段・⚖️ 定義・✅ 証明（本体と tools） |
 
 | 線 | 意味 |
@@ -149,15 +149,15 @@ docs/                   🖼️ 概念図（repository-concept.png）、📝 方
 
 ```sh
 # 🧩 第二弾
-python -S tools/tautology.py rules examples/concepts-20261115.json             # ⚖️ seeds の〇〇ごとに規則を判定し、可逆な定義を出す
-python -S tools/tautology.py judge examples/concepts-20261115.json ギター '["AND", "弦楽器", "撥弦", "フレット"]'   # 🧮 1本の規則の FN・FP
+python -S tools/tautology.py rules examples/concepts.jsonl#concepts-20261115             # ⚖️ seeds の〇〇ごとに規則を判定し、可逆な定義を出す
+python -S tools/tautology.py judge examples/concepts.jsonl#concepts-20261115 ギター '["AND", "弦楽器", "撥弦", "フレット"]'   # 🧮 1本の規則の FN・FP
 python -S tools/tautology.py classify --rule OR NOT レビュー済み 統合可  # 含意。レビュー済みだけが真なら偽
 python -S tools/tautology.py equivalent '["NOR", "a", "b"]' '["AND", ["NOT", "a"], ["NOT", "b"]]'          # ✅ 書き換えが全通りで同じか
-python -S tools/tautology.py holdout examples/concepts-20261115.json           # 🙈 初見・🎭 マスクで定義を測る
-python -S tools/tautology.py guess examples/concepts-20261115.json --lies 1 --sure 1  # 🎯 当てっこ（食い違いを1回まで許し、確信度1まで確かめる）
-python -S tools/tautology.py wobble examples/concepts-20261115.json シャケ るいじ  # 🔤 名前を揺らす（語も引く）
-python -S ontautology.py define examples/concepts-20261115.json ギター ピカチュウ 鮭 iPhone エナジードリンク ルイージ   # 🧩 類と種差
-python -S ontautology.py roundtrip examples/concepts-20261115.json カフェイン含有 飲料                     # 🔁 要素 → 語の往復
+python -S tools/tautology.py holdout examples/concepts.jsonl#concepts-20261115           # 🙈 初見・🎭 マスクで定義を測る
+python -S tools/tautology.py guess examples/concepts.jsonl#concepts-20261115 --lies 1 --sure 1  # 🎯 当てっこ（食い違いを1回まで許し、確信度1まで確かめる）
+python -S tools/tautology.py wobble examples/concepts.jsonl#concepts-20261115 シャケ るいじ  # 🔤 名前を揺らす（語も引く）
+python -S ontautology.py define examples/concepts.jsonl#concepts-20261115 ギター ピカチュウ 鮭 iPhone エナジードリンク ルイージ   # 🧩 類と種差
+python -S ontautology.py roundtrip examples/concepts.jsonl#concepts-20261115 カフェイン含有 飲料                     # 🔁 要素 → 語の往復
 
 # 🔭 第一弾（tautolib/gh_audit.py）
 python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o graph.json   # スナップショット → グラフ（複数渡すと履歴）
@@ -170,8 +170,8 @@ python -S -m unittest discover -s tests
 Node からは親の起動役を通します（ツールごとの `.mjs` / `.cjs` は置きません）。
 
 ```sh
-node vendor/py_launch.cjs -- ontautology.py define examples/concepts-20261115.json ギター
-node vendor/py_launch.cjs -- tools/tautology.py rules examples/concepts-20261115.json
+node vendor/py_launch.cjs -- ontautology.py define examples/concepts.jsonl#concepts-20261115 ギター
+node vendor/py_launch.cjs -- tools/tautology.py rules examples/concepts.jsonl#concepts-20261115
 node vendor/py_launch.cjs -- tautolib/gh_audit.py audit examples/audit-20261114.json -o graph.json
 node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b"]' '["AND",["NOT","a"],["NOT","b"]]'   # 関数を名前で
 ```
@@ -327,7 +327,7 @@ flowchart TD
 
 どちらも同じ芯のコマンドで問えます（🧩 第二弾は `python -S tools/tautology.py`、🔭 第一弾は `python -S tautolib/gh_audit.py` に続けて実行）。
 
-| 問い | 🧩 第二弾 `examples/concepts-20261115.json` | 🔭 第一弾 `examples/audit-20261114.json` |
+| 問い | 🧩 第二弾 `examples/concepts.jsonl#concepts-20261115` | 🔭 第一弾 `examples/audit-20261114.json` |
 | --- | --- | --- |
 | グラフ | 464 ノード・826 辺（Element 293・Name 84・Concept 43・Observation 43・Snapshot 1） | 720 ノード・2,342 辺（File 542・ActionsRun 93・Commit 32・PullRequest 15・Observation 14 ほか） |
 | `check` | 所見なし | 所見なし |
@@ -339,11 +339,13 @@ flowchart TD
 
 ## 🧩 第二弾: 類似から定義を作る（本体・`tools/tautology.py`）
 
-追加教材 [ポリゴン2・人間・AI](examples/concepts-20261120.json) では、架空の存在・生物種・機械システムを比較します。3題材と8つの近接概念を比較できます。
+概念教材の正規入力は `examples/concepts.jsonl`。1行は `id` と元の `document` を持つ独立したコーパスです。版ごとの概念・命題・判断・出典を混ぜず、CLIでは `examples/concepts.jsonl#concepts-20261115` のように選択します。旧JSONは横断利用先（TaxOntOy・Portfolio）の移行検証用に一時保持し、正規の読み取り経路からは外します。
+
+追加教材 [ポリゴン2・人間・AI](examples/concepts.jsonl#L2) では、架空の存在・生物種・機械システムを比較します。3題材と8つの近接概念を比較できます。
 
 ```sh
-python -I -S ontautology.py define examples/concepts-20261120.json
-python -I -S ontautology.py roundtrip examples/concepts-20261120.json 用途:自動応答 入力から出力を推論
+python -I -S ontautology.py define examples/concepts.jsonl#concepts-20261120
+python -I -S ontautology.py roundtrip examples/concepts.jsonl#concepts-20261120 用途:自動応答 入力から出力を推論
 ```
 
 図鑑名の完全一致と進化関係、人型と人数・展示物・機器の助数詞、AIの手法と実行基盤を個別に検査します。定型応答botとAI搭載botはどちらも自動応答し、上の2条件ではAI搭載botに絞れます。助数詞は教材で指定した場面の属性照合です。
@@ -389,7 +391,7 @@ python -I -S examples/detail_propositions.py
 第二弾の未知語の検証例。登録された語を一つ隠し、後続の引数を順番に観測として与えます。
 
 ```sh
-python -I -S examples/relation_holdout.py examples/concepts-20261120.json AI搭載bot 用途:自動応答 入力から出力を推論
+python -I -S examples/relation_holdout.py examples/concepts.jsonl#concepts-20261120 AI搭載bot 用途:自動応答 入力から出力を推論
 ```
 
 各段階で名前の照合と独立に、用途が一致する候補と、推論機能を共有する一般システムへの応用候補を記録します。この教材用の2規則が返す関係は仮説です。概念の同一性は保留します。
@@ -440,7 +442,7 @@ TalkCompress の判定モデルと同じ分け方で、まず規則が決め、�
 
 ### 📊 11の〇〇の定義
 
-`examples/concepts-20261115.json`（43 概念、類似 31 組、seeds 11）で `rules` を実行した結果です。後ろの5つ（スパイダーマン・AI エージェント・インシデント・不安・エスカレーション）は第三弾の試し語（#19）で、要素は3〜5個と少なめです。どの〇〇にも類似を2つ以上入れています。ギターには類似ではないのに類が同じになる紛らわしい相手（ピアノ）もいます。見分ける手がかりは「属性:値」で足しています。
+`examples/concepts.jsonl#concepts-20261115`（43 概念、類似 31 組、seeds 11）で `rules` を実行した結果です。後ろの5つ（スパイダーマン・AI エージェント・インシデント・不安・エスカレーション）は第三弾の試し語（#19）で、要素は3〜5個と少なめです。どの〇〇にも類似を2つ以上入れています。ギターには類似ではないのに類が同じになる紛らわしい相手（ピアノ）もいます。見分ける手がかりは「属性:値」で足しています。
 
 | 〇〇 | 足した手がかり |
 | --- | --- |
@@ -509,7 +511,7 @@ TalkCompress の判定モデルと同じ分け方で、まず規則が決め、�
 ヌメロンやワードウルフのように、問い合わせの回数で正解に着けるかを測ります。厳しく見分けられるかより、「人が当てっこするときのように、少ない質問で着くか」を見ます。
 
 Portfolio のチャットと CLI は `ontautology.GuessGame` を共有します。チャットと同じ条件は
-`python -S tools/tautology.py guess examples/concepts-20261126.json --binary --confirm-name --lies 1` で比較できます。
+`python -S tools/tautology.py guess examples/concepts.jsonl#concepts-20261126 --binary --confirm-name --lies 1` で比較できます。
 `--binary` は要素の有無だけを尋ねます。`--confirm-name` は候補名を最後に示し、肯定があったときだけ答えを確定する方式をシミュレートします。
 
 - ❓ **質問は2種類です。** 「その要素がある？」（はい／いいえ）と、`属性:値` の要素に対する「開放弦は？」のような値で返る質問です。値で返る分、ヌメロンのように二択より多くを1問で知れます。
@@ -519,7 +521,7 @@ Portfolio のチャットと CLI は `ontautology.GuessGame` を共有します�
 - ⚖️ **確信度は、推定回数と同じ物差しです。** 1つの答えの重さは log₂(候補数 ÷ 同じ答えの数) ÷ log₂(候補数) で、誰も持っていない答えが1つ合えば 1（1人分を言い当てた重さ）です。合えば足し、合わなければ引きます。それまでに合わなかった答えも、先に引いておきます。
 - 🏁 **確信度が `--sure`（既定 1）に届いたら答えます。** 届く前に、許す回数を超えて食い違えば「知らない」です。聞けることが残っておらず、反する答えも無ければ、そのまま答えます（確信度は低いまま返します）。
 
-`examples/concepts-20261115.json`（43 概念、上の階層あり、二択での見込み 6 問）の結果です。
+`examples/concepts.jsonl#concepts-20261115`（43 概念、上の階層あり、二択での見込み 6 問）の結果です。
 
 | 許す食い違い | 確信度 | 😊 正直に答える | 🎭 1つ忘れる | 🙈 知らない相手を出す |
 | --- | --- | --- | --- | --- |
@@ -557,7 +559,7 @@ Portfolio のチャットと CLI は `ontautology.GuessGame` を共有します�
 - 🫨 **わざと揺らして戻るか:** すべての名前（概念の語と名前側の値）を、表記ゆれ（カナ⇄かな・長音・全角・大小・区切り）と打ち間違い（1文字抜く・隣どうしを入れ替える）でわざと揺らして引き直します。最初に当たりが出た段を答えとして、元の概念がそこにいれば「戻った」、他の概念もいれば「別の概念に当たった」と数えます。数えるだけで、概念どうしを1つにまとめることはしません。
 - 🚦 **終了コード:** もの側に名前が紛れていれば 2 です。
 
-`examples/concepts-20261115.json` の結果です。
+`examples/concepts.jsonl#concepts-20261115` の結果です。
 
 | 見たもの | 結果 |
 | --- | --- |
@@ -844,7 +846,7 @@ CI の graph-exchange ジョブは実際の両 DB を起動し、既存の夜間
 
 ```sh
 uv run --extra exchange python tools/tautology.py classify --ttl --rule OR p NOT p
-uv run --extra exchange python tools/tautology.py cases examples/concepts-20261115.json --ttl -o cases.ttl
+uv run --extra exchange python tools/tautology.py cases examples/concepts.jsonl#concepts-20261115 --ttl -o cases.ttl
 ```
 
 `isTrue` は真理値表の全割当てで真なら `true`、すべて偽なら `false` です。
@@ -990,10 +992,10 @@ python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o audit.json
 python -S tautolib/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
 
 # 第二弾：コーパスに登録された「連絡」と概念の関係を表示
-python -S tautolib/knowledgegraph.py examples/concepts-20261115.json --focus elem:連絡 > concepts.md
+python -S tautolib/knowledgegraph.py examples/concepts.jsonl#concepts-20261115 --focus elem:連絡 > concepts.md
 
 # 第三弾：K001〜K004 の候補・人の判断・未登録要素と状態を表示
-python -S tools/tautology.py cases examples/concepts-20261115.json --graph -o cases.json
+python -S tools/tautology.py cases examples/concepts.jsonl#concepts-20261115 --graph -o cases.json
 python -S tautolib/knowledgegraph.py cases.json > cases.md
 ```
 
@@ -1040,8 +1042,8 @@ OTL から TOO の分類表と TOL の構造集計へ渡す処理は `examples/s
 
 ```sh
 python -S examples/sibling_format.py export audit examples/audit-20261114.json -o audit.json
-python -S examples/sibling_format.py export concepts examples/concepts-20261115.json -o concepts.json
-python -S examples/sibling_format.py export cases examples/concepts-20261115.json -o cases.json
+python -S examples/sibling_format.py export concepts examples/concepts.jsonl#concepts-20261115 -o concepts.json
+python -S examples/sibling_format.py export cases examples/concepts.jsonl#concepts-20261115 -o cases.json
 python -S examples/wave_relations.py
 ```
 

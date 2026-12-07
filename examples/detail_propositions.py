@@ -109,12 +109,12 @@ def replay(groups, concepts, editions):
 
 def run(path):
     concepts = {}
-    for corpus in sorted((ROOT / "examples").glob("concepts-*.json")):
-        elements, meta, _, _ = ot._normalize_corpus(ot._read_json(corpus))
+    for ident, document in ot.read_concept_corpora(ROOT / "examples/concepts.jsonl").items():
+        elements, meta, _, _ = ot._normalize_corpus(document)
         for name in elements:
             if name in concepts:
                 raise ValueError(f"ambiguous concept: {name}")
-            concepts[name] = (corpus.relative_to(ROOT).as_posix(), meta[name].get("id", name), elements[name])
+            concepts[name] = (f"examples/concepts.jsonl#{ident}", meta[name].get("id", name), elements[name])
     return replay(ot._read_json(path), concepts, ot._read_json(ROOT / "examples/pokedex-editions.json"))
 
 

@@ -97,7 +97,7 @@ class NodeEntry(unittest.TestCase):
                 self.assertEqual(via_node, via_python)
 
     def test_concept_definitions_through_node_are_the_python_answer(self):
-        corpus = str(ROOT / "examples/concepts-20261115.json")
+        corpus = str(ROOT / "examples/concepts.jsonl#concepts-20261115")
         for tool, args in (("ontautology.py", ("define", corpus, "ギター")), ("tools/tautology.py", ("rules", corpus))):
             with self.subTest(tool=tool):
                 via_node, via_python = fleet.node_parity(ROOT, tool, "PYTHON", *args)

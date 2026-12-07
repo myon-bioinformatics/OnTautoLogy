@@ -108,7 +108,7 @@ class ExchangePathContract(unittest.TestCase):
             "examples/reversi.py",
             "examples/relation_holdout.py",
             "examples/detail_propositions.py",
-            "examples/concepts-20261115.json",
+            "examples/concepts.jsonl",
             "examples/K001-night-db.ttl",
             "site/concepts/bot.ttl",
             "site/concepts/bot.mmd",

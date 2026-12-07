@@ -6,11 +6,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from examples.relation_holdout import replay
+from ontautology import _read_json
 
 
 class RelationHoldout(unittest.TestCase):
     def test_direction_abstention_and_hidden_record_independence(self):
-        corpus = json.loads((ROOT / "examples/concepts-20261120.json").read_text(encoding="utf-8"))
+        corpus = _read_json(ROOT / "examples/concepts.jsonl#concepts-20261120")
         word = "AI搭載bot"
         clues = ["用途:自動応答", "入力から出力を推論"]
         result = replay(corpus, word, clues)
