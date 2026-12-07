@@ -10,6 +10,7 @@ import argparse
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -215,25 +216,29 @@ def _cmd_build_wave_report(args: argparse.Namespace) -> int:
 
 def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
     temp_dir = Path(args.temp_dir).resolve()
-    temp_dir.mkdir(parents=True, exist_ok=True)
     base_path = temp_dir / "wave-base.json"
     update_path = temp_dir / "wave-profile-update.json"
     restored_path = temp_dir / "wave-restored.json"
     report_path = Path(args.report).resolve()
 
-    show_res = cli_args.run_command(
-        cli_args.Command(["git", "show", "HEAD:examples/wave-profiles.json"]),
-        cwd=ROOT,
-        capture=True,
-    )
-    if show_res.returncode != 0:
-        if show_res.stderr:
-            sys.stderr.write(show_res.stderr)
-        return int(show_res.returncode or 1)
-    base_path.write_text(show_res.stdout or "", encoding="utf-8")
+    # Bind the advertised base commit and the actual bytes to one immutable
+    # Git snapshot. Never decode/re-encode the JSON or resolve HEAD again.
+    try:
+        revision = cli_args.run_command_bytes(
+            cli_args.Command(["git", "rev-parse", "--verify", "HEAD^{commit}"]), cwd=ROOT)
+        head_sha = revision.stdout.decode("ascii").strip()
+        if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", head_sha):
+            raise ValueError("git returned an invalid base commit")
+        show_res = cli_args.run_command_bytes(
+            cli_args.Command(["git", "show", f"{head_sha}:examples/wave-profiles.json"]), cwd=ROOT)
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            sys.stderr.write(error.stderr.decode("utf-8", errors="replace"))
+        return int(error.returncode or 1)
+    base_bytes = show_res.stdout
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if base_path.stat().st_size > 262144 or report_path.stat().st_size > 262144:
+    if len(base_bytes) > 262144 or report_path.stat().st_size > 262144:
         line = "Relation profile delta not applicable: snapshot limit.\n"
         if summary_path:
             with open(summary_path, "a", encoding="utf-8") as handle:
@@ -242,6 +247,8 @@ def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
             sys.stdout.write(line)
         return 0
 
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    base_path.write_bytes(base_bytes)
     enc_res = cli_args.run_command(
         cli_args.Command([
             sys.executable, "-S", args.talkcompress, "snapshot", "--mode", "encode",
@@ -284,10 +291,6 @@ def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
         return int(chk_res.returncode or 1)
 
     if update_path.stat().st_size < report_path.stat().st_size:
-        rev_res = cli_args.run_command(cli_args.Command(["git", "rev-parse", "HEAD"]), cwd=ROOT, capture=True)
-        if rev_res.returncode != 0:
-            return int(rev_res.returncode or 1)
-        head_sha = (rev_res.stdout or "").strip()
         output_path = os.environ.get("GITHUB_OUTPUT")
         if output_path:
             with open(output_path, "a", encoding="utf-8") as handle:
