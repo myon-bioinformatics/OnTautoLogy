@@ -5,10 +5,13 @@ check_wave_report.py が公開 JSON と完全照合する。ここはパスの�
 CLI の失敗、辺数が合わないときの停止、公開 JSON の回帰を見る。
 """
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,6 +149,117 @@ class CheckWaveReportTests(unittest.TestCase):
 
 
 class WaveTransportContract(unittest.TestCase):
+    def test_delta_reads_exact_bytes_from_the_commit_it_advertises(self):
+        ci = load_vendored("ontautology_ci_checks", "scripts/ci_checks.py")
+        binary = ci.cli_args.run_command_bytes
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / "checkout"
+            checkout.mkdir()
+            def git(*args):
+                return binary(ci.cli_args.Command([
+                    "git", "-c", "core.autocrlf=false", "-c", "user.name=Test",
+                    "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                    *args]), cwd=checkout).stdout
+
+            git("init", "-q")
+            path = checkout / "examples/wave-profiles.json"
+            path.parent.mkdir()
+            # Keep CRLF, LF, UTF-8 and the final newline exactly as committed.
+            original = '{\r\n  "name": "基準",\n  "value": 1\r\n}\n'.encode("utf-8")
+            path.write_bytes(original)
+            git("add", "examples/wave-profiles.json")
+            git("commit", "-qm", "first snapshot")
+            first = git("rev-parse", "HEAD").decode("ascii").strip()
+            self.assertEqual(git("show", f"{first}:examples/wave-profiles.json"), original)
+            path.write_bytes(b'{"value":2}\n')
+            git("add", "examples/wave-profiles.json")
+            git("commit", "-qm", "next snapshot")
+            later = git("rev-parse", "HEAD").decode("ascii").strip()
+            self.assertNotEqual(first, later)
+            git("checkout", "-q", "--detach", first)
+            report = root / "report.json"
+            target = b'{"value":"' + b"x" * 200 + b'"}\n'
+            report.write_bytes(target)
+            staging = root / "stage"
+            output = root / "github-output"
+            summary = root / "summary"
+            commands = []
+            def capture(command, **kwargs):
+                argv = list(command.argv)
+                commands.append(argv)
+                result = binary(command, **kwargs)
+                if argv[:2] == ["git", "rev-parse"]:
+                    # A concurrent checkout after resolving HEAD must not
+                    # change the blob selected or the advertised base commit.
+                    git("checkout", "-q", "--detach", later)
+                return result
+
+            calls = []
+            def codec(command, **kwargs):
+                argv = list(command.argv)
+                calls.append(argv)
+                if "snapshot" in argv:
+                    base = Path(argv[argv.index("--base") + 1])
+                    self.assertEqual(base.read_bytes(), original)
+                    out = Path(argv[argv.index("--output") + 1])
+                    out.write_bytes(b"packet" if "encode" in argv else target)
+                else:
+                    self.assertTrue(argv[-2].endswith("examples/check_wave_report.py"))
+                    self.assertEqual(Path(argv[-1]).read_bytes(), target)
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch.object(ci, "ROOT", checkout), \
+                    patch.object(ci.cli_args, "run_command_bytes", side_effect=capture), \
+                    patch.object(ci.cli_args, "run_command", side_effect=codec), \
+                    patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary)}):
+                self.assertEqual(ci._cmd_verify_wave_delta(SimpleNamespace(
+                    temp_dir=staging, report=report, talkcompress="talkcompress.py")), 0)
+            self.assertEqual(commands, [
+                ["git", "rev-parse", "--verify", "HEAD^{commit}"],
+                ["git", "show", f"{first}:examples/wave-profiles.json"],
+            ])
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(output.read_text(encoding="utf-8"), f"base_commit={first}\navailable=true\n")
+            self.assertEqual(git("rev-parse", "HEAD").decode("ascii").strip(), later)
+            self.assertEqual(report.read_bytes(), target)
+
+    def test_delta_skips_oversized_inputs_without_staging(self):
+        ci = load_vendored("ontautology_ci_checks", "scripts/ci_checks.py")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = root / "report.json"
+            output = root / "github-output"
+            summary = root / "summary"
+            for name, base_size, report_size in (
+                    ("base", 262145, 1), ("report", 1, 262145)):
+                with self.subTest(name=name):
+                    report.write_bytes(b"x" * report_size)
+                    staging = root / name
+                    revision = SimpleNamespace(stdout=b"a" * 40 + b"\n")
+                    blob = SimpleNamespace(stdout=b"x" * base_size)
+                    with patch.object(ci.cli_args, "run_command_bytes", side_effect=[revision, blob]), \
+                            patch.object(ci.cli_args, "run_command", side_effect=AssertionError("codec launched")), \
+                            patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary)}):
+                        self.assertEqual(ci._cmd_verify_wave_delta(SimpleNamespace(
+                            temp_dir=staging, report=report, talkcompress="talkcompress.py")), 0)
+                    self.assertFalse(staging.exists())
+                    self.assertFalse(output.exists())
+            self.assertEqual(summary.read_text(encoding="utf-8").count("snapshot limit."), 2)
+
+    def test_delta_propagates_git_failure_before_transport(self):
+        ci = load_vendored("ontautology_ci_checks", "scripts/ci_checks.py")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            revision = SimpleNamespace(stdout=b"a" * 40 + b"\n")
+            failure = subprocess.CalledProcessError(128, ["git", "show"], stderr=b"missing blob\n")
+            with patch.object(ci.cli_args, "run_command_bytes", side_effect=[revision, failure]), \
+                    patch.object(ci.cli_args, "run_command", side_effect=AssertionError("codec launched")):
+                self.assertEqual(ci._cmd_verify_wave_delta(SimpleNamespace(
+                    temp_dir=root / "stage", report=root / "report.json",
+                    talkcompress="talkcompress.py")), 128)
+            self.assertFalse((root / "stage").exists())
+
     def test_existing_wave_workflow_reuses_public_entry_and_preserves_gate(self):
         workflow = (ROOT / ".github/workflows/wave-relations.yml").read_text(encoding="utf-8")
         helper = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
@@ -156,7 +270,9 @@ class WaveTransportContract(unittest.TestCase):
         self.assertIn("scripts/ci_checks.py verify-wave-delta --report report.json --talkcompress .test-deps/TalkCompress/talkcompress.py", workflow)
         self.assertLess(workflow.index("build-wave-report"), workflow.index("Verify optional relation-profile delta"))
         self.assertEqual(helper.count('"snapshot", "--mode"'), 2)
-        self.assertIn('"git", "show", "HEAD:examples/wave-profiles.json"', helper)
+        self.assertIn('"git", "rev-parse", "--verify", "HEAD^{commit}"', helper)
+        self.assertIn('f"{head_sha}:examples/wave-profiles.json"', helper)
+        self.assertIn('base_path.write_bytes(base_bytes)', helper)
         self.assertIn('report_path.read_bytes() != restored_path.read_bytes()', helper)
         self.assertIn('examples/check_wave_report.py', helper)
         self.assertIn("steps.delta.outcome == 'success' && steps.delta.outputs.available == 'true'", workflow)
