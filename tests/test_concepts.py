@@ -22,17 +22,26 @@ def _load_example():
 
 
 class ConceptLedgerTests(unittest.TestCase):
-    def test_public_ledger_matches_three_original_corpora(self):
+    def test_public_ledger_preserves_the_original_corpora(self):
         ledger = EXAMPLE_PATH.with_name("concepts.jsonl")
+        # Semantic SHA-256 values of the three original documents at
+        # 48c6fe2c796013f46284b5c9de089a9edd189321 (before #127).
+        # Keep the evidence, not a second physical copy of each document.
+        expected = {
+            "concepts-20261115": (43, "6757d2bbc62ae32b232da229c8d12f13fdc651a47c3b1a3b9d8afc21b8f26cab"),
+            "concepts-20261120": (11, "6280335658fa3aa84b41af217f3dd3d921e32546d34f4292382e40f3641945cc"),
+            "concepts-20261126": (31, "e4b93d85657bf0b9af6be1e7c30a3a579af90c48e58c519550d88c8feeaed54c"),
+        }
         corpora = ot.read_concept_corpora(ledger)
-        self.assertEqual(list(corpora), ["concepts-20261115", "concepts-20261120", "concepts-20261126"])
-        self.assertEqual([len(data["concepts"]) for data in corpora.values()], [43, 11, 31])
+        self.assertEqual(list(corpora), list(expected))
+        self.assertEqual(len({name for data in corpora.values() for name in data["concepts"]}), 85)
         for ident, data in corpora.items():
             with self.subTest(ident=ident):
-                original = json.loads(ledger.with_name(ident + ".json").read_text(encoding="utf-8"))
-                self.assertEqual(data, original)
-                self.assertEqual(ot.digest(data), ot.digest(original))
-                self.assertEqual(ot._read_json(str(ledger) + "#" + ident), original)
+                count, digest = expected[ident]
+                self.assertEqual(len(data["concepts"]), count)
+                self.assertEqual(ot.digest(data), digest)
+                self.assertEqual(ot._read_json(str(ledger) + "#" + ident), data)
+        self.assertEqual(list(ledger.parent.glob("concepts-*.json")), [])
 
     def test_rejects_ambiguous_or_invalid_ledger(self):
         import tempfile

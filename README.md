@@ -339,7 +339,7 @@ flowchart TD
 
 ## 🧩 第二弾: 類似から定義を作る（本体・`tools/tautology.py`）
 
-概念教材の正規入力は `examples/concepts.jsonl`。1行は `id` と元の `document` を持つ独立したコーパスです。版ごとの概念・命題・判断・出典を混ぜず、CLIでは `examples/concepts.jsonl#concepts-20261115` のように選択します。旧JSONは横断利用先（TaxOntOy・Portfolio）の移行検証用に一時保持し、正規の読み取り経路からは外します。
+概念教材の正規入力は `examples/concepts.jsonl`。1行は `id` と元の `document` を持つ独立したコーパスです。版ごとの概念・命題・判断・出典を混ぜず、CLIでは `examples/concepts.jsonl#concepts-20261115` のように選択します。移行前の旧JSONはGit履歴（`48c6fe2c796013f46284b5c9de089a9edd189321`）に残し、現行ツリーからは撤去します。回帰テストは各コーパスの意味的SHA-256と概念数を照合し、旧ファイルの再追加も検出します。
 
 追加教材 [ポリゴン2・人間・AI](examples/concepts.jsonl#L2) では、架空の存在・生物種・機械システムを比較します。3題材と8つの近接概念を比較できます。
 
