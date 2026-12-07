@@ -1,4 +1,4 @@
-:root{color-scheme:light;font:1rem/1.65 system-ui,sans-serif;color:#142e2d;background:#f7faf8}
+:root{color-scheme:light;font:1rem/1.65 Meiryo,メイリオ,sans-serif;color:#142e2d;background:#f7faf8}
 body{margin:0}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
 h1,h2{line-height:1.25}h1{font-size:clamp(1.8rem,4vw,3rem)}h2{font-size:1.35rem}
 section{background:white;border:1px solid #c3d5ce;padding:1rem 1.4rem;margin:1.2rem 0}
