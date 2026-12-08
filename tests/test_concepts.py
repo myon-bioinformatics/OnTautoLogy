@@ -43,6 +43,70 @@ class ConceptLedgerTests(unittest.TestCase):
                 self.assertEqual(ot._read_json(str(ledger) + "#" + ident), data)
         self.assertEqual(list(ledger.parent.glob("concepts-*.json")), [])
 
+    def test_cross_corpus_view_and_name_claims(self):
+        ledger = EXAMPLE_PATH.with_name("concepts.jsonl")
+        original = ot.read_concept_corpora(ledger)
+        self.assertEqual(ot.parse_concept_corpora(ledger.read_text(encoding="utf-8")), original)
+        before = copy.deepcopy(original)
+        view = ot.concept_view(original)
+        self.assertEqual(len(view["concepts"]), 85)
+        self.assertEqual(view["concepts"], {n: v for d in original.values() for n, v in d["concepts"].items()})
+        self.assertEqual(view["similar"], [p for d in original.values() for p in d["similar"]])
+        names = ot.ConceptNames(view)
+        for alias, expected in (("Guitar", "ギター"), ("human", "人間"), ("ramen", "ラーメン"),
+                                ("🦅", "東北楽天ゴールデンイーグルス")):
+            with self.subTest(alias=alias):
+                self.assertEqual(names.winner(names.lookup(alias)), expected)
+        self.assertEqual(names.lookup("酒"), [])  # a homophone is not an alias
+        self.assertEqual(names.preferred("東北楽天ゴールデンイーグルス", "絵文字略称"), "🦅")
+        self.assertIn("撥弦", ot.observed_elements(view))
+        self.assertNotIn("Guitar", ot.observed_elements(view))
+        self.assertEqual(ot.roundtrip_elements(view, ["撥弦", "6弦標準"])["matched"], ["ギター"])
+        self.assertEqual(original, before)
+        view["concepts"].clear()
+        self.assertEqual(original, before)
+
+    def test_name_claims_are_not_relations_or_identity(self):
+        corpus = {"schema": ot.CONCEPT_SCHEMA, "concepts": {"A": ["x"], "B": ["y"], "C": None},
+                  "names": {"A": ["英名:a", "別名:shared", "絵文字略称/代用:🦅", "絵文字略称/同じ:🐶",
+                                  "同音語:homophone", "名前の由来:origin"],
+                            "B": ["別名:A", "別名:shared", "絵文字略称/同じ:🦅", "別名:other"]},
+                  "name_basis": {"絵文字略称": ["同じ", "代用"]}}
+        names = ot.ConceptNames(corpus)
+        self.assertEqual(names.winner(names.lookup(" A ")), "A")
+        self.assertIsNone(names.winner(names.lookup("SHARED")))
+        self.assertEqual(names.winner(names.lookup("🦅\ufe0f")), "B")
+        self.assertEqual(names.preferred("A", "絵文字略称"), "🐶")
+        self.assertEqual(names.lookup("homophone"), [])
+        self.assertEqual(names.lookup("origin"), [])
+        self.assertEqual(names.lookup("unknown"), [])
+        self.assertIsNone(names.winner([]))
+        self.assertEqual(ot.observed_elements(corpus), ["x", "y"])
+        self.assertEqual(ot.distinguishing_element(corpus, ["A", "B"]), "x")
+        self.assertEqual(ot.distinguishing_element(corpus, ["A", "B"], ["x"]), "y")
+        self.assertIsNone(ot.distinguishing_element(corpus, ["A", "B"], ["x", "y"]))
+        self.assertIsNone(ot.distinguishing_element(corpus, ["A"]))
+        self.assertEqual(ot.roundtrip_elements(corpus, ["shared"])["matched"], [])
+        self.assertFalse(any(edge["kind"] == "similarTo" for edge in ot.concept_edges(corpus)["edges"]))
+
+    def test_view_rejects_ambiguous_cross_corpus_identity_and_metadata(self):
+        first = {"schema": ot.CONCEPT_SCHEMA, "concepts": {"A": ["x"]}, "broader": {"x": ["parent"]}}
+        cases = (
+            {"concepts": {"A": ["other"]}},
+            {"concepts": {"B": ["y"]}, "broader": {"x": ["different"]}},
+            {"concepts": {"B": ["y"]}, "names": {"B": "not a list"}},
+            {"concepts": {"B": ["y"]}, "names": {"A": ["別名:x"]}},
+            {"concepts": {"B": {"id": "A", "elements": ["y"]}}},
+        )
+        for fields in cases:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                ot.concept_view({"first": first, "second": {"schema": ot.CONCEPT_SCHEMA, **fields}})
+        valid = json.dumps({"id": "one", "document": first}, ensure_ascii=False)
+        self.assertEqual(ot.parse_concept_corpora(valid + "\n"), {"one": first})
+        for bad in ("", valid + "\n" + valid, valid + "\n{", '{"id":"one","id":"two","document":{}}'):
+            with self.subTest(bad=bad[:20]), self.assertRaises(ValueError):
+                ot.parse_concept_corpora(bad)
+
     def test_rejects_ambiguous_or_invalid_ledger(self):
         import tempfile
         data = _load_example()
