@@ -45,6 +45,22 @@ python -S ontautology.py check history.json
 
 どちらも同じ芯（辿る・循環・順序・根拠の段・鍵の昇格）の上に乗っています。Aoi の命題（逆・裏・対偶と判例）や TalkCompress の往復・判定モデルの延長線です。
 
+### 権限付与の承認条件を検証する
+
+`tautolib.approval.evaluate_approval(graph, grant_id, required_roles, evidence_complete=...)`
+は、`AccessGrant` から `Person` へ向く `APPROVED_BY` 辺を読みます。確かめた肯定の承認だけを辺にし、
+`approval_role` に承認した立場の ID、`evidence_id` に出典の ID を記録します。
+`evidence_complete=True` は、対象の付与記録について該当する承認記録の取得範囲が完全だと呼び出し側が確認した場合に渡します。
+
+| 必要な立場が上長とシステム責任者の場合 | `verdict` |
+| --- | --- |
+| 両方の立場で承認を確認 | `True` |
+| 上長2人だけが承認し、収集範囲は完全 | `False` |
+| 上長の承認だけを確認し、収集範囲は不完全 | `None` |
+
+端点の型と関係の向きは ONTO、必須の立場が揃うかは PythDRagoras の `contains_all` で検査します。
+結果には立場別の出典 ID が付きます。対象は承認条件の充足で、実際の権限付与・否認・取消は別の処理です。
+
 ## 🧭 全体図（監視・中間・管理の3層）
 
 ![OnTautoLogy の概念図: 主張がトートロジーに至るまでの段、2つの用途、監視・中間・管理の3層のナレッジグラフ](docs/repository-concept.png)
