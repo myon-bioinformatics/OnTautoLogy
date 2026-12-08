@@ -92,6 +92,9 @@ class OneWayDependency(unittest.TestCase):
                 if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/ontautology_graphs.py"):
                     # Both are independent of the graph core and all checkout discovery.
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/approval.py":
+                    # Approval uses the packaged providers independently of the CLI core.
+                    self.assertNotRegex(imports, r"\b(?:ontautology|tautolib)\b")
                 elif path.name != "__init__.py" and path != ROOT / "ontautology.py":
                     self.assertIn("import ontautology as ot", imports)
         audit = "\n".join(re.findall(r"(?m)^(?:from|import) .*", (ROOT / "tautolib/gh_audit.py").read_text(encoding="utf-8")))
