@@ -167,6 +167,13 @@ python -S tautolib/gh_audit.py transfers examples/flutter-absorption.json       
 python -S -m unittest discover -s tests
 ```
 
+### 概念台帳の利用側 API
+
+- `read_concept_corpora(path)` / `parse_concept_corpora(text)`：同じ検証器で JSONL を読み、独立したコーパスを保持する。ブラウザから取得したテキストに一時ファイルは不要。
+- `concept_view(corpora)`：横断検索・当てっこ向けの明示的な読み取りビュー。元の台帳・出典は変更せず、重複する概念名や矛盾するメタデータは拒否する。
+- `ConceptNames(view)`：`lookup(word)`、`winner(claims)`、`preferred(concept, kind)` で別名・読み・表示ラベルを独立して扱う。別名の一致や順位は同一性、類似、同盟などの関係を証明しない。
+- `observed_elements(view)` / `distinguishing_element(view, names, asked=())`：観測された要素と、その要素による候補の絞り込み。別名は定義要素に含めない。
+
 Node からは親の起動役を通します（ツールごとの `.mjs` / `.cjs` は置きません）。
 
 ```sh
