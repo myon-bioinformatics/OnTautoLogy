@@ -53,11 +53,12 @@ class FleetContracts(unittest.TestCase):
             "tests/branch_trace.py": ("myon-bioinformatics/xprobe", "scripts/branch_trace.py"),
             "tests/xprobe-LICENSE": ("myon-bioinformatics/xprobe", "LICENSE"),
         }
-        shared_conditions = "ontautology_shared/pyth_conditions.py"
+        shared_conditions, toolchain = "ontautology_shared/pyth_conditions.py", "formal/lean-toolchain"
         rows = fleet.check_lock(ROOT, sources={
             **onto_sources,
             **trace_sources,
             shared_conditions: ("myon-bioinformatics/PythDRagoras", "pythlib/conditions.py"),
+            toolchain: (fleet.PARENT, "tests/fixtures/lean/lean-toolchain"),
             "vendor/pythdragoras.py": ("myon-bioinformatics/PythDRagoras", "pythdragoras.py"),
             "vendor/PythDRagoras-LICENSE": ("myon-bioinformatics/PythDRagoras", "LICENSE"),
             "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
@@ -66,7 +67,7 @@ class FleetContracts(unittest.TestCase):
             "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
             "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
         })
-        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - {shared_conditions}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
+        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - {shared_conditions, toolchain}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))
 
     def test_generic_onto_functions_are_not_reexported_or_copied(self):
