@@ -104,6 +104,19 @@ class WaveRelationTests(unittest.TestCase):
             with self.assertRaises(json.JSONDecodeError):
                 wr.run_cli([str(malformed)])
 
+    def test_coverage_uses_explicit_onto_root(self):
+        script = ROOT / "too/taxontoy.py"
+        with patch.object(wr, "checkout_script", return_value=script) as checkout, \
+                patch.object(wr, "run_cli", return_value={"ok": True}) as run:
+            self.assertEqual(wr.coverage_cli(Path("too/otl-relations.json")), {"ok": True})
+            checkout.assert_called_once_with("too", "taxontoy.py")
+            run.assert_called_once_with([
+                str(script), "coverage", "too/otl-relations.json",
+                "--onto-root", wr.ONTO.as_posix(), "--strict", "--format", "json",
+                *[arg for profile in wr.PROFILES for arg in
+                  ("--graph", f"{profile}={(wr.EXPORTS / (profile + '.json')).as_posix()}")],
+            ])
+
     def test_summarize_uses_explicit_classification_option(self):
         script = ROOT / "tol/topontology.py"
         with patch.object(wr, "checkout_script", return_value=script) as checkout, \

@@ -66,7 +66,7 @@ def coverage_cli(classification_path):
     argv = [
         str(checkout_script("too", "taxontoy.py")), "coverage",
         Path(classification_path).as_posix(),
-        "--onto", ONTO.as_posix(), "--strict", "--format", "json",
+        "--onto-root", ONTO.as_posix(), "--strict", "--format", "json",
     ]
     for profile in PROFILES:
         argv.extend(["--graph", f"{profile}={(EXPORTS / (profile + '.json')).as_posix()}"])
