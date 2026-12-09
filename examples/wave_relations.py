@@ -77,8 +77,7 @@ def summarize_cli(classification_path, profile):
     return run_cli([
         str(checkout_script("tol", "topontology.py")),
         (EXPORTS / f"{profile}.json").as_posix(),
-        Path(classification_path).as_posix(),
-        profile,
+        profile, "--classification", Path(classification_path).as_posix(),
     ])
 
 

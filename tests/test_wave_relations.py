@@ -104,6 +104,20 @@ class WaveRelationTests(unittest.TestCase):
             with self.assertRaises(json.JSONDecodeError):
                 wr.run_cli([str(malformed)])
 
+    def test_summarize_uses_explicit_classification_option(self):
+        script = ROOT / "tol/topontology.py"
+        with patch.object(wr, "checkout_script", return_value=script) as checkout, \
+                patch.object(wr, "run_cli", return_value={"ok": True}) as run:
+            for profile in wr.PROFILES:
+                with self.subTest(profile=profile):
+                    self.assertEqual(wr.summarize_cli(Path("too/otl-relations.json"), profile), {"ok": True})
+                    checkout.assert_called_with("tol", "topontology.py")
+                    run.assert_called_with([
+                        str(script), (wr.EXPORTS / f"{profile}.json").as_posix(),
+                        profile, "--classification", "too/otl-relations.json",
+                    ])
+            self.assertEqual(run.call_count, len(wr.PROFILES))
+
     def test_report_stops_when_the_tol_counts_disagree(self):
         table = {
             "audit": {"dependsOn": "dependency"},
