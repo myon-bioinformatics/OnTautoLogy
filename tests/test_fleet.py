@@ -63,11 +63,12 @@ class FleetContracts(unittest.TestCase):
             "vendor/PythDRagoras-LICENSE": ("myon-bioinformatics/PythDRagoras", "LICENSE"),
             "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
             "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
+            "AGENTS.md": (fleet.PARENT, "templates/AGENTS.md"),
             "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
             "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
             "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
         })
-        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - {shared_conditions, toolchain}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
+        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - {shared_conditions, toolchain, "AGENTS.md"}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))
 
     def test_generic_onto_functions_are_not_reexported_or_copied(self):
