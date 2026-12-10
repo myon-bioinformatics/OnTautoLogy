@@ -1,10 +1,10 @@
 """Graph evidence adapters for OnTautoLogy (Python 3.12+, standard library only).
 
 Callers such as a topology summary or a relation table keep their own aggregation.
-ONTO owns graph structure; PythDRagoras owns finite-set cover. This file
-keeps occurrence metadata, logical witness receipts, near-duplicate names,
-and first-parent git lag. It fetches
-nothing and does not merge the names it reports.
+ONTO owns graph structure; PythDRagoras owns finite-set cover. xprobe owns
+identifier collision candidates; gh_identity owns first-parent Git reads.
+This file keeps occurrence metadata, graph extraction, logical witness
+receipts, and CLI formatting. It does not fetch or merge names.
 
 An edge is ``{"source", "target"}`` plus ``kind`` or ``relation``. Endpoints and
 relation names are non-empty strings. CLI results carry the tool version and the
@@ -16,9 +16,7 @@ import argparse
 import hashlib
 import json
 import os
-import subprocess
 import sys
-import unicodedata
 from pathlib import Path
 
 # Direct CLI execution must find the same pinned provider as package imports.
@@ -26,11 +24,12 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ontautology_shared._onto import knowledgegraph as shared
+from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent
 from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
+from ontautology_shared.xprobe import identifier_collision_groups
 
 __version__ = "0.1.0"
 TOOL_NAME = "ontautology-graphs"
-_NORMALIZERS = ("nfc", "slash", "git", "camel_snake", "casefold")
 __all__ = [
     "collapse_reciprocal", "cycle_basis", "directed_cycle_witness", "transitivity_witness",
     "single_points_of_failure", "set_cover_min", "near_duplicates", "names_from_graph",
@@ -220,79 +219,6 @@ def single_points_of_failure(graph, roots):
 # ---------------------------------------------------------------- near-duplicate names
 
 
-def _camel_to_snake(text):
-    chars = []
-    for index, char in enumerate(text):
-        if char == "_":
-            chars.append("_")
-            continue
-        if char.isupper() and chars and chars[-1] != "_":
-            previous = text[index - 1]
-            nxt = text[index + 1] if index + 1 < len(text) else ""
-            if previous.islower() or previous.isdigit() or (previous.isupper() and nxt.islower()):
-                chars.append("_")
-        chars.append(char)
-    return "".join(chars)
-
-
-def _apply_normalizers(text, enabled):
-    if "nfc" in enabled:
-        text = unicodedata.normalize("NFC", text)
-    if "slash" in enabled:
-        text = text.strip("/")
-    if "git" in enabled:
-        if text.casefold().endswith(".git"):
-            text = text[:-4]
-    if "camel_snake" in enabled:
-        text = _camel_to_snake(text)
-    if "casefold" in enabled:
-        text = text.casefold()
-    return text
-
-
-def _canonical(text):
-    return _apply_normalizers(text, set(_NORMALIZERS))
-
-
-def _minimal_normalizations(names):
-    wanted = _canonical(names[0])
-    found = []
-    width = len(_NORMALIZERS)
-    for mask in range(1 << width):
-        enabled = {name for bit, name in enumerate(_NORMALIZERS) if mask & (1 << bit)}
-        matched = True
-        for value in names:
-            if _apply_normalizers(value, enabled) != wanted:
-                matched = False
-                break
-        if matched:
-            found.append([name for name in _NORMALIZERS if name in enabled])
-    best = min(found, key=lambda item: (len(item), item))
-    return list(best)
-
-
-def _group_names(names):
-    if isinstance(names, str) or not isinstance(names, (list, tuple)):
-        raise ValueError("names must be a list")
-    buckets = {}
-    for name in names:
-        if not isinstance(name, str) or not name:
-            raise ValueError("names must be non-empty strings")
-        buckets.setdefault(_canonical(name), []).append(name)
-    groups = []
-    for key in sorted(buckets):
-        distinct = sorted(set(buckets[key]))
-        if len(distinct) < 2:
-            continue
-        groups.append({
-            "folded": False,
-            "ids": distinct,
-            "key": key,
-            "normalizations": _minimal_normalizations(distinct),
-        })
-    return groups
-
-
 def near_duplicates(node_ids, relation_names):
     """Group ids that differ only by case, NFC, a trailing ``.git``, slashes, or camel/snake.
 
@@ -301,8 +227,8 @@ def near_duplicates(node_ids, relation_names):
     """
     return {
         "folded": False,
-        "nodes": _group_names(node_ids),
-        "relations": _group_names(relation_names),
+        "nodes": identifier_collision_groups(node_ids),
+        "relations": identifier_collision_groups(relation_names),
     }
 
 
@@ -310,100 +236,6 @@ def names_from_graph(graph):
     """Node ids and relation names appearing in a graph, in first-seen order."""
     edges = _graph_edges(graph)
     return _listed_nodes(graph, edges, []), [_relation(edge) for edge in edges]
-
-
-# ---------------------------------------------------------------- first-parent lag
-
-
-def _commit_sha(value):
-    if not isinstance(value, str) or len(value) != 40:
-        raise ValueError("commit sha must be 40 lowercase hex characters")
-    for char in value:
-        if char not in "0123456789abcdef":
-            raise ValueError("commit sha must be 40 lowercase hex characters")
-    return value
-
-
-def first_parent_lag(chain, pinned):
-    """Count first-parent commits and merges strictly after ``pinned``.
-
-    ``chain`` runs from the branch tip back to the root. Each commit is
-    ``{"sha", "parents"}``. A merge has two or more parents. The pinned sha must
-    itself lie on this chain; a squashed-away commit or a side commit does not.
-    """
-    if not isinstance(chain, list) or not chain:
-        raise ValueError("the first-parent chain is empty")
-    pinned = _commit_sha(pinned)
-    seen, normalized = set(), []
-    for commit in chain:
-        if not isinstance(commit, dict):
-            raise ValueError("a commit must be an object")
-        sha = _commit_sha(commit.get("sha"))
-        if sha in seen:
-            raise ValueError(f"duplicate commit {sha}")
-        seen.add(sha)
-        parents = commit.get("parents")
-        if not isinstance(parents, list):
-            raise ValueError("commit parents must be a list of shas")
-        for parent in parents:
-            if not isinstance(parent, str) or not parent:
-                raise ValueError("commit parents must be a list of shas")
-        normalized.append({"parents": list(parents), "sha": sha})
-    if pinned not in seen:
-        raise ValueError(f"{pinned} is not on the first-parent chain")
-    index = 0
-    while normalized[index]["sha"] != pinned:
-        index += 1
-    after = normalized[:index]
-    merges = 0
-    for commit in after:
-        if len(commit["parents"]) > 1:
-            merges += 1
-    return {"commits": len(after), "merges": merges, "pinned": pinned, "tip": normalized[0]["sha"]}
-
-
-def _git(repo, *args):
-    command = [
-        "git", "--no-pager", "--no-optional-locks", "-c", "safe.directory=*",
-        "-C", str(repo), *args,
-    ]
-    env = {
-        "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_NO_REPLACE_OBJECTS": "1",
-        "GIT_OPTIONAL_LOCKS": "0",
-        "GIT_PAGER": "cat",
-        "GIT_TERMINAL_PROMPT": "0",
-        "LC_ALL": "C",
-        "PATH": os.environ.get("PATH", ""),
-    }
-    done = subprocess.run(command, capture_output=True, env=env, text=True, encoding="utf-8")
-    if done.returncode != 0:
-        detail = (done.stderr or "").strip() or f"git exited {done.returncode}"
-        raise ValueError(detail)
-    return done.stdout
-
-
-def load_first_parent(repo, ref, pinned):
-    """Read-only ``git rev-list --first-parent`` for a local repository. No network."""
-    if not isinstance(repo, str) or not repo:
-        raise ValueError("git repository path is required")
-    if not isinstance(ref, str) or not ref:
-        raise ValueError("branch ref is required")
-    if not isinstance(pinned, str) or not pinned:
-        raise ValueError("pinned sha is required")
-    path = Path(repo)
-    if not path.is_dir():
-        raise ValueError(f"not a git repository directory: {repo}")
-    listing = _git(path, "rev-list", "--first-parent", "--parents", "--end-of-options", ref)
-    resolved = _git(path, "rev-parse", "--verify", "--end-of-options", pinned + "^{commit}").strip()
-    chain = []
-    for line in listing.splitlines():
-        parts = line.split()
-        chain.append({"parents": parts[1:], "sha": parts[0]})
-    result = first_parent_lag(chain, resolved)
-    digest = hashlib.sha256(listing.encode("utf-8")).hexdigest()
-    return result, digest
 
 
 # ---------------------------------------------------------------- command line
@@ -716,7 +548,7 @@ def main(argv=None):
             args.output.write_text(text, encoding="utf-8")
         else:
             sys.stdout.write(text)
-    except (OSError, ValueError, TypeError) as error:
+    except (OSError, ValueError, TypeError, GitInspectionError) as error:
         print(f"ontautology-graphs: {error}", file=sys.stderr)
         return 1
     return 0

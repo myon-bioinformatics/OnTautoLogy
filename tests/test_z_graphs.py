@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 
 from tautolib import load_vendored
-from ontautology_shared import pyth_conditions
+from ontautology_shared import gh_identity, pyth_conditions, xprobe
 
 
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
@@ -665,11 +665,11 @@ class LagTests(unittest.TestCase):
             graphs.load_first_parent(str(repo), "main", "")
         with self.assertRaisesRegex(ValueError, "pinned sha"):
             graphs.load_first_parent(str(repo), "main", None)
-        with self.assertRaisesRegex(ValueError, "git exited 7"):
-            with patch.object(graphs.subprocess, "run", return_value=subprocess.CompletedProcess([], 7, "", "")):
-                graphs._git(repo, "rev-parse", "HEAD")
-        with self.assertRaisesRegex(ValueError, "fatal|not a git"):
-            graphs._git(Path(tempfile.gettempdir()), "rev-parse", "--verify", "definitely-missing")
+        with self.assertRaisesRegex(gh_identity.GitInspectionError, "git exited"):
+            graphs.load_first_parent(str(repo), "definitely-missing", shas["e"])
+        self.assertIs(graphs.first_parent_lag, gh_identity.first_parent_lag)
+        self.assertIs(graphs.load_first_parent, gh_identity.load_first_parent)
+        self.assertIs(graphs.identifier_collision_groups, xprobe.identifier_collision_groups)
 
 
 class CliTests(unittest.TestCase):
@@ -1086,6 +1086,8 @@ class MutationTests(unittest.TestCase):
         source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
         provider_source = Path(graphs.shared.__file__).read_text(encoding="utf-8")
         cover_source = Path(pyth_conditions.__file__).read_text(encoding="utf-8")
+        name_source = Path(xprobe.__file__).read_text(encoding="utf-8")
+        git_source = Path(gh_identity.__file__).read_text(encoding="utf-8")
 
         def load(text):
             namespace = {"__name__": "ontautology_graphs_mutant", "__file__": _TARGET}
@@ -1243,12 +1245,23 @@ class MutationTests(unittest.TestCase):
         ]
         for old, new, check in mutations:
             with self.subTest(old=old):
-                self.assertEqual(source.count(old) + provider_source.count(old) + cover_source.count(old), 1)
+                self.assertEqual(sum(body.count(old) for body in
+                                     (source, provider_source, cover_source, name_source, git_source)), 1)
                 if old in source:
                     self.assertTrue(killed(source.replace(old, new, 1), check))
                 elif old in cover_source:
                     mutant = load(cover_source.replace(old, new, 1))
                     with patch.object(graphs, "set_cover_min", mutant["set_cover_min"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                elif old in name_source:
+                    mutant = load(name_source.replace(old, new, 1))
+                    with patch.object(graphs, "identifier_collision_groups", mutant["identifier_collision_groups"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                elif old in git_source:
+                    mutant = load(git_source.replace(old, new, 1))
+                    with patch.object(graphs, "first_parent_lag", mutant["first_parent_lag"]):
                         with self.assertRaises(Exception):
                             check(vars(graphs))
                 else:
