@@ -141,7 +141,7 @@ flowchart LR
 ```
 ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。汎用循環検出とキー判定は固定 ONTO ソースを使用）
 tautolib/               📦 内部サブ機能モジュール群
-  ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
+  ontautology_graphs.py 🕸️ グラフ証拠アダプター（ONTO演算・論理的反例・報告）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
   knowledgegraph.py     🕸️ OTL の概念・RDF 描画アダプター（CLI）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
@@ -203,7 +203,7 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 
 ## 🕸️ 汎用のグラフ手続き
 
-辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れは `tautolib/ontautology_graphs.py` にあります。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
+辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を固定済み `ontautology_shared/_onto/knowledgegraph.py` から呼びます。元の辺出現・順序キー・メタデータは保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
 各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
@@ -227,7 +227,7 @@ python -S tautolib/ontautology_graphs.py lag --repo . --ref main --sha <pinned>
 - `near` はノード ID と関係名を、casefold、Unicode NFC、末尾の `.git`、先頭と末尾の `/`、camelCase と snake_case（`dependsOn` と `depends_on`）の違いだけでまとめます。報告だけで、統合はしません。`folded` は常に false で、どの正規化が必要だったかを `normalizations` に残します。
 - `lag` はローカルな git リポジトリで、ブランチの first-parent 上でピンした SHA より後にあるコミット数と、そのうちのマージ数を数えます。ピンが first-parent の鎖に無いとき（squash で消えたコミットや、側枝のコミット）はエラーです。`git rev-list --first-parent` と `git rev-parse` だけを使い、ネットワークには出ません。パス・参照・SHA は引数か `OTL_GIT_REPO` / `OTL_GIT_REF` / `OTL_GIT_SHA` です。このコマンドの sha256 は、読んだ first-parent 一覧のバイト列です。
 
-Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness`、`transitivity_witness`、`single_points_of_failure`、`set_cover_min`、`near_duplicates`、`first_parent_lag` を直接呼べます。
+Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness`、`transitivity_witness`、`single_points_of_failure`、`set_cover_min`、`near_duplicates`、`first_parent_lag` の証拠アダプターを呼べます。汎用演算自体は ONTO の責務です。
 
 ## 経路
 

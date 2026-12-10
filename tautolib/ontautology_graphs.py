@@ -1,9 +1,9 @@
-"""Generic graph algorithms for OnTautoLogy (Python 3.12+, standard library only).
+"""Graph evidence adapters for OnTautoLogy (Python 3.12+, standard library only).
 
 Callers such as a topology summary or a relation table keep their own aggregation.
-This file only folds edges, lists a cycle basis, reports one directed cycle and
-one missing transitive chord, finds single points of failure, solves a small set
-cover, reports near-duplicate names, and counts first-parent git lag. It fetches
+ONTO owns cycle, dominator and articulation algorithms. This file keeps
+occurrence metadata, logical witness receipts, relation folding, set cover,
+near-duplicate names, and first-parent git lag. It fetches
 nothing and does not merge the names it reports.
 
 An edge is ``{"source", "target"}`` plus ``kind`` or ``relation``. Endpoints and
@@ -22,13 +22,18 @@ import sys
 import unicodedata
 from pathlib import Path
 
+# Direct CLI execution must find the same pinned provider as package imports.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ontautology_shared._onto import knowledgegraph as shared
+
 __version__ = "0.1.0"
 TOOL_NAME = "ontautology-graphs"
 EXACT_COVER_LIMIT = 18
 _COLLAPSE = frozenset({"mutual", "undirected"})
 _DIRECTED = frozenset({"forward", "directed"})
 _NORMALIZERS = ("nfc", "slash", "git", "camel_snake", "casefold")
-_SUPER = object()
 __all__ = [
     "collapse_reciprocal", "cycle_basis", "directed_cycle_witness", "transitivity_witness",
     "single_points_of_failure", "set_cover_min", "near_duplicates", "names_from_graph",
@@ -125,251 +130,34 @@ def collapse_reciprocal(edges, directions):
 # ---------------------------------------------------------------- fundamental cycles
 
 
-def _cycle_key(indices, edges):
-    return [_edge_key(edges[index]) for index in indices]
-
-
-def _canonical_cycle(indices, edges):
-    sequences = (list(indices), list(reversed(indices)))
-    candidates = []
-    for sequence in sequences:
-        for offset in range(len(sequence)):
-            candidates.append(sequence[offset:] + sequence[:offset])
-    return min(candidates, key=lambda sequence: _cycle_key(sequence, edges))
+def _edge_occurrences(edges):
+    """Preserve every input row in the ONTO projection."""
+    return [(edge["source"], _relation(edge), edge["target"]) for edge in edges]
 
 
 def cycle_basis(graph):
-    """A fundamental cycle basis of the undirected multigraph.
-
-    Each directed edge is one undirected edge, so a reciprocal pair is a
-    length-2 cycle until ``collapse_reciprocal`` folds it. Isolated node records
-    are not vertices. The basis has ``E - V + C`` cycles; each cycle lists the
-    original edges and their relation labels in walk order.
-    """
+    """Attach original evidence rows and labels to ONTO's cycle basis."""
     edges = _graph_edges(graph)
-    adjacent = {}
-    for index, edge in enumerate(edges):
-        source, target = edge["source"], edge["target"]
-        adjacent.setdefault(source, []).append((target, index))
-        if source != target:
-            adjacent.setdefault(target, []).append((source, index))
-    for node in adjacent:
-        adjacent[node].sort(key=lambda item: (item[0], _edge_key(edges[item[1]]), item[1]))
-    used, visited, parent, parent_edge = set(), set(), {}, {}
-    found = []
-
-    def absorb(start):
-        stack = [start]
-        while True:
-            if not stack:
-                break
-            node = stack[-1]
-            stepped = False
-            for neighbor, index in adjacent[node]:
-                if index in used:
-                    continue
-                used.add(index)
-                if neighbor not in visited:
-                    visited.add(neighbor)
-                    parent[neighbor] = node
-                    parent_edge[neighbor] = index
-                    stack.append(neighbor)
-                    stepped = True
-                    break
-                cycle = []
-                if neighbor != node:
-                    current = node
-                    while True:
-                        cycle.append(parent_edge[current])
-                        current = parent[current]
-                        if current == neighbor:
-                            break
-                cycle.append(index)
-                found.append(_canonical_cycle(cycle, edges))
-                stepped = True
-                break
-            if not stepped:
-                stack.pop()
-
-    components = 0
-    for start in sorted(adjacent):
-        if start in visited:
-            continue
-        components += 1
-        visited.add(start)
-        parent[start] = None
-        absorb(start)
-    edge_count = len(edges)
-    node_count = len(adjacent)
-    independent = edge_count - node_count + components
-    found.sort(key=lambda cycle: _cycle_key(cycle, edges))
-    cycles = []
-    for cycle in found:
-        cycles.append({
-            "edges": [dict(edges[index]) for index in cycle],
-            "indices": list(cycle),
-            "labels": [_relation(edges[index]) for index in cycle],
-        })
-    return {
-        "counts": {"components": components, "edges": edge_count, "nodes": node_count},
-        "cycles": cycles,
-        "independent_cycles": independent,
-    }
-
-
-def _adjacency_by_source(edges):
-    adjacent = {}
-    for index, edge in enumerate(edges):
-        adjacent.setdefault(edge["source"], []).append(index)
-    return adjacent
-
-
-def _incoming_by_target(edges):
-    incoming = {}
-    for index, edge in enumerate(edges):
-        incoming.setdefault(edge["target"], []).append(index)
-    return incoming
-
-
-def _shortest_directed_length(edges, adjacent):
-    """Fewest edges in a simple directed cycle, counting a self-loop as one."""
-    best = None
-    for start in sorted(adjacent):
-        dist = {start: 0}
-        queue = [start]
-        head = 0
-        while True:
-            if head >= len(queue):
-                break
-            node = queue[head]
-            head += 1
-            for index in adjacent.get(node, ()):
-                nxt = edges[index]["target"]
-                step = dist[node] + 1
-                if nxt == start:
-                    if best is None or step < best:
-                        best = step
-                    continue
-                if nxt not in dist:
-                    dist[nxt] = step
-                    queue.append(nxt)
-    return best
-
-
-def _distance_toward(edges, incoming, goal):
-    """Shortest-path distance to ``goal``, by breadth-first search on reversed edges."""
-    dist = {goal: 0}
-    queue = [goal]
-    head = 0
-    while True:
-        if head >= len(queue):
-            break
-        node = queue[head]
-        head += 1
-        for index in incoming.get(node, ()):
-            prev = edges[index]["source"]
-            if prev not in dist:
-                dist[prev] = dist[node] + 1
-                queue.append(prev)
-    return dist
-
-
-def _distances_toward_all(edges, incoming):
-    nodes = []
-    seen = set()
-    for edge in edges:
-        for node in (edge["source"], edge["target"]):
-            if node not in seen:
-                seen.add(node)
-                nodes.append(node)
-    toward = {}
-    for node in nodes:
-        toward[node] = _distance_toward(edges, incoming, node)
-    return toward
-
-
-def _girth_edge(edges, toward, length):
-    """Minimum edge that lies on some simple cycle of ``length`` edges."""
-    chosen = None
-    best_rank = None
-    need = length - 1
-    for index, edge in enumerate(edges):
-        back = toward[edge["source"]].get(edge["target"])
-        if back is None or back != need:
-            continue
-        rank = (_edge_key(edges[index]), index)
-        if best_rank is None or rank < best_rank:
-            best_rank = rank
-            chosen = index
-    return chosen
-
-
-def _shortest_return(edges, adjacent, toward, origin, length):
-    """Lexicographically smallest shortest path from the far end back to the start."""
-    goal = edges[origin]["source"]
-    node = edges[origin]["target"]
-    indices = [origin]
-    left = length - 1
-    while True:
-        if left == 0:
-            break
-        here = toward[goal][node]
-        picked = None
-        picked_rank = None
-        for index in adjacent.get(node, ()):
-            nxt = edges[index]["target"]
-            dist_nxt = toward[goal].get(nxt)
-            if dist_nxt is None or dist_nxt != here - 1:
-                continue
-            rank = (_edge_key(edges[index]), index)
-            if picked_rank is None or rank < picked_rank:
-                picked_rank = rank
-                picked = index
-        indices.append(picked)
-        node = edges[picked]["target"]
-        left -= 1
-    return indices
-
-
-def _directed_search(edges, adjacent, length):
-    incoming = _incoming_by_target(edges)
-    toward = _distances_toward_all(edges, incoming)
-    origin = _girth_edge(edges, toward, length)
-    return _shortest_return(edges, adjacent, toward, origin, length)
+    found = shared.edge_cycle_basis(_edge_occurrences(edges),
+                                    keys=[_edge_key(edge) for edge in edges])
+    return {**found, "cycles": [
+        {"edges": [dict(edges[index]) for index in cycle],
+         "indices": list(cycle),
+         "labels": [_relation(edges[index]) for index in cycle]}
+        for cycle in found["cycles"]]}
 
 
 def directed_cycle_witness(graph):
-    """One simple directed cycle, the one with the fewest edges, or None.
-
-    A self-loop is a cycle of one edge and beats every longer cycle. Parallel
-    edges in the same direction are not a cycle. A reciprocal pair is a cycle of
-    two edges, the same pair ``cycle_basis`` keeps until ``collapse_reciprocal``
-    folds it. The walk stays directed: it may be rotated, not reversed. Among
-    shortest cycles the smallest rotation of ``(edge key, index)`` wins, with the
-    same edge key as ``cycle_basis``. ``nodes`` is that closed walk, repeating
-    the first node at the end. ``indices`` are positions in ``graph["edges"]``.
-    The witness is that rotation of one shortest cycle: the minimum edge on any
-    shortest cycle, then the lexicographically smallest shortest path back.
-    Edges that do not step one closer to the start are ignored, so the search
-    does not list the other shortest cycles.
-
-    ``A→C``, ``B→C``, ``B→A``, ``C→A`` yields ``A→C→A``. The undirected basis
-    also contains the triangle, and that triangle is not a directed cycle.
-    """
+    """Attach original directed evidence to ONTO's shortest cycle."""
     edges = _graph_edges(graph)
-    adjacent = _adjacency_by_source(edges)
-    length = _shortest_directed_length(edges, adjacent)
-    if length is None:
+    indices = shared.edge_directed_cycle(_edge_occurrences(edges),
+                                         keys=[_edge_key(edge) for edge in edges])
+    if indices is None:
         return None
-    indices = _directed_search(edges, adjacent, length)
-    nodes = [edges[indices[0]]["source"]]
-    labels = []
-    copied = []
-    for index in indices:
-        copied.append(dict(edges[index]))
-        labels.append(_relation(edges[index]))
-        nodes.append(edges[index]["target"])
-    return {"edges": copied, "indices": indices, "labels": labels, "nodes": nodes}
+    copied = [dict(edges[index]) for index in indices]
+    nodes = [copied[0]["source"], *(edge["target"] for edge in copied)]
+    return {"edges": copied, "indices": indices,
+            "labels": [_relation(edge) for edge in copied], "nodes": nodes}
 
 
 def transitivity_witness(edges):
@@ -424,122 +212,6 @@ def transitivity_witness(edges):
 # ---------------------------------------------------------------- points of failure
 
 
-def _adjacency(edges):
-    outward, inward = {}, {}
-    for edge in edges:
-        outward.setdefault(edge["source"], set()).add(edge["target"])
-        inward.setdefault(edge["target"], set()).add(edge["source"])
-    return (
-        {node: sorted(values) for node, values in outward.items()},
-        {node: sorted(values) for node, values in inward.items()},
-    )
-
-
-def _reverse_postorder(start, outward):
-    seen = {start}
-    frames = {start: iter(outward.get(start, ()))}
-    active = [start]
-    post = []
-    while True:
-        if not active:
-            break
-        node = active[-1]
-        advanced = False
-        for child in frames[node]:
-            if child in seen:
-                continue
-            seen.add(child)
-            frames[child] = iter(outward.get(child, ()))
-            active.append(child)
-            advanced = True
-            break
-        if not advanced:
-            post.append(active.pop())
-    post.reverse()
-    return post
-
-
-def _intersect(left, right, idom, index):
-    while left != right:
-        while index[left] > index[right]:
-            left = idom[left]
-        while index[right] > index[left]:
-            right = idom[right]
-    return left
-
-
-def _immediate_dominators(roots, edges):
-    """Iterative Cooper–Harvey–Kennedy immediate dominators, rooted at a virtual entry."""
-    outward, inward = _adjacency(edges)
-    outward[_SUPER] = list(roots)
-    for root in roots:
-        inward[root] = [_SUPER, *inward.get(root, ())]
-    order = _reverse_postorder(_SUPER, outward)
-    index = {node: position for position, node in enumerate(order)}
-    idom = {_SUPER: _SUPER}
-    changed = True
-    while True:
-        if not changed:
-            break
-        changed = False
-        for node in order:
-            if node is _SUPER:
-                continue
-            ready = [item for item in inward.get(node, ()) if item in idom]
-            new_idom = ready[0]
-            for other in ready[1:]:
-                new_idom = _intersect(other, new_idom, idom, index)
-            if node not in idom or idom[node] != new_idom:
-                idom[node] = new_idom
-                changed = True
-    return {node: None if idom[node] is _SUPER else idom[node] for node in order if node is not _SUPER}
-
-
-def _undirected(edges):
-    adjacent = {}
-    for edge in edges:
-        source, target = edge["source"], edge["target"]
-        adjacent.setdefault(source, set())
-        if source == target:
-            continue
-        adjacent.setdefault(target, set())
-        adjacent[source].add(target)
-        adjacent[target].add(source)
-    return {node: sorted(values) for node, values in adjacent.items()}
-
-
-def _articulation_points(edges):
-    adjacent = _undirected(edges)
-    depth, low, parent = {}, {}, {}
-    points = set()
-    clock = 0
-
-    def walk(node):
-        nonlocal clock
-        depth[node] = low[node] = clock
-        clock += 1
-        children = 0
-        for nxt in adjacent[node]:
-            if nxt not in depth:
-                parent[nxt] = node
-                children += 1
-                walk(nxt)
-                low[node] = min(low[node], low[nxt])
-                if parent[node] is None and children > 1:
-                    points.add(node)
-                if parent[node] is not None and low[nxt] >= depth[node]:
-                    points.add(node)
-            elif nxt != parent[node]:
-                low[node] = min(low[node], depth[nxt])
-
-    for start in sorted(adjacent):
-        if start in depth:
-            continue
-        parent[start] = None
-        walk(start)
-    return sorted(points)
-
-
 def _node_id(node):
     if isinstance(node, str):
         ident = node
@@ -573,21 +245,6 @@ def _listed_nodes(graph, edges, roots):
     return found
 
 
-def _dominated(idom):
-    children = {node: [] for node in idom}
-    for node, immediate in idom.items():
-        if immediate is not None:
-            children[immediate].append(node)
-
-    def collect(node):
-        group = [node]
-        for child in children[node]:
-            group.extend(collect(child))
-        return group
-
-    return {node: sorted(collect(node)) for node in idom}
-
-
 def _clean_roots(roots):
     if isinstance(roots, str) or not isinstance(roots, (list, tuple)):
         raise ValueError("roots must be a list")
@@ -613,15 +270,17 @@ def single_points_of_failure(graph, roots):
     """
     cleaned = _clean_roots(roots)
     edges = _graph_edges(graph)
-    idom = _immediate_dominators(cleaned, edges)
-    lost = _dominated(idom)
+    nodes = _listed_nodes(graph, edges, cleaned)
+    occurrences = _edge_occurrences(edges)
+    structure = shared.edge_dominators(occurrences, cleaned, nodes=nodes)
+    idom, lost = structure["immediate_dominators"], structure["dominated"]
     ranked = []
-    for node in _listed_nodes(graph, edges, cleaned):
+    for node in nodes:
         group = lost.get(node, [])
         ranked.append({"lost": group, "node": node, "unreachable": len(group)})
     ranked.sort(key=lambda row: (-row["unreachable"], row["node"]))
     return {
-        "articulation_points": _articulation_points(edges),
+        "articulation_points": shared.edge_articulation_points(occurrences, nodes=nodes),
         "dominators": [{"idom": idom[node], "node": node} for node in sorted(idom)],
         "ranked": ranked,
         "roots": cleaned,

@@ -1,4 +1,4 @@
-"""Generic graph algorithms: behavior, CLI, mutations, and full branch coverage."""
+"""Graph evidence adapters and pinned ONTO regressions, CLI, mutations and adapter coverage."""
 import contextlib
 import hashlib
 import io
@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from branch_trace import BranchTrace, executable_lines, read_trace, static_arcs, trace_command
@@ -385,9 +386,9 @@ class FailureTests(unittest.TestCase):
         )
         idom = {"a": "a", "b": "a", "c": "b", "d": "c"}
         index = {"a": 0, "b": 1, "c": 2, "d": 3}
-        self.assertEqual(graphs._intersect("a", "a", idom, index), "a")
-        self.assertEqual(graphs._intersect("a", "d", idom, index), "a")
-        self.assertEqual(graphs._intersect("d", "a", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("a", "a", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("a", "d", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("d", "a", idom, index), "a")
 
     def test_a_revision_and_random_graphs_agree_with_removal(self):
         revision = [edge("k", source, target) for source, target in _REVISION_EDGES]
@@ -1082,6 +1083,7 @@ print(" ".join(lines))
 class MutationTests(unittest.TestCase):
     def test_handwritten_mutations_are_killed_by_the_functional_checks(self):
         source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
+        provider_source = Path(graphs.shared.__file__).read_text(encoding="utf-8")
 
         def load(text):
             namespace = {"__name__": "ontautology_graphs_mutant", "__file__": _TARGET}
@@ -1239,14 +1241,16 @@ class MutationTests(unittest.TestCase):
         ]
         for old, new, check in mutations:
             with self.subTest(old=old):
-                self.assertEqual(source.count(old), 1)
-                self.assertTrue(killed(source.replace(old, new, 1), check))
-                check({"collapse_reciprocal": graphs.collapse_reciprocal, "cycle_basis": graphs.cycle_basis,
-                       "single_points_of_failure": graphs.single_points_of_failure,
-                       "set_cover_min": graphs.set_cover_min, "near_duplicates": graphs.near_duplicates,
-                       "first_parent_lag": graphs.first_parent_lag,
-                       "directed_cycle_witness": graphs.directed_cycle_witness,
-                       "transitivity_witness": graphs.transitivity_witness})
+                self.assertEqual(source.count(old) + provider_source.count(old), 1)
+                if old in source:
+                    self.assertTrue(killed(source.replace(old, new, 1), check))
+                else:
+                    # Mutate the actual vendored canonical kernel, not a retired copy.
+                    mutant = SimpleNamespace(**load(provider_source.replace(old, new, 1)))
+                    with patch.object(graphs, "shared", mutant):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                check(vars(graphs))
 
 
 class ZCoverageTests(unittest.TestCase):
