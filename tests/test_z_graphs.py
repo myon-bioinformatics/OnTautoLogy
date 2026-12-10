@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 
 from tautolib import load_vendored
+from ontautology_shared import pyth_conditions
 
 
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
@@ -1084,6 +1085,7 @@ class MutationTests(unittest.TestCase):
     def test_handwritten_mutations_are_killed_by_the_functional_checks(self):
         source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
         provider_source = Path(graphs.shared.__file__).read_text(encoding="utf-8")
+        cover_source = Path(pyth_conditions.__file__).read_text(encoding="utf-8")
 
         def load(text):
             namespace = {"__name__": "ontautology_graphs_mutant", "__file__": _TARGET}
@@ -1241,9 +1243,14 @@ class MutationTests(unittest.TestCase):
         ]
         for old, new, check in mutations:
             with self.subTest(old=old):
-                self.assertEqual(source.count(old) + provider_source.count(old), 1)
+                self.assertEqual(source.count(old) + provider_source.count(old) + cover_source.count(old), 1)
                 if old in source:
                     self.assertTrue(killed(source.replace(old, new, 1), check))
+                elif old in cover_source:
+                    mutant = load(cover_source.replace(old, new, 1))
+                    with patch.object(graphs, "set_cover_min", mutant["set_cover_min"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
                 else:
                     # Mutate the actual vendored canonical kernel, not a retired copy.
                     mutant = SimpleNamespace(**load(provider_source.replace(old, new, 1)))

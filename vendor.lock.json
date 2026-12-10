@@ -40,11 +40,11 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "1ea5c8b134968b5dc57a4c2b96dcd1db4ad5e392",
+      "commit": "d68134a336c06415a953b3aa922d3224f902fce1",
       "source": "ontolib/knowledgegraph.py",
       "destination": "ontautology_shared/_onto/knowledgegraph.py",
-      "blob_sha": "fc895ccb92859278b87dec11e3dac35c60b61090",
-      "sha256": "135b355713c54ed986b6a627e5a342c4186b6f5dd8fa7e057648b1e48c2b8a3f"
+      "blob_sha": "d989b4f08e4c876c621987ca8d9b72d84fccba19",
+      "sha256": "4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
@@ -76,11 +76,11 @@
     {
       "repository": "myon-bioinformatics/PythDRagoras",
       "ref": "main",
-      "commit": "017e6679c511b6e87cf010bab830ef23d633d3ae",
+      "commit": "4d0af39b8583dfcde3a4e28c65471f0ff09166ba",
       "source": "pythlib/conditions.py",
       "destination": "ontautology_shared/pyth_conditions.py",
-      "blob_sha": "8b05e9f94577a0da882ae64c6720651ed4422715",
-      "sha256": "7bf3c9c4bf6c800f4f83760a176019ef7a1acc0ab5cc13da81b6f6d0c1b1721c"
+      "blob_sha": "2110b62dd5cc08dbe798a88af229a42b596989ca",
+      "sha256": "0158536210ad1a2f5de0e7b5399ff349c01bf3c8095bce6bb645675e4e8e010d"
     },
     {
       "repository": "myon-bioinformatics/PythDRagoras",
