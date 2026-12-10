@@ -89,9 +89,13 @@ class OneWayDependency(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertNotIn("gh_audit", imports)
                 self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
-                if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/ontautology_graphs.py"):
-                    # Both are independent of the graph core and all checkout discovery.
+                if path == ROOT / "tautolib/predicate_logic.py":
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/ontautology_graphs.py":
+                    # The exact locked ONTO provider is the only allowed product import.
+                    provider = "from ontautology_shared._onto import knowledgegraph as shared"
+                    self.assertEqual(imports.splitlines().count(provider), 1)
+                    self.assertNotRegex(imports.replace(provider, ""), r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/approval.py":
                     # Approval uses the packaged providers independently of the CLI core.
                     self.assertNotRegex(imports, r"\b(?:ontautology|tautolib)\b")
