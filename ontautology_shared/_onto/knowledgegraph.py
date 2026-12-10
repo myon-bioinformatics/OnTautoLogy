@@ -8,7 +8,8 @@ from graphlib import CycleError, TopologicalSorter
 
 __all__ = ["relation_cycles", "topological_order", "rdf_graph_mermaid", "graph_mermaid", "mermaid_renderer_js",
            "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors", "numeric_index", "weighted_rms", "numeric_search",
-           "edge_cycle_basis", "edge_directed_cycle", "edge_dominators", "edge_articulation_points"]
+           "edge_cycle_basis", "edge_directed_cycle", "edge_dominators", "edge_articulation_points",
+           "edge_collapse_reciprocal", "edge_transitivity_witness"]
 
 
 def relation_cycles(edges, *, limit=5):
@@ -71,6 +72,71 @@ def _occurrence_input(edges, keys):
     if len(keys) != len(edges):
         raise ValueError("one ordering key required per edge occurrence")
     return edges, keys
+
+
+def edge_collapse_reciprocal(edges, directions, *, keys=None):
+    """Indices retained after folding only declared mutual/undirected relations.
+
+    Retain all low-to-high occurrences when both orientations exist; otherwise
+    retain the original orientation. Self-loops and directed relations remain.
+    Optional keys determine output order; the input rows are never modified.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    if not isinstance(directions, dict):
+        raise ValueError("directions must be an object")
+    mutual = {"mutual", "undirected"}
+    directed = {"forward", "directed"}
+    for name, direction in directions.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("direction keys must be non-empty strings")
+        if not isinstance(direction, str) or direction not in mutual | directed:
+            raise ValueError(f"unknown direction {direction!r}")
+    buckets = {}
+    kept = []
+    for index, (source, relation, target) in enumerate(edges):
+        if directions.get(relation, "directed") not in mutual or source == target:
+            kept.append(index)
+            continue
+        if source <= target:
+            low, high, side = source, target, "low"
+        else:
+            low, high, side = target, source, "high"
+        buckets.setdefault((relation, low, high), {"low": [], "high": []})[side].append(index)
+    for key in sorted(buckets):
+        bucket = buckets[key]
+        if bucket["low"] and bucket["high"]:
+            kept.extend(bucket["low"])
+        else:
+            kept.extend(bucket["low"])
+            kept.extend(bucket["high"])
+    kept.sort(key=keys.__getitem__)
+    return kept
+
+
+def edge_transitivity_witness(edges, *, keys=None):
+    """Indices of a two-step directed path missing its distinct-endpoint chord.
+
+    Return None if no such witness exists in the selected occurrence list.
+    Return-to-start paths are deliberately excluded; they are cycles, not
+    missing non-reflexive chords. Relations are not implicitly filtered.
+    Keys and original indices determine the same deterministic tie order
+    used by evidence consumers. Absence in this input is not proof of falsity.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    present = {(source, target) for source, _, target in edges}
+    by_source = _adjacency_by_source(edges)
+    winner = None
+    for index, (source, _, middle) in enumerate(edges):
+        for follow in by_source.get(middle, ()):
+            nxt = edges[follow][2]
+            if source == nxt:
+                continue
+            if (source, nxt) in present:
+                continue
+            key = (keys[index], index, keys[follow], follow)
+            if winner is None or key < winner[0]:
+                winner = (key, index, follow)
+    return None if winner is None else list(winner[1:])
 
 
 def _cycle_key(indices, keys):

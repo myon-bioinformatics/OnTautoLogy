@@ -93,9 +93,12 @@ class OneWayDependency(unittest.TestCase):
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/ontautology_graphs.py":
                     # The exact locked ONTO provider is the only allowed product import.
-                    provider = "from ontautology_shared._onto import knowledgegraph as shared"
-                    self.assertEqual(imports.splitlines().count(provider), 1)
-                    self.assertNotRegex(imports.replace(provider, ""), r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                    providers = ("from ontautology_shared._onto import knowledgegraph as shared",
+                                 "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min")
+                    for provider in providers:
+                        self.assertEqual(imports.splitlines().count(provider), 1)
+                        imports = imports.replace(provider, "")
+                    self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/approval.py":
                     # Approval uses the packaged providers independently of the CLI core.
                     self.assertNotRegex(imports, r"\b(?:ontautology|tautolib)\b")

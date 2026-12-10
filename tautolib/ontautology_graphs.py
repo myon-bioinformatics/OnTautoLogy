@@ -1,9 +1,9 @@
 """Graph evidence adapters for OnTautoLogy (Python 3.12+, standard library only).
 
 Callers such as a topology summary or a relation table keep their own aggregation.
-ONTO owns cycle, dominator and articulation algorithms. This file keeps
-occurrence metadata, logical witness receipts, relation folding, set cover,
-near-duplicate names, and first-parent git lag. It fetches
+ONTO owns graph structure; PythDRagoras owns finite-set cover. This file
+keeps occurrence metadata, logical witness receipts, near-duplicate names,
+and first-parent git lag. It fetches
 nothing and does not merge the names it reports.
 
 An edge is ``{"source", "target"}`` plus ``kind`` or ``relation``. Endpoints and
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import itertools
 import json
 import os
 import subprocess
@@ -27,12 +26,10 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ontautology_shared._onto import knowledgegraph as shared
+from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
 
 __version__ = "0.1.0"
 TOOL_NAME = "ontautology-graphs"
-EXACT_COVER_LIMIT = 18
-_COLLAPSE = frozenset({"mutual", "undirected"})
-_DIRECTED = frozenset({"forward", "directed"})
 _NORMALIZERS = ("nfc", "slash", "git", "camel_snake", "casefold")
 __all__ = [
     "collapse_reciprocal", "cycle_basis", "directed_cycle_witness", "transitivity_witness",
@@ -83,48 +80,14 @@ def _graph_edges(graph):
 
 
 def collapse_reciprocal(edges, directions):
-    """Fold mutual or undirected ``a→b`` plus ``b→a`` into the ``a≤b`` edges.
-
-    When both directions are present, every edge from the higher endpoint to the
-    lower one is dropped, including extras. ``a→b`` once and ``b→a`` twice
-    therefore leave the single ``a→b``. Edges that already run lower to higher
-    are all kept, so that direction's multi-edges do not collapse into one.
-    Directed relations are left alone, so a real length-2 cycle stays visible.
-    A self-loop is not a pair. ``counts.edges`` is the input length and
-    ``counts.collapsed_edges`` is the length after folding.
-    """
+    """Keep ONTO-selected occurrences with original relation evidence."""
     if not isinstance(edges, list):
         raise ValueError("edges must be a list")
-    if not isinstance(directions, dict):
-        raise ValueError("directions must be an object")
-    for name, direction in directions.items():
-        if not isinstance(name, str) or not name:
-            raise ValueError("direction keys must be non-empty strings")
-        if direction not in _COLLAPSE and direction not in _DIRECTED:
-            raise ValueError(f"unknown direction {direction!r}")
-    buckets = {}
-    kept = []
-    for edge in (_copy_edge(item) for item in edges):
-        relation = _relation(edge)
-        source, target = edge["source"], edge["target"]
-        direction = directions.get(relation, "directed")
-        if direction not in _COLLAPSE or source == target:
-            kept.append(edge)
-            continue
-        if source <= target:
-            low, high, side = source, target, "low"
-        else:
-            low, high, side = target, source, "high"
-        buckets.setdefault((relation, low, high), {"low": [], "high": []})[side].append(edge)
-    for key in sorted(buckets):
-        bucket = buckets[key]
-        if bucket["low"] and bucket["high"]:
-            kept.extend(bucket["low"])
-        else:
-            kept.extend(bucket["low"])
-            kept.extend(bucket["high"])
-    kept.sort(key=_edge_key)
-    return {"counts": {"collapsed_edges": len(kept), "edges": len(edges)}, "edges": kept}
+    copied = [_copy_edge(edge) for edge in edges]
+    indices = shared.edge_collapse_reciprocal(
+        _edge_occurrences(copied), directions, keys=[_edge_key(edge) for edge in copied])
+    return {"counts": {"collapsed_edges": len(indices), "edges": len(edges)},
+            "edges": [copied[index] for index in indices]}
 
 
 # ---------------------------------------------------------------- fundamental cycles
@@ -161,52 +124,19 @@ def directed_cycle_witness(graph):
 
 
 def transitivity_witness(edges):
-    """One path ``a→b→c`` whose chord ``a→c`` is absent, or None.
-
-    ``a==c`` is a directed cycle, not a missing chord, so a reciprocal pair
-    without a self-loop is not a witness. Self-loops are not required. A
-    self-loop cannot be the missing chord either: if either step is a self-loop,
-    the chord is the other step, which is present. Any one edge ``a→c`` in this
-    list, including a parallel edge, supplies the chord. Indices are positions
-    in ``edges``. Among witnesses, the smallest ``(edge key, index)`` of the
-    first step, then of the second step, wins. Relation names are not filtered;
-    pass the edge set of the relation under test.
-    """
+    """Return original evidence for ONTO's missing distinct-endpoint chord."""
     if not isinstance(edges, list):
         raise ValueError("edges must be a list")
-    copied = []
-    for edge in edges:
-        copied.append(_copy_edge(edge))
-    present = set()
-    by_source = {}
-    for index, edge in enumerate(copied):
-        present.add((edge["source"], edge["target"]))
-        by_source.setdefault(edge["source"], []).append(index)
-    winner = None
-    for index, edge in enumerate(copied):
-        follows = by_source.get(edge["target"])
-        if follows is None:
-            continue
-        for follow in follows:
-            nxt = copied[follow]["target"]
-            source = edge["source"]
-            if source == nxt:
-                continue
-            if (source, nxt) in present:
-                continue
-            key = (_edge_key(edge), index, _edge_key(copied[follow]), follow)
-            if winner is None or key < winner[0]:
-                winner = (key, index, follow)
-    if winner is None:
+    copied = [_copy_edge(edge) for edge in edges]
+    indices = shared.edge_transitivity_witness(
+        _edge_occurrences(copied), keys=[_edge_key(edge) for edge in copied])
+    if indices is None:
         return None
-    _key, index, follow = winner
+    index, follow = indices
     first, second = copied[index], copied[follow]
-    return {
-        "edges": [dict(first), dict(second)],
-        "indices": [index, follow],
-        "missing": {"source": first["source"], "target": second["target"]},
-        "nodes": [first["source"], first["target"], second["target"]],
-    }
+    return {"edges": [first, second], "indices": indices,
+            "missing": {"source": first["source"], "target": second["target"]},
+            "nodes": [first["source"], first["target"], second["target"]]}
 
 
 # ---------------------------------------------------------------- points of failure
@@ -284,121 +214,6 @@ def single_points_of_failure(graph, roots):
         "dominators": [{"idom": idom[node], "node": node} for node in sorted(idom)],
         "ranked": ranked,
         "roots": cleaned,
-    }
-
-
-# ---------------------------------------------------------------- set cover
-
-
-def _as_sets(universe, candidate_sets):
-    if isinstance(universe, str) or not isinstance(universe, (list, tuple)):
-        raise ValueError("universe must be a list")
-    if not isinstance(candidate_sets, dict):
-        raise ValueError("candidate_sets must be an object")
-    seen, elements = set(), []
-    for element in universe:
-        if not isinstance(element, str):
-            raise ValueError("universe elements must be strings")
-        if element not in seen:
-            seen.add(element)
-            elements.append(element)
-    sets = {}
-    for name, members in candidate_sets.items():
-        if not isinstance(name, str) or not name:
-            raise ValueError("set names must be non-empty strings")
-        if isinstance(members, str) or not isinstance(members, (list, tuple)):
-            raise ValueError(f"{name} must list its elements")
-        cleaned = []
-        for member in members:
-            if not isinstance(member, str):
-                raise ValueError(f"{name} elements must be strings")
-            cleaned.append(member)
-        sets[name] = set(cleaned)
-    return elements, sets
-
-
-def _exact_cover(names, sets, target):
-    best, best_hit = [], -1
-    for size in range(len(names) + 1):
-        for combo in itertools.combinations(names, size):
-            covered = set()
-            for name in combo:
-                covered |= sets[name]
-            hit = len(covered & target)
-            if hit == len(target):
-                return list(combo)
-            if hit > best_hit:
-                best, best_hit = list(combo), hit
-    return best
-
-
-def _greedy_cover(names, sets, target):
-    remaining = set(target)
-    chosen = []
-    while remaining:
-        ranked = []
-        for name in names:
-            if name in chosen:
-                continue
-            gain = len(sets[name] & remaining)
-            if gain:
-                ranked.append((-gain, name))
-        if not ranked:
-            break
-        ranked.sort()
-        best = ranked[0][1]
-        chosen.append(best)
-        remaining -= sets[best]
-    return chosen
-
-
-def set_cover_min(universe, candidate_sets, *, limit=None):
-    """Minimum set cover for a small instance, otherwise greedy.
-
-    Names are sorted, then ``itertools.combinations`` walks them. A combination
-    that covers the whole universe stops the search, so a full cover is a
-    minimum-size set and ties take the first combination. When nothing covers
-    the universe, the chosen set is the one that covers the most elements; an
-    equal count keeps the earlier combination. The returned ``cover`` list is
-    that choice, sorted. ``limit`` is the largest number of candidate sets
-    solved exactly (default ``EXACT_COVER_LIMIT``). Each candidate also lists
-    the universe elements that no other candidate contains.
-    """
-    if limit is None:
-        limit = EXACT_COVER_LIMIT
-    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
-        raise ValueError("limit must be a non-negative integer")
-    elements, sets = _as_sets(universe, candidate_sets)
-    names = sorted(sets)
-    target = set(elements)
-    if len(names) > limit:
-        chosen = _greedy_cover(names, sets, target)
-        method = "greedy"
-    else:
-        chosen = _exact_cover(names, sets, target)
-        method = "exact"
-    covered = set()
-    for name in chosen:
-        covered |= sets[name] & target
-    owners = {element: [] for element in elements}
-    for name in names:
-        for element in sets[name]:
-            if element in owners:
-                owners[element].append(name)
-    unique = {name: [] for name in names}
-    for element in elements:
-        found = owners[element]
-        if len(found) == 1:
-            unique[found[0]].append(element)
-    for name in unique:
-        unique[name].sort()
-    return {
-        "complete": target <= covered,
-        "cover": sorted(chosen),
-        "method": method,
-        "size": len(chosen),
-        "uncovered": sorted(target - covered),
-        "unique": unique,
     }
 
 
