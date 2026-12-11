@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Set, Tuple
 
+import ontautology as ot
+
 
 def inference_xray(
     rules: Iterable[Tuple[Iterable[str], str]],
@@ -52,7 +54,8 @@ def inference_xray(
     while True:
         newly_reached: Set[str] = set()
         for premises, conclusion in parsed_rules:
-            if conclusion not in known and all(p in known for p in premises):
+            # A rule fires when its premises hold as one AND over the known facts (the core's evaluator).
+            if conclusion not in known and ot.holds(["AND", *premises], known):
                 newly_reached.add(conclusion)
         if not newly_reached:
             break
