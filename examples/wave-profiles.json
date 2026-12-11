@@ -23,7 +23,7 @@
     "ok": true,
     "onto": {
       "path": "onto/ontolib/knowledgegraph.py",
-      "sha256": "8440fecee68d64cf0f6400bc89d9cdbc4f2ecf05ec48187b94e827a229cc076a"
+      "sha256": "be62c74888e311c018207cb7c2da996ed2f4d225c9498c876afce89679dcaffe"
     },
     "tool": "taxontoy",
     "version": "0.6.0",
