@@ -3,6 +3,7 @@ name: CI
 on:
   schedule:
     - cron: "39 21 * * *"  # 🔁 follow-main
+    - cron: "39 0-20,22-23 * * *"  # 📜 hourly: follow main only when the parent's AGENTS.md template moved
   push:
     branches: [main]
   pull_request:
@@ -23,10 +24,7 @@ jobs:
       exchange_changed: ${{ steps.paths.outputs.run_all == 'true' || contains(steps.paths.outputs.selected_suites, '"graph-exchange"') }}
       docs_only: ${{ steps.paths.outputs.docs_only }}
     # PRs classify paths on the test runner to avoid queuing a second job.
-    if: >-
-      !cancelled() && (github.event_name == 'pull_request' ||
-      (github.event_name == 'schedule' && needs.follow-main.result == 'success') ||
-      (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' || (github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))) && github.event.schedule != '39 0-20,22-23 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -128,7 +126,7 @@ jobs:
   redis:
     needs: [changes, follow-main]
     # ⏱ the heavy lanes run on main only; nothing for docs-only changes
-    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true')) }}
+    if: ${{ !cancelled() && (((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))) && github.event.schedule != '39 0-20,22-23 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -179,14 +177,7 @@ jobs:
     needs: [changes, test, follow-main]
     # On PRs, run real Neo4j/ArcadeDB round trips only for exchange-related
     # changes. Keep the existing non-docs main gate and artifact evidence.
-    if: >-
-      !cancelled() && (
-        (github.event_name == 'pull_request' &&
-         needs.test.result == 'success' && needs.test.outputs.exchange_changed == 'true') ||
-        (github.event_name == 'schedule' && needs.follow-main.result == 'success') ||
-        (github.event_name == 'push' && needs.changes.result == 'success' &&
-         needs.changes.outputs.docs_only != 'true')
-      )
+    if: ${{ !cancelled() && (( (github.event_name == 'pull_request' && needs.test.result == 'success' && needs.test.outputs.exchange_changed == 'true') || (github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true') )) && github.event.schedule != '39 0-20,22-23 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -260,7 +251,7 @@ jobs:
 
   actionlint:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.workflow_changed != 'false') }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.workflow_changed != 'false')) && github.event.schedule != '39 0-20,22-23 * * *' }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
@@ -269,7 +260,7 @@ jobs:
 
   failure-identity:
     needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]
-    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule' || contains(needs.*.result, 'failure')) }}
+    if: ${{ !cancelled() && (((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule') && github.event.schedule != '39 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
@@ -289,6 +280,7 @@ jobs:
     permissions:
       contents: write
     with:
+      agents-check-cron: "39 0-20,22-23 * * *"
       node-version: "26.15.0"
       # 🧩 examples/wave-profiles.json carries the vendored ONTO's digest: rebuild them from wave-relations.yml's 📌 TOO · TOL
       after: uv run --no-project python -S scripts/ci_checks.py rebuild-wave-profiles
