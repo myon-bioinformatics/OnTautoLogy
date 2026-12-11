@@ -47,7 +47,8 @@ class FleetContracts(unittest.TestCase):
     def test_vendor_lock_matches_checked_in_bytes(self):
         onto_dir = Path("ontautology_shared/_onto")
         onto_sources = {(onto_dir / name).as_posix(): (f"myon-bioinformatics/{repository}", upstream) for name, repository, upstream in (
-            ("ontology.py", "ONTO", "ontolib/ontology.py"), ("knowledgegraph.py", "ONTO", "ontolib/knowledgegraph.py"), ("LICENSE", "ONTO", "LICENSE"),
+            ("ontology.py", "ONTO", "ontolib/ontology.py"), ("knowledgegraph.py", "ONTO", "ontolib/knowledgegraph.py"),
+            ("graph_algorithms.py", "ONTO", "ontolib/graph_algorithms.py"), ("LICENSE", "ONTO", "LICENSE"),
             ("graph_query.py", "QueRyu", "queryulib/graph_query.py"), ("QueRyu-LICENSE", "QueRyu", "LICENSE"))}  # 🔗 ONTO's transfer imports it
         trace_sources = {
             "tests/branch_trace.py": ("myon-bioinformatics/xprobe", "scripts/branch_trace.py"),
@@ -126,7 +127,8 @@ class NodeEntry(unittest.TestCase):
                 ("ontautology.py", "reach", [edges, ["a"]], ot.reach(edges, ["a"])),
                 ("tools/tautology.py", "standing", [edges, "c"], {"node": "c", "level": "hypothesis", "edges": 2, "tautology": False}),
                 ("ontautology_shared/_onto/ontology.py", "identity", [[{"id": 1}, {"id": 2}], [["id"]]], {"key": ["id"], "report": ontology.key_report([{"id": 1}, {"id": 2}], [("id",)])}),
-                ("ontautology_shared/_onto/knowledgegraph.py", "topological_order", [edges], {"order": ["a", "b", "c"], "cycle": None})):
+                ("ontautology_shared/_onto/knowledgegraph.py", "topological_order", [edges], {"order": ["a", "b", "c"], "cycle": None}),
+                ("ontautology_shared/_onto/graph_algorithms.py", "edge_directed_cycle", [[["a", "r", "b"], ["b", "r", "a"]]], [0, 1])):
             with self.subTest(script=script, target=target):
                 done = launch("--call", target, "--", script, *(json.dumps(arg) for arg in request))
                 self.assertEqual(done.returncode, 0, done.stderr)

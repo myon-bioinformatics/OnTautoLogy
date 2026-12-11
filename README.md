@@ -202,7 +202,7 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 
 ## 🕸️ 汎用のグラフ手続き
 
-辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を固定済み `ontautology_shared/_onto/knowledgegraph.py` から呼びます。[ONTO #94](https://github.com/myon-bioinformatics/ONTO/pull/94) の相互辺畳み込み・推移辺欠落探索も同じ提供元に委譲し、元の辺出現・順序キー・メタデータは保持します。最小集合被覆は [PythDRagoras #139](https://github.com/myon-bioinformatics/PythDRagoras/pull/139) の `ontautology_shared/pyth_conditions.py` に固定した `set_cover_min` を直接利用し、OTL の探索実装は削除しました。近似重複候補は [xprobe #157](https://github.com/myon-bioinformatics/xprobe/pull/157) の `identifier_collision_groups`、first-parent の履歴・遅れは [gh_identity #189](https://github.com/myon-bioinformatics/gh_identity/pull/189) の `first_parent_lag` / `load_first_parent` に委譲します。両提供元は `ontautology_shared/` にバイト一致で固定し、MIT LICENSE は両者と同一の既存ルート LICENSE を保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
+辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を[ONTO #97](https://github.com/myon-bioinformatics/ONTO/pull/97) で移管された正規提供元 `ontautology_shared/_onto/graph_algorithms.py` から呼びます。[ONTO #94](https://github.com/myon-bioinformatics/ONTO/pull/94) の相互辺畳み込み・推移辺欠落探索も同じ提供元に委譲し、元の辺出現・順序キー・メタデータは保持します。最小集合被覆は [PythDRagoras #139](https://github.com/myon-bioinformatics/PythDRagoras/pull/139) の `ontautology_shared/pyth_conditions.py` に固定した `set_cover_min` を直接利用し、OTL の探索実装は削除しました。近似重複候補は [xprobe #157](https://github.com/myon-bioinformatics/xprobe/pull/157) の `identifier_collision_groups`、first-parent の履歴・遅れは [gh_identity #189](https://github.com/myon-bioinformatics/gh_identity/pull/189) の `first_parent_lag` / `load_first_parent` に委譲します。両提供元は `ontautology_shared/` にバイト一致で固定し、MIT LICENSE は両者と同一の既存ルート LICENSE を保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
 グラフ用の実行入口は `ontautology.py graph` に集約しました。旧 `tautolib/ontautology_graphs.py` の直接 CLI は廃止し、同ファイルは証拠アダプターとして利用します。JSON 入力は本体の厳格な証拠パーサーに統一し、重複キー・非有限数値を拒否します。各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
@@ -1028,7 +1028,7 @@ python -S ontautology.py mermaid cases.json > cases.md
 #### TOO・TOL・ONTO など外部から使う Python API
 
 OTL をインストールした Python から次の入口を使う。TOO などの利用側が語彙・概念 ID・関係の向きを決め、
-[ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py` と `ontolib/knowledgegraph.py` が共通実装の正本。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
+[ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py`・`ontolib/knowledgegraph.py`・`ontolib/graph_algorithms.py` が共通実装の正本。構造演算は graph_algorithms、辞書形式・描画は knowledgegraph を利用します。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
 from ontautology_shared._onto import ontology, knowledgegraph
