@@ -99,7 +99,6 @@ class ExchangePathContract(unittest.TestCase):
             "ontautology_shared/_onto/ontology.py",
             "ontautology_shared/_onto/graph_query.py",
             "ontautology_shared/_onto/__init__.py",
-            "tautolib/knowledgegraph.py",
             "tautolib/truth.py",
             "tautolib/markers.py",
             "tools/tautology.py",

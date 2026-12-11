@@ -143,7 +143,6 @@ ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。�
 tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ グラフ証拠アダプター（ONTO演算・論理的反例・報告）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
-  knowledgegraph.py     🕸️ OTL の概念・RDF 描画アダプター（CLI）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
 tools/
   tautology.py          🧩⚖️ 第二弾の判定（規則・可逆な定義・真理値表）、証明の段までの距離
@@ -988,10 +987,10 @@ Actions の `graph-exports` Artifact に保存する。保持期間はリポジ�
 出力した Markdown を Mermaid 対応ビューアで開く。
 
 ```sh
-uv run --extra exchange python tautolib/knowledgegraph.py examples/K001-night-db.ttl > graph.md
+uv run --extra exchange python ontautology.py mermaid examples/K001-night-db.ttl > graph.md
 ```
 
-`knowledgegraph.py` は RDF の主語・目的語をノード、述語を矢印に写す。
+ONTO の `rdf_graph_mermaid` は RDF の主語・目的語をノード、述語を矢印に写す。
 図表をまとめた HTML レポートや SVG 出力は DRAgoWing の担当とする。
 
 読み込み（import、SPARQL 照会、Mermaid 表示）は Turtle (`.ttl`)、N-Triples
@@ -1005,21 +1004,21 @@ ID と述語は RDF の N3 表記を使い、リテラルの型と言語を保�
 
 #### 第一弾〜第三弾を同じ表示器で見る
 
-`tautolib/knowledgegraph.py` は保存したグラフを Mermaid Markdown に写す。
+`ontautology.py mermaid` は保存したグラフを固定版 ONTO に渡して Mermaid Markdown を返す。
 JSON の表示は Python 標準ライブラリだけで動く。`--focus` にノード ID を渡すと、
 そのノードと直接つながる辺だけが図に入る。以下は checkout のルートで実行する。
 
 ```sh
 # 第一弾：既存の監査から Aoi に直接つながる関係を表示
 python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o audit.json
-python -S tautolib/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
+python -S ontautology.py mermaid audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
 
 # 第二弾：コーパスに登録された「連絡」と概念の関係を表示
-python -S tautolib/knowledgegraph.py examples/concepts.jsonl#concepts-20261115 --focus elem:連絡 > concepts.md
+python -S ontautology.py mermaid examples/concepts.jsonl#concepts-20261115 --focus elem:連絡 > concepts.md
 
 # 第三弾：K001〜K004 の候補・人の判断・未登録要素と状態を表示
 python -S tools/tautology.py cases examples/concepts.jsonl#concepts-20261115 --graph -o cases.json
-python -S tautolib/knowledgegraph.py cases.json > cases.md
+python -S ontautology.py mermaid cases.json > cases.md
 ```
 
 第三弾の `cases --graph` は既存の評価結果から表示用のノード・辺を作る。
@@ -1033,18 +1032,17 @@ OTL をインストールした Python から次の入口を使う。TOO など�
 
 ```python
 from ontautology_shared._onto import ontology, knowledgegraph
-from tautolib.knowledgegraph import graph_mermaid
 
 findings = ontology.violations(graph, vocabulary)
 cycles = knowledgegraph.relation_cycles(graph["edges"])
-diagram = graph_mermaid(graph, focus="A")
+diagram = knowledgegraph.graph_mermaid(graph, focus="A")
 ```
 
 [実行例](examples/shared_taxonomy.py) は親 B・C から子 A への分類を定義し、同じデータで
 語彙と循環を検査して Mermaid 図を作る。追加の Python 依存は不要。CI は wheel をクリーンな環境に
 インストールしてこの例を実行する。TOO・TOL で共通 API のみを使う場合は ONTO の版を指定し、
 `import ontology` と `import knowledgegraph` で直接利用できる。
-OTL 固有の概念・RDF 描画は `tautolib/knowledgegraph.py` に集約し、語彙・一般グラフ演算は固定版 ONTO を直接利用する。
+OTL 固有の概念データは本体の `concept_edges` で投影し、JSON・RDF 描画は固定版 ONTO を直接利用する。独立した描画アダプターは廃止した。
 
 ### 弾別のTurtleと関係図
 

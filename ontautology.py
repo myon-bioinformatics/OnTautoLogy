@@ -1153,6 +1153,9 @@ def main(argv=None, *, commands=(), load=None):
         add.add_argument("graph", type=Path,help="graph JSON")
         add.add_argument("terms", nargs="*" if name in ("order", "cycles", "define") else "+", help=terms)
     sub.add_parser("exchange", help="import/export named RDF statements and query RDF files (optional exchange extra)")
+    mermaid = sub.add_parser("mermaid", help="render an ONTO graph or OTL concept corpus as Mermaid Markdown")
+    mermaid.add_argument("file", type=Path, help=".json, .jsonl#corpus-id, .ttl, .nt, .rdf or - for stdin")
+    mermaid.add_argument("--focus", help="show only this node and its immediate neighbours")
     consequence = sub.add_parser("entails", help="check whether a conclusion follows from propositional premises")
     consequence.add_argument("input", type=Path, help="JSON with premises and conclusion, or - for stdin")
     consequence.add_argument("--ttl", action="store_true", help="write a scoped RDF result (exchange extra)")
@@ -1182,6 +1185,16 @@ def main(argv=None, *, commands=(), load=None):
             answer, look = extra[args.command](args)
         elif args.command == "graph":
             answer = ontautology_graphs.execute(args, read_evidence_input)
+        elif args.command == "mermaid":
+            from ontautology_shared._onto import knowledgegraph
+            if args.file.suffix.lower() == ".json" or ".jsonl#" in str(args.file) or str(args.file) == "-":
+                data = _read_json(args.file)
+                if data.get("schema") == CONCEPT_SCHEMA:
+                    data = concept_edges(data)
+                answer = knowledgegraph.graph_mermaid(data, focus=args.focus)
+            else:
+                from ontautology_shared._onto.ontology import read_graph
+                answer = knowledgegraph.rdf_graph_mermaid(read_graph(args.file), focus=args.focus)
         elif args.command == "entails":
             data = _read_json(args.input)
             answer = entailment(data["premises"], data["conclusion"])
@@ -1235,5 +1248,6 @@ def main(argv=None, *, commands=(), load=None):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     raise SystemExit(main())
 

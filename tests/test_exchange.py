@@ -19,7 +19,7 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 try:
     from rdflib import BNode, Graph, Literal, Namespace, RDF
     from rdflib.compare import isomorphic
-    from ontautology_shared._onto import graph_query, ontology
+    from ontautology_shared._onto import graph_query, knowledgegraph, ontology
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import statements
     from ontautology import _read_json, exchange, main as command_cli
@@ -129,8 +129,7 @@ class Exchange(unittest.TestCase):
         self.assertEqual(statements(original), statements(copy))
         snapshot = ROOT / "examples/K001-night-db.ttl"
         self.assertTrue(isomorphic(original, Graph().parse(snapshot, format="turtle")))
-        from tautolib.knowledgegraph import rdf_mermaid
-        diagram = rdf_mermaid(snapshot)
+        diagram = knowledgegraph.rdf_graph_mermaid(ontology.read_graph(snapshot))
         self.assertEqual(diagram.count(" -->|"), len(original))
         self.assertIn("K001-night-db", diagram)
         copy.add((BNode(), RDF.type, OTL.Case))
@@ -260,7 +259,6 @@ class Exchange(unittest.TestCase):
 
     def test_input_formats(self):
         from ontautology_shared._onto.ontology import read_graph
-        from tautolib.knowledgegraph import rdf_mermaid
 
         graph = case_graph()
         with TemporaryDirectory() as directory:
@@ -269,7 +267,12 @@ class Exchange(unittest.TestCase):
                     path = Path(directory) / ("case" + extension)
                     graph.serialize(destination=path, format=syntax, encoding="utf-8")
                     self.assertTrue(isomorphic(graph, read_graph(path)))
-                    self.assertEqual(rdf_mermaid(path).count(" -->|"), len(graph))
+                    expected = knowledgegraph.rdf_graph_mermaid(read_graph(path))
+                    self.assertEqual(expected.count(" -->|"), len(graph))
+                    output = StringIO()
+                    with redirect_stdout(output):
+                        self.assertEqual(command_cli(["mermaid", str(path)]), 0)
+                    self.assertEqual(output.getvalue(), expected)
             with self.assertRaisesRegex(ValueError, "input extensions"):
                 read_graph(Path(directory) / "case.nq")
 
@@ -305,11 +308,11 @@ class Exchange(unittest.TestCase):
 
 class PagesGraph(unittest.TestCase):
     def test_published_mermaid_matches_turtle(self):
-        from tautolib.knowledgegraph import rdf_mermaid
 
         root = ROOT / "site" / "concepts"
         diagram = (root / "bot.mmd").read_text(encoding="utf-8")
-        self.assertEqual(rdf_mermaid(root / "bot.ttl"), f"```mermaid\n{diagram}```\n")
+        self.assertEqual(knowledgegraph.rdf_graph_mermaid(ontology.read_graph(root / "bot.ttl")),
+                         f"```mermaid\n{diagram}```\n")
 
 
 class WaveAtlas(unittest.TestCase):
