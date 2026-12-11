@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tautolib.gh_audit import audit, plan, transfer_report, turtle
 from ontautology import concept_edges, define_concepts, read_concept_corpora
-from ontautology_shared._onto.knowledgegraph import graph_mermaid, mermaid_renderer_js
+from ontautology_shared import knowledgegraph_provider
+
+knowledgegraph = knowledgegraph_provider()
+graph_mermaid, mermaid_renderer_js = knowledgegraph.graph_mermaid, knowledgegraph.mermaid_renderer_js
 from tautolib.truth import judgment_graph
 from tautolib import load_vendored
 from tools import tautology

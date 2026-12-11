@@ -40,15 +40,6 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "d68134a336c06415a953b3aa922d3224f902fce1",
-      "source": "ontolib/knowledgegraph.py",
-      "destination": "ontautology_shared/_onto/knowledgegraph.py",
-      "blob_sha": "d989b4f08e4c876c621987ca8d9b72d84fccba19",
-      "sha256": "4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3"
-    },
-    {
-      "repository": "myon-bioinformatics/ONTO",
-      "ref": "main",
       "commit": "b1fab16c516fa211a07ee14a9d9a0511015a2c45",
       "source": "LICENSE",
       "destination": "ontautology_shared/_onto/LICENSE",

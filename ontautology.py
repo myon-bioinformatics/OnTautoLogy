@@ -3,7 +3,7 @@
 The name: take an ontology up to the level of a tautology. A statement starts as a guess, becomes something
 seen, and only at the top is true whatever the data — a proof. The standalone core knows no repository
 and fetches nothing. Generic graph cycles and key selection belong to ONTO; the installed CLI
-uses its pinned sources under ontautology_shared/_onto.
+uses the canonical ONTO package for graph algorithms and pinned vocabulary/exchange sources.
 
 1. Core — logic any such graph needs, on plain dicts and lists.
      check  reach  why  order  ladder
@@ -1186,7 +1186,8 @@ def main(argv=None, *, commands=(), load=None):
         elif args.command == "graph":
             answer = ontautology_graphs.execute(args, read_evidence_input)
         elif args.command == "mermaid":
-            from ontautology_shared._onto import knowledgegraph
+            from ontautology_shared import knowledgegraph_provider
+            knowledgegraph = knowledgegraph_provider()
             if args.file.suffix.lower() == ".json" or ".jsonl#" in str(args.file) or str(args.file) == "-":
                 data = _read_json(args.file)
                 if data.get("schema") == CONCEPT_SCHEMA:
@@ -1222,7 +1223,8 @@ def main(argv=None, *, commands=(), load=None):
                 answer = [why(edges, node) for node in args.terms]
                 look = any(not found["rows"] for found in answer)
             elif args.command == "cycles":
-                from ontautology_shared._onto import knowledgegraph
+                from ontautology_shared import knowledgegraph_provider
+                knowledgegraph = knowledgegraph_provider()
 
                 answer = knowledgegraph.relation_cycles([e for e in edges if not args.terms or e["kind"] in args.terms])
                 look = bool(answer)

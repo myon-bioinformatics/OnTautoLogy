@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 
 from ontautology import reach
-from ontautology_shared._onto.knowledgegraph import relation_cycles
+from ontautology_shared import knowledgegraph_provider
+
+relation_cycles = knowledgegraph_provider().relation_cycles
 
 FIXTURE = Path(__file__).with_name("kg-p01.json")
 

@@ -16,7 +16,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import ontautology as ot
-from ontautology_shared._onto.knowledgegraph import build_graph
+from ontautology_shared import knowledgegraph_provider
+
+build_graph = knowledgegraph_provider().build_graph
 
 SCHEMA = "ironmate-xml-diff/1"
 MAX_RECEIPTS = 64

@@ -1,5 +1,6 @@
 """Run with an installed copy of ontautology, from any checkout."""
-from ontautology_shared._onto import knowledgegraph, ontology
+from ontolib import knowledgegraph
+from ontautology_shared._onto import ontology
 
 # The consumer defines its vocabulary and stable IDs. Edges point from parent to child.
 vocabulary = {"narrower": (["Category"], "Category")}

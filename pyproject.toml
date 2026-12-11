@@ -8,7 +8,8 @@ version = "0.1.0"
 description = "Cross-repository knowledge graph: core walks and a time-scoped PR audit"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+# Existing first-party provider, now installed directly rather than copied.
+dependencies = ["onto-shared @ git+https://github.com/myon-bioinformatics/ONTO.git@d68134a336c06415a953b3aa922d3224f902fce1"]
 
 [project.optional-dependencies]
 exchange = ["rdflib>=7", "neo4j>=5"]
