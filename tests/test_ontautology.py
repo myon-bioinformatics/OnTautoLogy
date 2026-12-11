@@ -64,6 +64,42 @@ class EvidenceInput(unittest.TestCase):
             ot.parse_evidence_json('[]')
 
 
+class CanonicalEvidenceInput(unittest.TestCase):
+    def test_file_provenance_and_strict_plain_json(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.json"
+            raw = b'{"edges": []}\r\n'
+            path.write_bytes(raw)
+            result, evidence = ot.read_evidence_input(path, "graph")
+            self.assertEqual(result, {"edges": []})
+            self.assertEqual(evidence, {"path": path.as_posix(), "role": "graph",
+                                        "sha256": hashlib.sha256(raw).hexdigest()})
+            for bad in (b'{"edges":[],"edges":[]}', b'{"x":Infinity}', b'{"x":1e999}'):
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    ot._read_json(path)
+
+    def test_core_help_does_not_import_graph_providers(self):
+        import subprocess
+        script = str(Path(__file__).resolve().parents[1] / "ontautology.py")
+        code = ("import sys,runpy; sys.path.insert(0,sys.argv[1]); "
+                "import ontautology as ot; "
+                "assert ot.main(['order','-']) == 0; "
+                "assert 'tautolib.ontautology_graphs' not in sys.modules; "
+                "assert 'ontautology_shared.xprobe' not in sys.modules; "
+                "assert 'ontautology_shared.gh_identity' not in sys.modules")
+        done = subprocess.run([sys.executable, "-I", "-S", "-c", code, str(Path(script).parent)],
+                              input=b'{"edges":[],"nodes":[]}', capture_output=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        shown = subprocess.run([sys.executable, "-S", script, "--help"], capture_output=True)
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn(b"graph", shown.stdout)
+        graph_help = subprocess.run([sys.executable, "-S", script, "graph", "--help"], capture_output=True)
+        self.assertEqual(graph_help.returncode, 0, graph_help.stderr)
+        self.assertIn(b"collapse", graph_help.stdout)
+
+
 class JsonTransport(unittest.TestCase):
     script = Path(__file__).resolve().parent.parent / 'ontautology.py'
 

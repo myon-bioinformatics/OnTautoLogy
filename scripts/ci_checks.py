@@ -111,7 +111,7 @@ def _cmd_wait_query_engines(args: argparse.Namespace) -> int:
 
 def _cmd_append_summary(args: argparse.Namespace) -> int:
     res = cli_args.run_command(
-        cli_args.Command([sys.executable, str(ROOT / "tautolib/knowledgegraph.py"), args.graph]),
+        cli_args.Command([sys.executable, str(ROOT / "ontautology.py"), "mermaid", args.graph]),
         cwd=ROOT,
         capture=True,
     )
@@ -311,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     p_wait.add_argument("--interval", type=float, default=3.0)
     p_wait.set_defaults(func=_cmd_wait_query_engines)
 
-    p_sum = sub.add_parser("append-summary", help="Run tautolib/knowledgegraph.py and append output to GITHUB_STEP_SUMMARY")
+    p_sum = sub.add_parser("append-summary", help="Run ontautology.py mermaid and append output to GITHUB_STEP_SUMMARY")
     p_sum.add_argument("--graph", required=True)
     p_sum.set_defaults(func=_cmd_append_summary)
 

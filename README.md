@@ -141,9 +141,8 @@ flowchart LR
 ```
 ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。汎用循環検出とキー判定は固定 ONTO ソースを使用）
 tautolib/               📦 内部サブ機能モジュール群
-  ontautology_graphs.py 🕸️ 汎用グラフ（畳み込み・独立閉路・単一障害点・最小被覆・近い識別子・first-parent）
+  ontautology_graphs.py 🕸️ グラフ証拠アダプター（ONTO演算・論理的反例・報告）
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
-  knowledgegraph.py     🕸️ OTL の概念・RDF 描画アダプター（CLI）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
 tools/
   tautology.py          🧩⚖️ 第二弾の判定（規則・可逆な定義・真理値表）、証明の段までの距離
@@ -203,19 +202,19 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 
 ## 🕸️ 汎用のグラフ手続き
 
-辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れは `tautolib/ontautology_graphs.py` にあります。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
+辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を固定済み `ontautology_shared/_onto/knowledgegraph.py` から呼びます。[ONTO #94](https://github.com/myon-bioinformatics/ONTO/pull/94) の相互辺畳み込み・推移辺欠落探索も同じ提供元に委譲し、元の辺出現・順序キー・メタデータは保持します。最小集合被覆は [PythDRagoras #139](https://github.com/myon-bioinformatics/PythDRagoras/pull/139) の `ontautology_shared/pyth_conditions.py` に固定した `set_cover_min` を直接利用し、OTL の探索実装は削除しました。近似重複候補は [xprobe #157](https://github.com/myon-bioinformatics/xprobe/pull/157) の `identifier_collision_groups`、first-parent の履歴・遅れは [gh_identity #189](https://github.com/myon-bioinformatics/gh_identity/pull/189) の `first_parent_lag` / `load_first_parent` に委譲します。両提供元は `ontautology_shared/` にバイト一致で固定し、MIT LICENSE は両者と同一の既存ルート LICENSE を保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
-各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
+グラフ用の実行入口は `ontautology.py graph` に集約しました。旧 `tautolib/ontautology_graphs.py` の直接 CLI は廃止し、同ファイルは証拠アダプターとして利用します。JSON 入力は本体の厳格な証拠パーサーに統一し、重複キー・非有限数値を拒否します。各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
 ```sh
-python -S tautolib/ontautology_graphs.py collapse graph.json directions.json
-python -S tautolib/ontautology_graphs.py basis graph.json --json
-python -S tautolib/ontautology_graphs.py cycle graph.json
-python -S tautolib/ontautology_graphs.py transitive graph.json
-python -S tautolib/ontautology_graphs.py spof graph.json rootA rootB
-python -S tautolib/ontautology_graphs.py cover cover.json
-python -S tautolib/ontautology_graphs.py near graph.json
-python -S tautolib/ontautology_graphs.py lag --repo . --ref main --sha <pinned>
+python -S ontautology.py graph collapse graph.json directions.json
+python -S ontautology.py graph basis graph.json --json
+python -S ontautology.py graph cycle graph.json
+python -S ontautology.py graph transitive graph.json
+python -S ontautology.py graph spof graph.json rootA rootB
+python -S ontautology.py graph cover cover.json
+python -S ontautology.py graph near graph.json
+python -S ontautology.py graph lag --repo . --ref main --sha <pinned>
 ```
 
 - `collapse` は `mutual` または `undirected` の関係について、`a→b` と `b→a` を `a≤b` 側に畳みます。両方向があるときは逆向きを本数にかかわらず落とします（`a→b` が1本、`b→a` が2本なら `a→b` が1本残ります）。`a≤b` 側の多重辺は残します。長さ2の往復を独立閉路に数えないためです。`forward` と `directed`、および向きの指定が無い関係はそのまま残します。自己ループは対ではないので残します。`counts.edges` が入力の本数、`counts.collapsed_edges` が畳んだあとの本数です。
@@ -225,9 +224,9 @@ python -S tautolib/ontautology_graphs.py lag --repo . --ref main --sha <pinned>
 - `spof` は与えた根からの即時支配点（Cooper–Harvey–Kennedy）と、無向グラフの関節点を返します。各ノードは、それを除くと根から届かなくなるノードの数で順位が付きます。届いていなかったノードは 0 です。根は引数か `OTL_ROOTS`（カンマ区切り）です。
 - `cover` は小さい候補集合を厳密に解きます。全体を覆えるときは最小個数で、同点はソートした名前の combinations の先頭です。全体を覆えないときは、覆えた要素が最も多い組です。候補が `--limit`（既定 18。18 個までは厳密、19 個から貪欲）を超えると貪欲法に切り替え、`method` が `greedy` になります。各候補には、それだけが覆う要素も付きます。
 - `near` はノード ID と関係名を、casefold、Unicode NFC、末尾の `.git`、先頭と末尾の `/`、camelCase と snake_case（`dependsOn` と `depends_on`）の違いだけでまとめます。報告だけで、統合はしません。`folded` は常に false で、どの正規化が必要だったかを `normalizations` に残します。
-- `lag` はローカルな git リポジトリで、ブランチの first-parent 上でピンした SHA より後にあるコミット数と、そのうちのマージ数を数えます。ピンが first-parent の鎖に無いとき（squash で消えたコミットや、側枝のコミット）はエラーです。`git rev-list --first-parent` と `git rev-parse` だけを使い、ネットワークには出ません。パス・参照・SHA は引数か `OTL_GIT_REPO` / `OTL_GIT_REF` / `OTL_GIT_SHA` です。このコマンドの sha256 は、読んだ first-parent 一覧のバイト列です。
+- `lag` はローカルな git リポジトリで、ブランチの first-parent 上でピンした SHA より後にあるコミット数と、そのうちのマージ数を数えます。ピンが first-parent の鎖に無いとき（squash で消えたコミットや、側枝のコミット）はエラーです。gh_identity の読み取り専用 Git 基盤で参照先のコミットを固定し、`git rev-list --first-parent` と `git rev-parse` を使います。置換参照・遅延取得を無効化し、容量・時間上限を超えたり連続性が不明だったりする履歴は成功扱いしません。ネットワークには出ません。パス・参照・SHA は引数か `OTL_GIT_REPO` / `OTL_GIT_REF` / `OTL_GIT_SHA` です。このコマンドの sha256 は、読んだ first-parent 一覧のバイト列です。
 
-Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness`、`transitivity_witness`、`single_points_of_failure`、`set_cover_min`、`near_duplicates`、`first_parent_lag` を直接呼べます。
+Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness`、`transitivity_witness`、`single_points_of_failure`、`set_cover_min`、`near_duplicates`、`first_parent_lag` の既存CLI用APIを呼べます。グラフの汎用演算は ONTO、有限集合の被覆は PythDRagoras、識別子候補の検出は xprobe、Git 履歴は gh_identity の責務です。
 
 ## 経路
 
@@ -988,10 +987,10 @@ Actions の `graph-exports` Artifact に保存する。保持期間はリポジ�
 出力した Markdown を Mermaid 対応ビューアで開く。
 
 ```sh
-uv run --extra exchange python tautolib/knowledgegraph.py examples/K001-night-db.ttl > graph.md
+uv run --extra exchange python ontautology.py mermaid examples/K001-night-db.ttl > graph.md
 ```
 
-`knowledgegraph.py` は RDF の主語・目的語をノード、述語を矢印に写す。
+ONTO の `rdf_graph_mermaid` は RDF の主語・目的語をノード、述語を矢印に写す。
 図表をまとめた HTML レポートや SVG 出力は DRAgoWing の担当とする。
 
 読み込み（import、SPARQL 照会、Mermaid 表示）は Turtle (`.ttl`)、N-Triples
@@ -1005,21 +1004,21 @@ ID と述語は RDF の N3 表記を使い、リテラルの型と言語を保�
 
 #### 第一弾〜第三弾を同じ表示器で見る
 
-`tautolib/knowledgegraph.py` は保存したグラフを Mermaid Markdown に写す。
+`ontautology.py mermaid` は保存したグラフを固定版 ONTO に渡して Mermaid Markdown を返す。
 JSON の表示は Python 標準ライブラリだけで動く。`--focus` にノード ID を渡すと、
 そのノードと直接つながる辺だけが図に入る。以下は checkout のルートで実行する。
 
 ```sh
 # 第一弾：既存の監査から Aoi に直接つながる関係を表示
 python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o audit.json
-python -S tautolib/knowledgegraph.py audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
+python -S ontautology.py mermaid audit.json --focus repo:myon-bioinformatics/Aoi > audit.md
 
 # 第二弾：コーパスに登録された「連絡」と概念の関係を表示
-python -S tautolib/knowledgegraph.py examples/concepts.jsonl#concepts-20261115 --focus elem:連絡 > concepts.md
+python -S ontautology.py mermaid examples/concepts.jsonl#concepts-20261115 --focus elem:連絡 > concepts.md
 
 # 第三弾：K001〜K004 の候補・人の判断・未登録要素と状態を表示
 python -S tools/tautology.py cases examples/concepts.jsonl#concepts-20261115 --graph -o cases.json
-python -S tautolib/knowledgegraph.py cases.json > cases.md
+python -S ontautology.py mermaid cases.json > cases.md
 ```
 
 第三弾の `cases --graph` は既存の評価結果から表示用のノード・辺を作る。
@@ -1033,18 +1032,17 @@ OTL をインストールした Python から次の入口を使う。TOO など�
 
 ```python
 from ontautology_shared._onto import ontology, knowledgegraph
-from tautolib.knowledgegraph import graph_mermaid
 
 findings = ontology.violations(graph, vocabulary)
 cycles = knowledgegraph.relation_cycles(graph["edges"])
-diagram = graph_mermaid(graph, focus="A")
+diagram = knowledgegraph.graph_mermaid(graph, focus="A")
 ```
 
 [実行例](examples/shared_taxonomy.py) は親 B・C から子 A への分類を定義し、同じデータで
 語彙と循環を検査して Mermaid 図を作る。追加の Python 依存は不要。CI は wheel をクリーンな環境に
 インストールしてこの例を実行する。TOO・TOL で共通 API のみを使う場合は ONTO の版を指定し、
 `import ontology` と `import knowledgegraph` で直接利用できる。
-OTL 固有の概念・RDF 描画は `tautolib/knowledgegraph.py` に集約し、語彙・一般グラフ演算は固定版 ONTO を直接利用する。
+OTL 固有の概念データは本体の `concept_edges` で投影し、JSON・RDF 描画は固定版 ONTO を直接利用する。独立した描画アダプターは廃止した。
 
 ### 弾別のTurtleと関係図
 

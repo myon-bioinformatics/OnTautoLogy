@@ -21,7 +21,6 @@ sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
 from ontautology_shared._onto import knowledgegraph, ontology  # noqa: E402
-from tautolib import knowledgegraph as otl_graph  # noqa: E402
 from tools import tautology  # noqa: E402
 
 
@@ -89,8 +88,17 @@ class OneWayDependency(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertNotIn("gh_audit", imports)
                 self.assertIsNone(re.search(r"\b(?:from|import) tools\b", imports))
-                if path in (ROOT / "tautolib/predicate_logic.py", ROOT / "tautolib/ontautology_graphs.py"):
-                    # Both are independent of the graph core and all checkout discovery.
+                if path == ROOT / "tautolib/predicate_logic.py":
+                    self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
+                elif path == ROOT / "tautolib/ontautology_graphs.py":
+                    # Only explicit pinned provider imports are allowed.
+                    providers = ("from ontautology_shared._onto import knowledgegraph as shared",
+                                 "from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
+                                 "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min",
+                                 "from ontautology_shared.xprobe import identifier_collision_groups")
+                    for provider in providers:
+                        self.assertEqual(imports.splitlines().count(provider), 1)
+                        imports = imports.replace(provider, "")
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/approval.py":
                     # Approval uses the packaged providers independently of the CLI core.
@@ -102,14 +110,11 @@ class OneWayDependency(unittest.TestCase):
 
     def test_retired_wrappers_are_absent(self):
         for path in ("tools/ontology.py", "tools/knowledgegraph.py", "tautolib/ontology.py",
-                     "tautolib/onto_path.py", "conftest.py"):
+                     "tautolib/onto_path.py", "tautolib/knowledgegraph.py", "conftest.py"):
             self.assertFalse((ROOT / path).exists(), path)
-        self.assertFalse(hasattr(otl_graph, "turtle_mermaid"))
-        self.assertFalse(hasattr(otl_graph, "relation_cycles"))
-        self.assertFalse(hasattr(otl_graph, "topological_order"))
 
     def test_every_public_name_is_callable(self):
-        for module in (ga, knowledgegraph, ontology, otl_graph, tautology):
+        for module in (ga, knowledgegraph, ontology, tautology):
             for name in (name for name in module.__all__ if not name.isupper()):  # upper case: a vocabulary, not a call
                 with self.subTest(module=module.__name__, name=name):
                     self.assertTrue(callable(getattr(module, name)))
@@ -920,18 +925,29 @@ class CasesTests(unittest.TestCase):
 
     def test_stage_views(self):
         from test_ontautology import run_cli
-        diagram = ROOT / "tautolib/knowledgegraph.py"
+        diagram = ROOT / "ontautology.py"
         corpus = ROOT / "examples/concepts.jsonl#concepts-20261115"
         audit = run_cli(ROOT / "tautolib/gh_audit.py", "audit", str(ROOT / "examples/audit-20261114.json"))
         self.assertEqual(audit.returncode, 0, audit.stderr)
-        first = run_cli(diagram, "-", "--focus", "repo:myon-bioinformatics/Aoi", data=audit.stdout.decode())
-        second = run_cli(diagram, str(corpus), "--focus", "elem:連絡")
+        first = run_cli(diagram, "mermaid", "-", "--focus", "repo:myon-bioinformatics/Aoi", data=audit.stdout.decode())
+        second = run_cli(diagram, "mermaid", str(corpus), "--focus", "elem:連絡")
+        expected = knowledgegraph.graph_mermaid(ot.concept_edges(ot._read_json(corpus)), focus="elem:連絡")
+        self.assertEqual(second.stdout.decode(), expected)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "diagram.md"
+            isolated = subprocess.run(
+                [sys.executable, "-I", "-S", str(diagram), "mermaid", str(corpus), "--focus", "elem:連絡", "-o", str(output)],
+                capture_output=True,
+            )
+            self.assertEqual(isolated.returncode, 0, isolated.stderr)
+            self.assertEqual(isolated.stdout, b"")
+            self.assertEqual(output.read_text(encoding="utf-8"), expected)
         for result, relation in ((first, "belongsTo"), (second, "hasElement")):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(relation, result.stdout.decode())
         cases = run_cli(ROOT / "tools/tautology.py", "cases", str(corpus), "--graph")
         self.assertEqual(cases.returncode, 2, cases.stderr)
-        third = run_cli(diagram, "-", data=cases.stdout.decode())
+        third = run_cli(diagram, "mermaid", "-", data=cases.stdout.decode())
         self.assertEqual(third.returncode, 0, third.stderr)
         for label in ("confirmed", "disputed", "pending", "judged", "hypothesis", "holds true", "to_model"):
             self.assertIn(label, third.stdout.decode())

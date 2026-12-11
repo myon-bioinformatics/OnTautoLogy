@@ -1,4 +1,4 @@
-"""Generic graph algorithms: behavior, CLI, mutations, and full branch coverage."""
+"""Graph evidence adapters and pinned ONTO regressions, CLI, mutations and adapter coverage."""
 import contextlib
 import hashlib
 import io
@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from branch_trace import BranchTrace, executable_lines, read_trace, static_arcs, trace_command
@@ -19,11 +20,14 @@ sys.path.insert(0, str(ROOT))
 
 
 from tautolib import load_vendored
+from ontautology_shared import gh_identity, pyth_conditions, xprobe
 
 
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 
 _TARGET = str((ROOT / "tautolib/ontautology_graphs.py").resolve())
+_ENTRY = str(ROOT / "ontautology.py")
+import ontautology as ot
 _TRACE = BranchTrace([_TARGET])
 _TRACE.start()
 from tautolib import ontautology_graphs as graphs  # noqa: E402
@@ -45,7 +49,7 @@ def invoke(argv, stdin=b""):
     wrapper = io.TextIOWrapper(io.BytesIO(stdin), encoding="utf-8")
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
         with patch.object(sys, "stdin", wrapper):
-            code = graphs.main(list(argv))
+            code = ot.main(["graph", *argv])
     return code, stdout.getvalue(), stderr.getvalue()
 
 
@@ -385,9 +389,9 @@ class FailureTests(unittest.TestCase):
         )
         idom = {"a": "a", "b": "a", "c": "b", "d": "c"}
         index = {"a": 0, "b": 1, "c": 2, "d": 3}
-        self.assertEqual(graphs._intersect("a", "a", idom, index), "a")
-        self.assertEqual(graphs._intersect("a", "d", idom, index), "a")
-        self.assertEqual(graphs._intersect("d", "a", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("a", "a", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("a", "d", idom, index), "a")
+        self.assertEqual(graphs.shared._intersect("d", "a", idom, index), "a")
 
     def test_a_revision_and_random_graphs_agree_with_removal(self):
         revision = [edge("k", source, target) for source, target in _REVISION_EDGES]
@@ -663,11 +667,11 @@ class LagTests(unittest.TestCase):
             graphs.load_first_parent(str(repo), "main", "")
         with self.assertRaisesRegex(ValueError, "pinned sha"):
             graphs.load_first_parent(str(repo), "main", None)
-        with self.assertRaisesRegex(ValueError, "git exited 7"):
-            with patch.object(graphs.subprocess, "run", return_value=subprocess.CompletedProcess([], 7, "", "")):
-                graphs._git(repo, "rev-parse", "HEAD")
-        with self.assertRaisesRegex(ValueError, "fatal|not a git"):
-            graphs._git(Path(tempfile.gettempdir()), "rev-parse", "--verify", "definitely-missing")
+        with self.assertRaisesRegex(gh_identity.GitInspectionError, "git exited"):
+            graphs.load_first_parent(str(repo), "definitely-missing", shas["e"])
+        self.assertIs(graphs.first_parent_lag, gh_identity.first_parent_lag)
+        self.assertIs(graphs.load_first_parent, gh_identity.load_first_parent)
+        self.assertIs(graphs.identifier_collision_groups, xprobe.identifier_collision_groups)
 
 
 class CliTests(unittest.TestCase):
@@ -764,7 +768,7 @@ class CliTests(unittest.TestCase):
         missing = folder / "missing.json"
         code, out, err = invoke(["basis", str(missing)])
         self.assertEqual(code, 1)
-        self.assertIn("ontautology-graphs:", err)
+        self.assertIn("ontautology:", err)
         code, out, err = invoke(["cover", str(graph)])
         self.assertEqual(code, 1)
         self.assertIn("universe and sets", err)
@@ -785,13 +789,19 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("dominator: z", out)
         with self.assertRaises(SystemExit):
             with contextlib.redirect_stderr(io.StringIO()):
-                graphs.main(["basis"])
-        with patch.object(Path, "read_bytes", return_value=None):
-            with self.assertRaises(AttributeError):
-                graphs._read_input(graph, "graph")
-        with patch.object(graphs.json, "loads", side_effect=TypeError("boom")):
-            with self.assertRaises(TypeError):
-                graphs._read_input(graph, "graph")
+                ot.main(["graph", "basis"])
+        for bad, message in ((b'{"edges":[],"edges":[]}', "duplicate JSON key"),
+                             (b'{"edges":[],"x":NaN}', "nonfinite JSON value"),
+                             (b'{"edges":[],"x":1e999}', "nonfinite JSON value")):
+            with self.subTest(message=message):
+                code, out, err = invoke(["basis", "-", "--json"], bad)
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn(message, err)
+        raw = graph.read_bytes()
+        code, out, err = invoke(["basis", "-", "--json"], raw)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["provenance"]["inputs"][0],
+                         {"path": "-", "role": "graph", "sha256": hashlib.sha256(raw).hexdigest()})
 
     def test_lag_reads_args_or_environment_and_the_script_entrypoint(self):
         repo, shas = LagTests.history(self)
@@ -814,20 +824,23 @@ class CliTests(unittest.TestCase):
             code, out, err = invoke(["lag", "--ref", "main"])
         self.assertEqual(code, 0, err)
         self.assertIn("commits: 0", out)
+        code, out, err = invoke(["lag", "--repo", str(repo), "--ref", "definitely-missing", "--sha", shas["e"]])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("git exited", err)
         with patch.dict(os.environ, {}, clear=True):
             code, out, err = invoke(["lag"])
         self.assertEqual(code, 1)
         self.assertIn("OTL_GIT_REPO", err)
-        script = str(ROOT / "tautolib/ontautology_graphs.py")
+        script = _ENTRY
         done = run_cli(
-            script, "basis", str(repo / "a.txt"),
+            script, "graph", "basis", str(repo / "a.txt"),
             python_options=("-S",),
         )
         self.assertEqual(done.returncode, 1)
-        self.assertIn("ontautology-graphs:", done.stderr)
+        self.assertIn("ontautology:", done.stderr)
         payload = graph_of([edge("k", "a", "b")])
         shown = run_cli(
-            script, "basis", "-", "--json",
+            script, "graph", "basis", "-", "--json",
             python_options=("-S",), stdin=json.dumps(payload),
         )
         self.assertEqual(shown.returncode, 0, shown.stderr)
@@ -1082,6 +1095,10 @@ print(" ".join(lines))
 class MutationTests(unittest.TestCase):
     def test_handwritten_mutations_are_killed_by_the_functional_checks(self):
         source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
+        provider_source = Path(graphs.shared.__file__).read_text(encoding="utf-8")
+        cover_source = Path(pyth_conditions.__file__).read_text(encoding="utf-8")
+        name_source = Path(xprobe.__file__).read_text(encoding="utf-8")
+        git_source = Path(gh_identity.__file__).read_text(encoding="utf-8")
 
         def load(text):
             namespace = {"__name__": "ontautology_graphs_mutant", "__file__": _TARGET}
@@ -1239,14 +1256,32 @@ class MutationTests(unittest.TestCase):
         ]
         for old, new, check in mutations:
             with self.subTest(old=old):
-                self.assertEqual(source.count(old), 1)
-                self.assertTrue(killed(source.replace(old, new, 1), check))
-                check({"collapse_reciprocal": graphs.collapse_reciprocal, "cycle_basis": graphs.cycle_basis,
-                       "single_points_of_failure": graphs.single_points_of_failure,
-                       "set_cover_min": graphs.set_cover_min, "near_duplicates": graphs.near_duplicates,
-                       "first_parent_lag": graphs.first_parent_lag,
-                       "directed_cycle_witness": graphs.directed_cycle_witness,
-                       "transitivity_witness": graphs.transitivity_witness})
+                self.assertEqual(sum(body.count(old) for body in
+                                     (source, provider_source, cover_source, name_source, git_source)), 1)
+                if old in source:
+                    self.assertTrue(killed(source.replace(old, new, 1), check))
+                elif old in cover_source:
+                    mutant = load(cover_source.replace(old, new, 1))
+                    with patch.object(graphs, "set_cover_min", mutant["set_cover_min"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                elif old in name_source:
+                    mutant = load(name_source.replace(old, new, 1))
+                    with patch.object(graphs, "identifier_collision_groups", mutant["identifier_collision_groups"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                elif old in git_source:
+                    mutant = load(git_source.replace(old, new, 1))
+                    with patch.object(graphs, "first_parent_lag", mutant["first_parent_lag"]):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                else:
+                    # Mutate the actual vendored canonical kernel, not a retired copy.
+                    mutant = SimpleNamespace(**load(provider_source.replace(old, new, 1)))
+                    with patch.object(graphs, "shared", mutant):
+                        with self.assertRaises(Exception):
+                            check(vars(graphs))
+                check(vars(graphs))
 
 
 class ZCoverageTests(unittest.TestCase):
@@ -1281,7 +1316,7 @@ class ZCoverageTests(unittest.TestCase):
         for index, argv in enumerate(commands):
             dest = Path(folder.name) / f"cli-{index}.json"
             done = subprocess.run(
-                trace_command(_TARGET, dest, [_TARGET], *argv),
+                trace_command(_ENTRY, dest, [_TARGET], "graph", *argv),
                 capture_output=True, text=True, encoding="utf-8",
             )
             self.assertEqual(done.returncode, 0, done.stderr)
@@ -1304,8 +1339,8 @@ class ZCoverageTests(unittest.TestCase):
         excluded_arcs = set()
         unexecuted_arcs = arcs - seen_arcs
         self.assertEqual(len(executed_arcs) + len(excluded_arcs) + len(unexecuted_arcs), len(arcs))
-        guard = next(number for number, line in enumerate(source.splitlines(), start=1) if line.startswith("if __name__"))
-        self.assertIn(guard, child_lines)
+        self.assertFalse(hasattr(graphs, "main"))
+        self.assertNotIn('if __name__ == "__main__":', source)
         sys.stderr.write(
             f"statements executed={len(executed)} excluded={len(excluded)} "
             f"unexecuted={len(unexecuted)} total={total}\n"

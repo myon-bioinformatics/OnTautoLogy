@@ -7,7 +7,9 @@ from collections import Counter
 from graphlib import CycleError, TopologicalSorter
 
 __all__ = ["relation_cycles", "topological_order", "rdf_graph_mermaid", "graph_mermaid", "mermaid_renderer_js",
-           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors", "numeric_index", "weighted_rms", "numeric_search"]
+           "text_grams", "vector_index", "search", "pack_vector", "unpack_vector", "neighbors", "numeric_index", "weighted_rms", "numeric_search",
+           "edge_cycle_basis", "edge_directed_cycle", "edge_dominators", "edge_articulation_points",
+           "edge_collapse_reciprocal", "edge_transitivity_witness"]
 
 
 def relation_cycles(edges, *, limit=5):
@@ -58,6 +60,487 @@ def topological_order(edges):
         ordered.extend(ready)
         sorter.done(*ready)
     return {"order": ordered, "cycle": None}
+
+
+def _occurrence_input(edges, keys):
+    """Validate generic ordered edge occurrences without deduplicating them."""
+    edges = list(edges)
+    if any(not isinstance(edge, (tuple, list)) or len(edge) != 3
+           or any(not isinstance(item, str) or not item for item in edge) for edge in edges):
+        raise ValueError("expected nonempty string (source, predicate, target) occurrences")
+    keys = [(p, s, t) for s, p, t in edges] if keys is None else list(keys)
+    if len(keys) != len(edges):
+        raise ValueError("one ordering key required per edge occurrence")
+    return edges, keys
+
+
+def edge_collapse_reciprocal(edges, directions, *, keys=None):
+    """Indices retained after folding only declared mutual/undirected relations.
+
+    Retain all low-to-high occurrences when both orientations exist; otherwise
+    retain the original orientation. Self-loops and directed relations remain.
+    Optional keys determine output order; the input rows are never modified.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    if not isinstance(directions, dict):
+        raise ValueError("directions must be an object")
+    mutual = {"mutual", "undirected"}
+    directed = {"forward", "directed"}
+    for name, direction in directions.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("direction keys must be non-empty strings")
+        if not isinstance(direction, str) or direction not in mutual | directed:
+            raise ValueError(f"unknown direction {direction!r}")
+    buckets = {}
+    kept = []
+    for index, (source, relation, target) in enumerate(edges):
+        if directions.get(relation, "directed") not in mutual or source == target:
+            kept.append(index)
+            continue
+        if source <= target:
+            low, high, side = source, target, "low"
+        else:
+            low, high, side = target, source, "high"
+        buckets.setdefault((relation, low, high), {"low": [], "high": []})[side].append(index)
+    for key in sorted(buckets):
+        bucket = buckets[key]
+        if bucket["low"] and bucket["high"]:
+            kept.extend(bucket["low"])
+        else:
+            kept.extend(bucket["low"])
+            kept.extend(bucket["high"])
+    kept.sort(key=keys.__getitem__)
+    return kept
+
+
+def edge_transitivity_witness(edges, *, keys=None):
+    """Indices of a two-step directed path missing its distinct-endpoint chord.
+
+    Return None if no such witness exists in the selected occurrence list.
+    Return-to-start paths are deliberately excluded; they are cycles, not
+    missing non-reflexive chords. Relations are not implicitly filtered.
+    Keys and original indices determine the same deterministic tie order
+    used by evidence consumers. Absence in this input is not proof of falsity.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    present = {(source, target) for source, _, target in edges}
+    by_source = _adjacency_by_source(edges)
+    winner = None
+    for index, (source, _, middle) in enumerate(edges):
+        for follow in by_source.get(middle, ()):
+            nxt = edges[follow][2]
+            if source == nxt:
+                continue
+            if (source, nxt) in present:
+                continue
+            key = (keys[index], index, keys[follow], follow)
+            if winner is None or key < winner[0]:
+                winner = (key, index, follow)
+    return None if winner is None else list(winner[1:])
+
+
+def _cycle_key(indices, keys):
+    return [keys[index] for index in indices]
+
+
+def _canonical_cycle(indices, keys):
+    sequences = (list(indices), list(reversed(indices)))
+    candidates = []
+    for sequence in sequences:
+        for offset in range(len(sequence)):
+            candidates.append(sequence[offset:] + sequence[:offset])
+    return min(candidates, key=lambda sequence: _cycle_key(sequence, keys))
+
+
+def edge_cycle_basis(edges, *, keys=None):
+    """Fundamental basis of an undirected edge-occurrence multigraph.
+
+    Each (source, predicate, target) occurrence remains distinct, including
+    reciprocal edges, parallel copies and loops. Isolated nodes do not affect
+    the basis; counts refer to incident nodes. Return original edge indices,
+    in canonical walk order, and E-V+C. Optional comparable occurrence keys
+    preserve caller-specific deterministic tie ordering without importing
+    evidence metadata into this algorithm.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    adjacent = {}
+    for index, edge in enumerate(edges):
+        source, target = edge[0], edge[2]
+        adjacent.setdefault(source, []).append((target, index))
+        if source != target:
+            adjacent.setdefault(target, []).append((source, index))
+    for node in adjacent:
+        adjacent[node].sort(key=lambda item: (item[0], keys[item[1]], item[1]))
+    used, visited, parent, parent_edge = set(), set(), {}, {}
+    found = []
+
+    def absorb(start):
+        stack = [start]
+        while True:
+            if not stack:
+                break
+            node = stack[-1]
+            stepped = False
+            for neighbor, index in adjacent[node]:
+                if index in used:
+                    continue
+                used.add(index)
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    parent[neighbor] = node
+                    parent_edge[neighbor] = index
+                    stack.append(neighbor)
+                    stepped = True
+                    break
+                cycle = []
+                if neighbor != node:
+                    current = node
+                    while True:
+                        cycle.append(parent_edge[current])
+                        current = parent[current]
+                        if current == neighbor:
+                            break
+                cycle.append(index)
+                found.append(_canonical_cycle(cycle, keys))
+                stepped = True
+                break
+            if not stepped:
+                stack.pop()
+
+    components = 0
+    for start in sorted(adjacent):
+        if start in visited:
+            continue
+        components += 1
+        visited.add(start)
+        parent[start] = None
+        absorb(start)
+    edge_count = len(edges)
+    node_count = len(adjacent)
+    independent = edge_count - node_count + components
+    found.sort(key=lambda cycle: _cycle_key(cycle, keys))
+    return {
+        "counts": {"components": components, "edges": edge_count, "nodes": node_count},
+        "cycles": found,
+        "independent_cycles": independent,
+    }
+
+
+def _adjacency_by_source(edges):
+    adjacent = {}
+    for index, edge in enumerate(edges):
+        adjacent.setdefault(edge[0], []).append(index)
+    return adjacent
+
+
+def _incoming_by_target(edges):
+    incoming = {}
+    for index, edge in enumerate(edges):
+        incoming.setdefault(edge[2], []).append(index)
+    return incoming
+
+
+def _shortest_directed_length(edges, adjacent):
+    """Fewest edges in a simple directed cycle, counting a self-loop as one."""
+    best = None
+    for start in sorted(adjacent):
+        dist = {start: 0}
+        queue = [start]
+        head = 0
+        while True:
+            if head >= len(queue):
+                break
+            node = queue[head]
+            head += 1
+            for index in adjacent.get(node, ()):
+                nxt = edges[index][2]
+                step = dist[node] + 1
+                if nxt == start:
+                    if best is None or step < best:
+                        best = step
+                    continue
+                if nxt not in dist:
+                    dist[nxt] = step
+                    queue.append(nxt)
+    return best
+
+
+def _distance_toward(edges, incoming, goal):
+    """Shortest-path distance to ``goal``, by breadth-first search on reversed edges."""
+    dist = {goal: 0}
+    queue = [goal]
+    head = 0
+    while True:
+        if head >= len(queue):
+            break
+        node = queue[head]
+        head += 1
+        for index in incoming.get(node, ()):
+            prev = edges[index][0]
+            if prev not in dist:
+                dist[prev] = dist[node] + 1
+                queue.append(prev)
+    return dist
+
+
+def _distances_toward_all(edges, incoming):
+    nodes = []
+    seen = set()
+    for edge in edges:
+        for node in (edge[0], edge[2]):
+            if node not in seen:
+                seen.add(node)
+                nodes.append(node)
+    toward = {}
+    for node in nodes:
+        toward[node] = _distance_toward(edges, incoming, node)
+    return toward
+
+
+def _girth_edge(edges, toward, length, keys):
+    """Minimum edge that lies on some simple cycle of ``length`` edges."""
+    chosen = None
+    best_rank = None
+    need = length - 1
+    for index, edge in enumerate(edges):
+        back = toward[edge[0]].get(edge[2])
+        if back is None or back != need:
+            continue
+        rank = (keys[index], index)
+        if best_rank is None or rank < best_rank:
+            best_rank = rank
+            chosen = index
+    return chosen
+
+
+def _shortest_return(edges, adjacent, toward, origin, length, keys):
+    """Lexicographically smallest shortest path from the far end back to the start."""
+    goal = edges[origin][0]
+    node = edges[origin][2]
+    indices = [origin]
+    left = length - 1
+    while True:
+        if left == 0:
+            break
+        here = toward[goal][node]
+        picked = None
+        picked_rank = None
+        for index in adjacent.get(node, ()):
+            nxt = edges[index][2]
+            dist_nxt = toward[goal].get(nxt)
+            if dist_nxt is None or dist_nxt != here - 1:
+                continue
+            rank = (keys[index], index)
+            if picked_rank is None or rank < picked_rank:
+                picked_rank = rank
+                picked = index
+        indices.append(picked)
+        node = edges[picked][2]
+        left -= 1
+    return indices
+
+
+def _directed_search(edges, adjacent, length, keys):
+    incoming = _incoming_by_target(edges)
+    toward = _distances_toward_all(edges, incoming)
+    origin = _girth_edge(edges, toward, length, keys)
+    return _shortest_return(edges, adjacent, toward, origin, length, keys)
+
+
+def edge_directed_cycle(edges, *, keys=None):
+    """Indices of a shortest simple directed cycle, or None.
+
+    Preserve occurrences and directions, prefer shortest length then the
+    least rotated sequence of (key, occurrence index). Self-loops count as
+    one and parallel forward edges alone are not a cycle. Do not enumerate
+    exponentially many tied paths.
+    """
+    edges, keys = _occurrence_input(edges, keys)
+    adjacent = _adjacency_by_source(edges)
+    length = _shortest_directed_length(edges, adjacent)
+    if length is None:
+        return None
+    return _directed_search(edges, adjacent, length, keys)
+
+
+def _occurrence_adjacency(edges):
+    outward, inward = {}, {}
+    for edge in edges:
+        outward.setdefault(edge[0], set()).add(edge[2])
+        inward.setdefault(edge[2], set()).add(edge[0])
+    return (
+        {node: sorted(values) for node, values in outward.items()},
+        {node: sorted(values) for node, values in inward.items()},
+    )
+
+
+def _reverse_postorder(start, outward):
+    seen = {start}
+    frames = {start: iter(outward.get(start, ()))}
+    active = [start]
+    post = []
+    while True:
+        if not active:
+            break
+        node = active[-1]
+        advanced = False
+        for child in frames[node]:
+            if child in seen:
+                continue
+            seen.add(child)
+            frames[child] = iter(outward.get(child, ()))
+            active.append(child)
+            advanced = True
+            break
+        if not advanced:
+            post.append(active.pop())
+    post.reverse()
+    return post
+
+
+def _intersect(left, right, idom, index):
+    while left != right:
+        while index[left] > index[right]:
+            left = idom[left]
+        while index[right] > index[left]:
+            right = idom[right]
+    return left
+
+
+def _immediate_dominators(roots, edges):
+    """Iterative Cooper–Harvey–Kennedy immediate dominators, rooted at a virtual entry."""
+    super_root = object()
+    outward, inward = _occurrence_adjacency(edges)
+    outward[super_root] = list(roots)
+    for root in roots:
+        inward[root] = [super_root, *inward.get(root, ())]
+    order = _reverse_postorder(super_root, outward)
+    index = {node: position for position, node in enumerate(order)}
+    idom = {super_root: super_root}
+    changed = True
+    while True:
+        if not changed:
+            break
+        changed = False
+        for node in order:
+            if node is super_root:
+                continue
+            ready = [item for item in inward.get(node, ()) if item in idom]
+            new_idom = ready[0]
+            for other in ready[1:]:
+                new_idom = _intersect(other, new_idom, idom, index)
+            if node not in idom or idom[node] != new_idom:
+                idom[node] = new_idom
+                changed = True
+    return {node: None if idom[node] is super_root else idom[node] for node in order if node is not super_root}
+
+
+def undirected_low_links(adj, *, blocks=False):
+    """One iterative undirected low-link traversal shared by all cut queries."""
+    rank = {n: i for i, n in enumerate(adj)}
+    discover, low, parent = {}, {}, {}
+    children = Counter()
+    points, cuts, components, edges = set(), [], [], []
+    for start in adj:
+        if start in discover:
+            continue
+        discover[start] = low[start] = len(discover)
+        if blocks and not adj[start]:
+            components.append([start])
+        stack = [(start, iter(adj[start]))]
+        while stack:
+            node, neighbors = stack[-1]
+            other = next(neighbors, None)
+            if other is None:
+                stack.pop()
+                if node not in parent:
+                    if children[node] > 1:
+                        points.add(node)
+                    continue
+                p = parent[node]
+                low[p] = min(low[p], low[node])
+                if low[node] > discover[p]:
+                    cuts.append(tuple(sorted((p, node), key=rank.__getitem__)))
+                if low[node] >= discover[p]:
+                    if p in parent:
+                        points.add(p)
+                    if blocks:
+                        vertices = set()
+                        while edges:
+                            edge = edges.pop()
+                            vertices.update(edge)
+                            if edge == (p, node):
+                                break
+                        components.append(sorted(vertices, key=rank.__getitem__))
+            elif other not in discover:
+                parent[other] = node
+                children[node] += 1
+                discover[other] = low[other] = len(discover)
+                if blocks:
+                    edges.append((node, other))
+                stack.append((other, iter(adj[other])))
+            elif parent.get(node) != other and discover[other] < discover[node]:
+                low[node] = min(low[node], discover[other])
+                if blocks:
+                    edges.append((node, other))
+    return {
+        "bridges": sorted(cuts, key=lambda e: (rank[e[0]], rank[e[1]])),
+        "articulation_points": [n for n in adj if n in points],
+        "biconnected_components": sorted(components, key=lambda group: [rank[n] for n in group]),
+    }
+
+
+def edge_dominators(edges, roots, *, nodes=()):
+    """Multi-entry immediate dominators and affected reachable vertices.
+
+    A virtual entry connects all declared roots. Return the idom mapping
+    (None for a vertex immediately dominated by the virtual entry), dominated
+    sets including the vertex itself, and separately unreachable vertices.
+    Repeated edges do not affect reachability. Explicit isolated roots count.
+    """
+    edges, _ = _occurrence_input(edges, None)
+    if isinstance(roots, (str, bytes)) or isinstance(nodes, (str, bytes)):
+        raise ValueError("roots and nodes must be collections of IDs")
+    roots, nodes = list(roots), list(nodes)
+    if not roots or any(not isinstance(n, str) or not n for n in roots + nodes):
+        raise ValueError("nonempty string roots and node IDs required")
+    roots = sorted(set(roots))
+    declared = set(nodes) | set(roots) | {n for s, _, t in edges for n in (s, t)}
+    idom = _immediate_dominators(roots, edges)
+    children = {node: [] for node in idom}
+    for node, parent in idom.items():
+        if parent is not None:
+            children[parent].append(node)
+    # Iterative postorder, no recursive depth limit.
+    dominated = {}
+    stack = [(node, False) for node, parent in idom.items() if parent is None]
+    while stack:
+        node, visited = stack.pop()
+        if visited:
+            dominated[node] = sorted([node, *(n for child in children[node]
+                                              for n in dominated[child])])
+        else:
+            stack.append((node, True))
+            stack.extend((child, False) for child in children[node])
+    return {"immediate_dominators": idom, "dominated": dominated,
+            "unreachable": sorted(declared - idom.keys())}
+
+
+def edge_articulation_points(edges, *, nodes=()):
+    """Articulation vertices of the simple undirected occurrence projection."""
+    edges, _ = _occurrence_input(edges, None)
+    if isinstance(nodes, (str, bytes)):
+        raise ValueError("nodes must be a collection of IDs")
+    adj = {n: set() for n in nodes}
+    if any(not isinstance(n, str) or not n for n in adj):
+        raise ValueError("nonempty string node IDs required")
+    for s, _, t in edges:
+        adj.setdefault(s, set())
+        adj.setdefault(t, set())
+        if s != t:
+            adj[s].add(t)
+            adj[t].add(s)
+    return sorted(undirected_low_links(adj)["articulation_points"])
 
 
 def rdf_graph_mermaid(graph, *, focus=None):
