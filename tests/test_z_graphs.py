@@ -26,6 +26,8 @@ from ontautology_shared import gh_identity, pyth_conditions, xprobe
 run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 
 _TARGET = str((ROOT / "tautolib/ontautology_graphs.py").resolve())
+_ENTRY = str(ROOT / "ontautology.py")
+import ontautology as ot
 _TRACE = BranchTrace([_TARGET])
 _TRACE.start()
 from tautolib import ontautology_graphs as graphs  # noqa: E402
@@ -47,7 +49,7 @@ def invoke(argv, stdin=b""):
     wrapper = io.TextIOWrapper(io.BytesIO(stdin), encoding="utf-8")
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
         with patch.object(sys, "stdin", wrapper):
-            code = graphs.main(list(argv))
+            code = ot.main(["graph", *argv])
     return code, stdout.getvalue(), stderr.getvalue()
 
 
@@ -766,7 +768,7 @@ class CliTests(unittest.TestCase):
         missing = folder / "missing.json"
         code, out, err = invoke(["basis", str(missing)])
         self.assertEqual(code, 1)
-        self.assertIn("ontautology-graphs:", err)
+        self.assertIn("ontautology:", err)
         code, out, err = invoke(["cover", str(graph)])
         self.assertEqual(code, 1)
         self.assertIn("universe and sets", err)
@@ -787,13 +789,19 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("dominator: z", out)
         with self.assertRaises(SystemExit):
             with contextlib.redirect_stderr(io.StringIO()):
-                graphs.main(["basis"])
-        with patch.object(Path, "read_bytes", return_value=None):
-            with self.assertRaises(AttributeError):
-                graphs._read_input(graph, "graph")
-        with patch.object(graphs.json, "loads", side_effect=TypeError("boom")):
-            with self.assertRaises(TypeError):
-                graphs._read_input(graph, "graph")
+                ot.main(["graph", "basis"])
+        for bad, message in ((b'{"edges":[],"edges":[]}', "duplicate JSON key"),
+                             (b'{"edges":[],"x":NaN}', "nonfinite JSON value"),
+                             (b'{"edges":[],"x":1e999}', "nonfinite JSON value")):
+            with self.subTest(message=message):
+                code, out, err = invoke(["basis", "-", "--json"], bad)
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn(message, err)
+        raw = graph.read_bytes()
+        code, out, err = invoke(["basis", "-", "--json"], raw)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["provenance"]["inputs"][0],
+                         {"path": "-", "role": "graph", "sha256": hashlib.sha256(raw).hexdigest()})
 
     def test_lag_reads_args_or_environment_and_the_script_entrypoint(self):
         repo, shas = LagTests.history(self)
@@ -816,20 +824,23 @@ class CliTests(unittest.TestCase):
             code, out, err = invoke(["lag", "--ref", "main"])
         self.assertEqual(code, 0, err)
         self.assertIn("commits: 0", out)
+        code, out, err = invoke(["lag", "--repo", str(repo), "--ref", "definitely-missing", "--sha", shas["e"]])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("git exited", err)
         with patch.dict(os.environ, {}, clear=True):
             code, out, err = invoke(["lag"])
         self.assertEqual(code, 1)
         self.assertIn("OTL_GIT_REPO", err)
-        script = str(ROOT / "tautolib/ontautology_graphs.py")
+        script = _ENTRY
         done = run_cli(
-            script, "basis", str(repo / "a.txt"),
+            script, "graph", "basis", str(repo / "a.txt"),
             python_options=("-S",),
         )
         self.assertEqual(done.returncode, 1)
-        self.assertIn("ontautology-graphs:", done.stderr)
+        self.assertIn("ontautology:", done.stderr)
         payload = graph_of([edge("k", "a", "b")])
         shown = run_cli(
-            script, "basis", "-", "--json",
+            script, "graph", "basis", "-", "--json",
             python_options=("-S",), stdin=json.dumps(payload),
         )
         self.assertEqual(shown.returncode, 0, shown.stderr)
@@ -1305,7 +1316,7 @@ class ZCoverageTests(unittest.TestCase):
         for index, argv in enumerate(commands):
             dest = Path(folder.name) / f"cli-{index}.json"
             done = subprocess.run(
-                trace_command(_TARGET, dest, [_TARGET], *argv),
+                trace_command(_ENTRY, dest, [_TARGET], "graph", *argv),
                 capture_output=True, text=True, encoding="utf-8",
             )
             self.assertEqual(done.returncode, 0, done.stderr)
@@ -1328,8 +1339,8 @@ class ZCoverageTests(unittest.TestCase):
         excluded_arcs = set()
         unexecuted_arcs = arcs - seen_arcs
         self.assertEqual(len(executed_arcs) + len(excluded_arcs) + len(unexecuted_arcs), len(arcs))
-        guard = next(number for number, line in enumerate(source.splitlines(), start=1) if line.startswith("if __name__"))
-        self.assertIn(guard, child_lines)
+        self.assertFalse(hasattr(graphs, "main"))
+        self.assertNotIn('if __name__ == "__main__":', source)
         sys.stderr.write(
             f"statements executed={len(executed)} excluded={len(excluded)} "
             f"unexecuted={len(unexecuted)} total={total}\n"

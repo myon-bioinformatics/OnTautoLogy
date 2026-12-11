@@ -1,6 +1,6 @@
 [
   {"source": "ontautology.py", "cli": [[]]},
-  {"source": "tautolib/ontautology_graphs.py", "cli": [[]]},
+  {"source": "tautolib/ontautology_graphs.py"},
   {"source": "tautolib/gh_audit.py", "cli": [[]]},
   {"source": "tools/tautology.py", "cli": [[]]},
   {"source": "tautolib/knowledgegraph.py", "cli": [[]]},
