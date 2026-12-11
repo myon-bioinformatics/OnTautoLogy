@@ -1,6 +1,7 @@
 """回帰確認。CI が TOO/TOL から得た集計は、Pages が読む wave-profiles.json と一致する。"""
-import argparse
-import json
+import argparse, json, sys
+from difflib import unified_diff
+from itertools import islice
 from pathlib import Path
 
 here = Path(__file__).parent
@@ -59,6 +60,12 @@ waves = report["waves"]
 for wave_name, wave in waves.items():
     require_tol_document(wave_name, wave)
 if report != published:
+    # The frozen report contains only public example data. Show a bounded
+    # canonical diff to distinguish provenance drift from changed metrics.
+    def lines(document):
+        return json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2).splitlines(keepends=True)
+    changes = unified_diff(lines(published), lines(report), fromfile="published", tofile="observed")
+    sys.stderr.writelines(islice(changes, 240))
     raise SystemExit("集計が examples/wave-profiles.json と一致しません")
 assert waves["audit"]["classes"]["dependency"]["edges"] == 13
 concepts = waves["concepts"]["classes"]
