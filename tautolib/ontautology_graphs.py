@@ -12,16 +12,8 @@ sha256 of every input path. ``--json`` is shorthand for ``--format json``.
 """
 from __future__ import annotations
 
-import argparse
-import hashlib
-import json
-import os
-import sys
+import json, os
 from pathlib import Path
-
-# Direct CLI execution must find the same pinned provider as package imports.
-if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ontautology_shared._onto import knowledgegraph as shared
 from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent
@@ -33,7 +25,7 @@ TOOL_NAME = "ontautology-graphs"
 __all__ = [
     "collapse_reciprocal", "cycle_basis", "directed_cycle_witness", "transitivity_witness",
     "single_points_of_failure", "set_cover_min", "near_duplicates", "names_from_graph",
-    "first_parent_lag", "load_first_parent", "main",
+    "first_parent_lag", "load_first_parent", "register_commands", "execute",
 ]
 
 
@@ -241,29 +233,6 @@ def names_from_graph(graph):
 # ---------------------------------------------------------------- command line
 
 
-def _one_stdin(paths):
-    if sum(str(path) == "-" for path in paths) > 1:
-        raise ValueError("stdin '-' may be used only once per command")
-
-
-def _read_input(path, role):
-    if str(path) == "-":
-        data = sys.stdin.buffer.read()
-        shown = "-"
-    else:
-        data = Path(path).read_bytes()
-        shown = Path(path).as_posix()
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError as error:
-        raise ValueError(f"{role} is not utf-8") from error
-    try:
-        parsed = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise ValueError(f"{role} is not json") from error
-    return parsed, {"path": shown, "role": role, "sha256": hashlib.sha256(data).hexdigest()}
-
-
 def _document(command, result, inputs, parameters=None):
     provenance = {"inputs": inputs}
     if parameters:
@@ -415,26 +384,25 @@ def _render(document):
     return "\n".join(_header(document) + _RENDER[document["command"]](document["result"])) + "\n"
 
 
-def _cmd_collapse(args):
-    _one_stdin((args.graph, args.directions))
-    graph, graph_record = _read_input(args.graph, "graph")
-    directions, direction_record = _read_input(args.directions, "directions")
+def _cmd_collapse(args, read_input):
+    graph, graph_record = read_input(args.graph, "graph")
+    directions, direction_record = read_input(args.directions, "directions")
     result = collapse_reciprocal(_graph_edges(graph), directions)
     return _document("collapse", result, [graph_record, direction_record])
 
 
-def _cmd_basis(args):
-    graph, record = _read_input(args.graph, "graph")
+def _cmd_basis(args, read_input):
+    graph, record = read_input(args.graph, "graph")
     return _document("basis", cycle_basis(graph), [record])
 
 
-def _cmd_cycle(args):
-    graph, record = _read_input(args.graph, "graph")
+def _cmd_cycle(args, read_input):
+    graph, record = read_input(args.graph, "graph")
     return _document("cycle", directed_cycle_witness(graph), [record])
 
 
-def _cmd_transitive(args):
-    graph, record = _read_input(args.graph, "graph")
+def _cmd_transitive(args, read_input):
+    graph, record = read_input(args.graph, "graph")
     return _document("transitive", transitivity_witness(_graph_edges(graph)), [record])
 
 
@@ -447,23 +415,23 @@ def _roots_from(args):
     return roots
 
 
-def _cmd_spof(args):
+def _cmd_spof(args, read_input):
     roots = _roots_from(args)
-    graph, record = _read_input(args.graph, "graph")
+    graph, record = read_input(args.graph, "graph")
     result = single_points_of_failure(graph, roots)
     return _document("spof", result, [record], {"roots": " ".join(result["roots"])})
 
 
-def _cmd_cover(args):
-    payload, record = _read_input(args.cover, "cover")
+def _cmd_cover(args, read_input):
+    payload, record = read_input(args.cover, "cover")
     if not isinstance(payload, dict) or "universe" not in payload or "sets" not in payload:
         raise ValueError("cover input needs universe and sets")
     result = set_cover_min(payload["universe"], payload["sets"], limit=args.limit)
     return _document("cover", result, [record], {"limit": str(args.limit)})
 
 
-def _cmd_near(args):
-    graph, record = _read_input(args.graph, "graph")
+def _cmd_near(args, read_input):
+    graph, record = read_input(args.graph, "graph")
     nodes, relations = names_from_graph(graph)
     return _document("near", near_duplicates(nodes, relations), [record])
 
@@ -477,7 +445,7 @@ def _from_env(value, env_name):
     raise ValueError(f"required input is missing ({env_name})")
 
 
-def _cmd_lag(args):
+def _cmd_lag(args, read_input):
     repo = _from_env(args.repo, "OTL_GIT_REPO")
     ref = _from_env(args.ref, "OTL_GIT_REF")
     pinned = _from_env(args.sha, "OTL_GIT_SHA")
@@ -501,16 +469,11 @@ _COMMANDS = {
 def _add_format(parser):
     parser.add_argument("--format", choices=("text", "json"),help="text or json")
     parser.add_argument("--json", action="store_true", help="shorthand for --format json")
-    parser.add_argument("-o", "--output", type=Path,help="write here instead of stdout")
 
 
-def main(argv=None):
-    """0 = answered, 1 = the input cannot be read or does not satisfy the command."""
-    parser = argparse.ArgumentParser(
-        prog="ontautology-graphs",
-        description="collapse · basis · cycle · transitive · spof · cover · near · lag",
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
+def register_commands(parser):
+    """Declare graph-specific arguments on the single product CLI."""
+    commands = parser.add_subparsers(dest="graph_command", required=True)
     collapse = commands.add_parser("collapse", help="fold mutual or undirected reciprocal edges")
     collapse.add_argument("graph", type=Path,help="graph JSON, or - for stdin")
     collapse.add_argument("directions", type=Path,help="JSON object of relation directions, or - for stdin")
@@ -540,19 +503,13 @@ def main(argv=None):
     lag.add_argument("--ref", default="",help="branch to walk (default: $OTL_GIT_REF)")
     lag.add_argument("--sha", default="",help="pinned commit SHA (default: $OTL_GIT_SHA)")
     _add_format(lag)
+    return commands.choices.values()
+
+
+def execute(args, read_input):
+    """Produce a graph evidence document; root CLI owns dispatch and output."""
     try:
-        args = parser.parse_args(argv)
-        document = _COMMANDS[args.command](args)
-        text = _render(document) if _selected_format(args) == "text" else _dump(document)
-        if args.output:
-            args.output.write_text(text, encoding="utf-8")
-        else:
-            sys.stdout.write(text)
-    except (OSError, ValueError, TypeError, GitInspectionError) as error:
-        print(f"ontautology-graphs: {error}", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+        document = _COMMANDS[args.graph_command](args, read_input)
+    except GitInspectionError as error:
+        raise ValueError(str(error)) from error
+    return _render(document) if _selected_format(args) == "text" else _dump(document)

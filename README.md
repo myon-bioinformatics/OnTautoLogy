@@ -205,17 +205,17 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 
 辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を固定済み `ontautology_shared/_onto/knowledgegraph.py` から呼びます。[ONTO #94](https://github.com/myon-bioinformatics/ONTO/pull/94) の相互辺畳み込み・推移辺欠落探索も同じ提供元に委譲し、元の辺出現・順序キー・メタデータは保持します。最小集合被覆は [PythDRagoras #139](https://github.com/myon-bioinformatics/PythDRagoras/pull/139) の `ontautology_shared/pyth_conditions.py` に固定した `set_cover_min` を直接利用し、OTL の探索実装は削除しました。近似重複候補は [xprobe #157](https://github.com/myon-bioinformatics/xprobe/pull/157) の `identifier_collision_groups`、first-parent の履歴・遅れは [gh_identity #189](https://github.com/myon-bioinformatics/gh_identity/pull/189) の `first_parent_lag` / `load_first_parent` に委譲します。両提供元は `ontautology_shared/` にバイト一致で固定し、MIT LICENSE は両者と同一の既存ルート LICENSE を保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
-各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
+グラフ用の実行入口は `ontautology.py graph` に集約しました。旧 `tautolib/ontautology_graphs.py` の直接 CLI は廃止し、同ファイルは証拠アダプターとして利用します。JSON 入力は本体の厳格な証拠パーサーに統一し、重複キー・非有限数値を拒否します。各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
 ```sh
-python -S tautolib/ontautology_graphs.py collapse graph.json directions.json
-python -S tautolib/ontautology_graphs.py basis graph.json --json
-python -S tautolib/ontautology_graphs.py cycle graph.json
-python -S tautolib/ontautology_graphs.py transitive graph.json
-python -S tautolib/ontautology_graphs.py spof graph.json rootA rootB
-python -S tautolib/ontautology_graphs.py cover cover.json
-python -S tautolib/ontautology_graphs.py near graph.json
-python -S tautolib/ontautology_graphs.py lag --repo . --ref main --sha <pinned>
+python -S ontautology.py graph collapse graph.json directions.json
+python -S ontautology.py graph basis graph.json --json
+python -S ontautology.py graph cycle graph.json
+python -S ontautology.py graph transitive graph.json
+python -S ontautology.py graph spof graph.json rootA rootB
+python -S ontautology.py graph cover cover.json
+python -S ontautology.py graph near graph.json
+python -S ontautology.py graph lag --repo . --ref main --sha <pinned>
 ```
 
 - `collapse` は `mutual` または `undirected` の関係について、`a→b` と `b→a` を `a≤b` 側に畳みます。両方向があるときは逆向きを本数にかかわらず落とします（`a→b` が1本、`b→a` が2本なら `a→b` が1本残ります）。`a≤b` 側の多重辺は残します。長さ2の往復を独立閉路に数えないためです。`forward` と `directed`、および向きの指定が無い関係はそのまま残します。自己ループは対ではないので残します。`counts.edges` が入力の本数、`counts.collapsed_edges` が畳んだあとの本数です。
