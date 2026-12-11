@@ -153,6 +153,24 @@
       "destination": "AGENTS.md",
       "blob_sha": "c314c08772e825dec8a92dc118cd19342b2fe90f",
       "sha256": "e7e8bf417ba537a0f0cbe7cb83ec4d4735f44955f3b03673f442bf6fae305371"
+    },
+    {
+      "repository": "myon-bioinformatics/xprobe",
+      "ref": "main",
+      "commit": "c88b704d9614bba887c36736419cdb108cd9a721",
+      "source": "xprobe.py",
+      "destination": "ontautology_shared/xprobe.py",
+      "blob_sha": "2d82d39ccd6bfbbbf42a87cb8f5b985040198479",
+      "sha256": "3041b347d367e64c851cb71f2c50c830f0db6522d4523589f0fe12958e15dcb7"
+    },
+    {
+      "repository": "myon-bioinformatics/gh_identity",
+      "ref": "main",
+      "commit": "26271b1847d7a88fe9a294eedc52e988bfff9b5b",
+      "source": "gh_identity.py",
+      "destination": "ontautology_shared/gh_identity.py",
+      "blob_sha": "f861197fa182976f8944250b0052044c770c7c33",
+      "sha256": "d09aa1328f70d7938777b584caee4ee664adb05fe3adf21cb13e88a1a0c2aa71"
     }
   ]
 }

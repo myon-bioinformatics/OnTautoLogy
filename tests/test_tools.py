@@ -92,9 +92,11 @@ class OneWayDependency(unittest.TestCase):
                 if path == ROOT / "tautolib/predicate_logic.py":
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/ontautology_graphs.py":
-                    # The exact locked ONTO provider is the only allowed product import.
+                    # Only explicit pinned provider imports are allowed.
                     providers = ("from ontautology_shared._onto import knowledgegraph as shared",
-                                 "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min")
+                                 "from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
+                                 "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min",
+                                 "from ontautology_shared.xprobe import identifier_collision_groups")
                     for provider in providers:
                         self.assertEqual(imports.splitlines().count(provider), 1)
                         imports = imports.replace(provider, "")
