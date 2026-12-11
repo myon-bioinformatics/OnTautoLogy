@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
-from ontautology_shared._onto import knowledgegraph, ontology  # noqa: E402
+from ontautology_shared._onto import graph_algorithms, knowledgegraph, ontology  # noqa: E402
 from tools import tautology  # noqa: E402
 
 
@@ -92,7 +92,7 @@ class OneWayDependency(unittest.TestCase):
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/ontautology_graphs.py":
                     # Only explicit pinned provider imports are allowed.
-                    providers = ("from ontautology_shared._onto import knowledgegraph as shared",
+                    providers = ("from ontautology_shared._onto import graph_algorithms as shared",
                                  "from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
                                  "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min",
                                  "from ontautology_shared.xprobe import identifier_collision_groups")
@@ -113,8 +113,15 @@ class OneWayDependency(unittest.TestCase):
                      "tautolib/onto_path.py", "tautolib/knowledgegraph.py", "conftest.py"):
             self.assertFalse((ROOT / path).exists(), path)
 
+    def test_occurrence_algorithms_have_only_new_vendor_owner(self):
+        for name in ("edge_cycle_basis", "edge_directed_cycle", "edge_dominators",
+                     "edge_articulation_points", "edge_collapse_reciprocal",
+                     "edge_transitivity_witness"):
+            self.assertIn(name, graph_algorithms.__all__)
+            self.assertFalse(hasattr(knowledgegraph, name))
+
     def test_every_public_name_is_callable(self):
-        for module in (ga, knowledgegraph, ontology, tautology):
+        for module in (ga, graph_algorithms, knowledgegraph, ontology, tautology):
             for name in (name for name in module.__all__ if not name.isupper()):  # upper case: a vocabulary, not a call
                 with self.subTest(module=module.__name__, name=name):
                     self.assertTrue(callable(getattr(module, name)))

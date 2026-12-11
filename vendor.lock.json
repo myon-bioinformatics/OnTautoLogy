@@ -40,11 +40,20 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "d68134a336c06415a953b3aa922d3224f902fce1",
+      "commit": "230907688311dc15c07e550b7d7289167e118948",
       "source": "ontolib/knowledgegraph.py",
       "destination": "ontautology_shared/_onto/knowledgegraph.py",
-      "blob_sha": "d989b4f08e4c876c621987ca8d9b72d84fccba19",
-      "sha256": "4d05f3e8d11c3707f1f160ba21b7d0d5737c8ac06162b3fa75d2bc8169344bb3"
+      "blob_sha": "840b393db7313d30ea076bc528dc57026d4ff8cb",
+      "sha256": "be62c74888e311c018207cb7c2da996ed2f4d225c9498c876afce89679dcaffe"
+    },
+    {
+      "repository": "myon-bioinformatics/ONTO",
+      "ref": "main",
+      "commit": "230907688311dc15c07e550b7d7289167e118948",
+      "source": "ontolib/graph_algorithms.py",
+      "destination": "ontautology_shared/_onto/graph_algorithms.py",
+      "blob_sha": "b066981891b244d804ac78df2e054c637073a3b0",
+      "sha256": "97c0fc4375af6d664f85a154722b7e1fcf1a9687c8e9b8a2c6314485684ee9f4"
     },
     {
       "repository": "myon-bioinformatics/ONTO",

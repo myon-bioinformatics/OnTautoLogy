@@ -15,7 +15,7 @@ from __future__ import annotations
 import json, os
 from pathlib import Path
 
-from ontautology_shared._onto import knowledgegraph as shared
+from ontautology_shared._onto import graph_algorithms as shared
 from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent
 from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
 from ontautology_shared.xprobe import identifier_collision_groups
