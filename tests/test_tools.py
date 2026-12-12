@@ -113,10 +113,10 @@ class OneWayDependency(unittest.TestCase):
                      "tautolib/onto_path.py", "tautolib/knowledgegraph.py", "conftest.py"):
             self.assertFalse((ROOT / path).exists(), path)
 
-    def test_occurrence_algorithms_have_only_new_vendor_owner(self):
+    def test_graph_algorithms_have_only_new_vendor_owner(self):
         for name in ("edge_cycle_basis", "edge_directed_cycle", "edge_dominators",
                      "edge_articulation_points", "edge_collapse_reciprocal",
-                     "edge_transitivity_witness"):
+                     "edge_transitivity_witness", "relation_cycles", "topological_order"):
             self.assertIn(name, graph_algorithms.__all__)
             self.assertFalse(hasattr(knowledgegraph, name))
 
@@ -129,11 +129,11 @@ class OneWayDependency(unittest.TestCase):
 
 class TopologicalOrderTests(unittest.TestCase):
     def test_sources_precede_targets(self):
-        self.assertEqual(knowledgegraph.topological_order([edge("a", "b"), edge("b", "c")]),
+        self.assertEqual(graph_algorithms.topological_order([edge("a", "b"), edge("b", "c")]),
                          {"order": ["a", "b", "c"], "cycle": None})
 
     def test_diamond_includes_every_node_once(self):
-        result = knowledgegraph.topological_order([edge("a", "b"), edge("a", "c"), edge("b", "d"), edge("c", "d")])
+        result = graph_algorithms.topological_order([edge("a", "b"), edge("a", "c"), edge("b", "d"), edge("c", "d")])
         self.assertIsNone(result["cycle"])
         order = result["order"]
         self.assertEqual(sorted(order), ["a", "b", "c", "d"])
@@ -141,12 +141,12 @@ class TopologicalOrderTests(unittest.TestCase):
             self.assertLess(order.index(before), order.index(after))
 
     def test_cycle_clears_the_order(self):
-        result = knowledgegraph.topological_order([edge("a", "b"), edge("b", "a")])
+        result = graph_algorithms.topological_order([edge("a", "b"), edge("b", "a")])
         self.assertEqual(result["order"], [])
         self.assertEqual(result["cycle"][0], result["cycle"][-1])
 
     def test_edges_without_kind_are_accepted(self):
-        self.assertEqual(knowledgegraph.topological_order([{"source": "a", "target": "b"}])["order"], ["a", "b"])
+        self.assertEqual(graph_algorithms.topological_order([{"source": "a", "target": "b"}])["order"], ["a", "b"])
 
 
 class OntologyTests(unittest.TestCase):

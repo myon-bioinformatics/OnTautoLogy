@@ -1222,9 +1222,9 @@ def main(argv=None, *, commands=(), load=None):
                 answer = [why(edges, node) for node in args.terms]
                 look = any(not found["rows"] for found in answer)
             elif args.command == "cycles":
-                from ontautology_shared._onto import knowledgegraph
+                from ontautology_shared._onto import graph_algorithms
 
-                answer = knowledgegraph.relation_cycles([e for e in edges if not args.terms or e["kind"] in args.terms])
+                answer = graph_algorithms.relation_cycles([e for e in edges if not args.terms or e["kind"] in args.terms])
                 look = bool(answer)
             elif args.command == "order":
                 answer = order([e for e in edges if not args.terms or e["kind"] in args.terms], nodes=() if args.terms else nodes or ())
