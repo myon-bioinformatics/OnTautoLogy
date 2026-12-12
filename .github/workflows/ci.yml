@@ -271,6 +271,7 @@ jobs:
       log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}
       expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('["junit-py3.15/junit.xml","junit-ironmate-py3.12/ironmate-py3.12.xml"{0}{1}]', needs.redis.result != 'skipped' && ',"junit-redis/redis.xml"' || '', needs.graph-exchange.result != 'skipped' && ',"junit-graph-exchange-py3.12/graph-exchange.xml","junit-graph-exchange-py3.15/graph-exchange.xml"' || '') }}
       artifact-pattern: "junit-*"
+      transport-artifacts: ${{ needs.graph-exchange.result != 'skipped' && '["graph-exports/neo4j-arcade-neo4j.json","graph-exports/arcade-neo4j-arcade.json"]' || '[]' }}
       output-artifact: failure-identity
 
   # 🔁 own sources follow main: on schedule, take main of own repositories and push to main
