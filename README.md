@@ -343,7 +343,7 @@ flowchart TD
 | ⚖️ `tautology.py` | `holds` `judge` `rules` `holdout` `guess` `guess_report` `wobble` `cases` `equivalent` | 規則での判定・定義・初見とマスクでの評価・当てっこ・名前の表記揺れ・観測した事例と判断・真理値表（CLI あり） | ➖ |
 | ✅ `tautology.py` | `standing` `gaps` `entailed` | 定義が立つ段・証明未満の辺 | 監査の辺が立つ段・証明未満の辺 |
 | 📚 `ontology.py` | `classes` `violations` `identity` | 鍵に昇格できる属性の組（種差と同じ考え方） | 語彙の検査（`validate` が使う）・クラス一覧 |
-| 🕸️ `knowledgegraph.py` | `relation_cycles` `topological_order` | ➖ | 親の `fleet_records` / `vendor_fleet_plan` と同じ名前・形 |
+| 🕸️ `graph_algorithms.py` | `relation_cycles` `topological_order` | ➖ | 親の `fleet_records` / `vendor_fleet_plan` と同じ名前・形 |
 
 ## 📊 例データでの結果を並べて見る
 
@@ -717,7 +717,7 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 | `check(edges, nodes=None)` | 形の崩れ、未知の basis、存在しない参照、同じ記録・同じ時刻の主張で中身が違うもの。直さず報告する |
 | `reach(edges, start)` | 変更が届く先。深さ・経路・その辺。DAG を仮定しない |
 | `why(edges, node)` | 判断が拠っているもの。`cut` は深さ制限で読み残したこと |
-| `knowledgegraph.relation_cycles(edges)`（ONTO） | 循環の代表例。報告するだけで止めない |
+| `graph_algorithms.relation_cycles(edges)`（ONTO） | 循環の代表例。報告するだけで止めない |
 | `order(edges, nodes=())` | 「先に必要」の辺から、並行できる組を順に返す（graphlib）。循環とその下流は `blocked`、残りは順序を出す |
 | `ladder(edges)` | 段ごと・種類ごとの本数 |
 | `ontology.key_report(items, candidates)`（ONTO） | 属性の組が鍵になるか: `key` / `repeat` / `collides` / `incomplete` |
@@ -1031,10 +1031,10 @@ OTL をインストールした Python から次の入口を使う。TOO など�
 [ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py`・`ontolib/knowledgegraph.py`・`ontolib/graph_algorithms.py` が共通実装の正本。構造演算は graph_algorithms、辞書形式・描画は knowledgegraph を利用します。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
-from ontautology_shared._onto import ontology, knowledgegraph
+from ontautology_shared._onto import ontology, knowledgegraph, graph_algorithms
 
 findings = ontology.violations(graph, vocabulary)
-cycles = knowledgegraph.relation_cycles(graph["edges"])
+cycles = graph_algorithms.relation_cycles(graph["edges"])
 diagram = knowledgegraph.graph_mermaid(graph, focus="A")
 ```
 

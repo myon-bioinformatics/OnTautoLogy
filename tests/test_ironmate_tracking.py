@@ -8,7 +8,7 @@ from contextlib import redirect_stderr
 import io
 
 import ontautology as ot
-from ontautology_shared._onto import knowledgegraph
+from ontautology_shared._onto import graph_algorithms
 from examples.ironmate_tracking import duplication_graph, main, tracking_graph
 
 
@@ -44,7 +44,7 @@ class TrackingTests(unittest.TestCase):
         self.assertFalse(graph["complete_change_reports"])
         self.assertTrue(observations[-1]["truncated"])
         self.assertEqual(ot.check(graph["edges"], [n["id"] for n in graph["nodes"]]), [])
-        self.assertEqual(knowledgegraph.relation_cycles(graph["edges"]), [])
+        self.assertEqual(graph_algorithms.relation_cycles(graph["edges"]), [])
         # The existing graph consumer boundary accepts this shape without
         # inventing classification or dependency relationships.
         from examples.sibling_format import project
@@ -117,7 +117,7 @@ class TrackingTests(unittest.TestCase):
         by_scope = {(n["member"], n["native_id"]): n["id"] for n in copies}
         self.assertEqual(relations[by_scope[(a,4)]], by_scope[(a,3)])
         self.assertNotEqual(relations[by_scope[(a,3)]], relations[by_scope[(b,3)]])
-        self.assertEqual(knowledgegraph.relation_cycles(graph["edges"]), [])
+        self.assertEqual(graph_algorithms.relation_cycles(graph["edges"]), [])
         self.assertIn("output package bytes", graph["not_verified"])
         for position, mutation in ((1, {"member": a}), (1, {"source_document_sha256": "b"*64}),
                                    (2, {"new_id": 3}), (2, {"rule": 0}),
