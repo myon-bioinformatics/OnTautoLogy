@@ -22,8 +22,8 @@
     ],
     "ok": true,
     "onto": {
-      "path": "onto/ontolib/knowledgegraph.py",
-      "sha256": "be62c74888e311c018207cb7c2da996ed2f4d225c9498c876afce89679dcaffe"
+      "path": "onto/ontolib/graph_algorithms.py",
+      "sha256": "8f581a9359f49a1c0fde1f79f2b3b3b1277289479bdc2c791d35c1c6372fafee"
     },
     "tool": "taxontoy",
     "version": "0.6.0",
