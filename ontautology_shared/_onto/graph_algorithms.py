@@ -2159,6 +2159,10 @@ def _match_graphs(pattern, target, *, predicates, induced, match_types, max_stat
         return None
     if not pattern.nodes:
         return {}
+    # A full bijection preserves the total number of selected labelled edges.
+    # Reject this necessary invariant before consuming the search-state budget.
+    if full and sum(map(len, left.values())) != sum(map(len, right.values())):
+        return None
     empty = frozenset()
 
     def pair_matches(a, b, x, y):
@@ -2177,7 +2181,9 @@ def _match_graphs(pattern, target, *, predicates, induced, match_types, max_stat
     ro, ri = signatures(target.nodes, right)
     candidates = {a: [x for x in target.nodes
                       if (not match_types or pattern.nodes[a]["type"] == target.nodes[x]["type"])
-                      and lo[a] <= ro[x] and li[a] <= ri[x] and pair_matches(a, a, x, x)]
+                      and ((lo[a] == ro[x] and li[a] == ri[x]) if full
+                           else (lo[a] <= ro[x] and li[a] <= ri[x]))
+                      and pair_matches(a, a, x, x)]
                   for a in pattern.nodes}
     order = sorted(pattern.nodes, key=lambda n: (len(candidates[n]), -lo[n].total()-li[n].total()))
     mapping, used, states = {}, set(), 0
