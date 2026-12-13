@@ -161,8 +161,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, upload)
-        lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
-        self.assertIn("--python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml", lineage)
+        lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage and dependency cover on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
+        self.assertIn("--python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests --junitxml=reports/ironmate-py3.12.xml", lineage)
         upload = lineage.split("name: Preserve Ironmate lineage JUnit (including failed tests)", 1)[1]
         for expected in ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}",
                          "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
