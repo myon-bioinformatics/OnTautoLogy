@@ -141,6 +141,41 @@ class NodeEntry(unittest.TestCase):
 
 
 class SharedJUnitHandoffTests(unittest.TestCase):
+    def _assert_lineage_handoff(self, job):
+        # Match the producer command and artifact contract, not display labels.
+        command = "uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests tests/test_wave_relations.py::CheckWaveReportTests tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises --junitxml=reports/ironmate-py3.12.xml"
+        steps = job.split("\n      - ")
+        producers = [step for step in steps if "        run: " + command in step.splitlines()]
+        uploads = [step for step in steps if "          name: junit-ironmate-py3.12" in step.splitlines()]
+        self.assertEqual(len(producers), 1, "expected one Python 3.12 JUnit producer")
+        self.assertEqual(len(uploads), 1, "expected one Python 3.12 JUnit upload")
+        self.assertLess(steps.index(producers[0]), steps.index(uploads[0]))
+        self.assertIn("if: steps.paths.outputs.docs_only != 'true'", producers[0])
+        for expected in ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}",
+                         "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
+                         "if-no-files-found: error", "retention-days: 14"):
+            self.assertIn(expected, uploads[0])
+
+    def test_lineage_handoff_survives_step_display_name_mutation(self):
+        import re
+
+        job = fleet.workflow_job(ROOT, "test")
+        renamed = re.sub(r"(?m)^      - name: .+$", "      - name: Renamed display label", job)
+        self.assertNotEqual(job, renamed)
+        self._assert_lineage_handoff(job)
+        self._assert_lineage_handoff(renamed)
+        for old, new in (
+                (" tests/test_z_graphs.py::CoverTests", ""),
+                (" tests/test_wave_relations.py::CheckWaveReportTests", ""),
+                (" tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises", ""),
+                ("path: reports/ironmate-py3.12.xml", "path: reports/unrelated.xml"),
+                ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}", "if: false")):
+            with self.subTest(removed_contract=old):
+                mutated = renamed.replace(old, new)
+                self.assertNotEqual(renamed, mutated)
+                with self.assertRaises(AssertionError):
+                    self._assert_lineage_handoff(mutated)
+
     def test_junit_preserves_source_redis_graph_and_intentional_skips(self):
         for job_id, command, artifact, path, upload_gate in (
             ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}"),
@@ -161,13 +196,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, upload)
-        lineage = fleet.workflow_job(ROOT, "test").split("name: Verify Ironmate lineage on Python 3.12", 1)[1].split("name: Run tests with native JUnit", 1)[0]
-        self.assertIn("--python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml", lineage)
-        upload = lineage.split("name: Preserve Ironmate lineage JUnit (including failed tests)", 1)[1]
-        for expected in ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}",
-                         "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
-                         "if-no-files-found: error", "retention-days: 14"):
-            self.assertIn(expected, upload)
+        self._assert_lineage_handoff(fleet.workflow_job(ROOT, "test"))
         self.assertIn("docs_only: ${{ steps.paths.outputs.docs_only }}", fleet.workflow_job(ROOT, "test"))
         graph = fleet.workflow_job(ROOT, "graph-exchange")
         self.assertIn("OTL_EXPORT_DIR: graph-exports", graph)

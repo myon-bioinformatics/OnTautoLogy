@@ -1,5 +1,5 @@
 """回帰確認。CI が TOO/TOL から得た集計は、Pages が読む wave-profiles.json と一致する。"""
-import argparse, json, sys
+import argparse, hashlib, json, sys
 from difflib import unified_diff
 from itertools import islice
 from pathlib import Path
@@ -7,7 +7,9 @@ from pathlib import Path
 here = Path(__file__).parent
 _parser = argparse.ArgumentParser(description=__doc__)
 _parser.add_argument("report", type=Path, help="JSON report the CI built from TOO/TOL")
-report = json.loads(_parser.parse_args().report.read_text(encoding="utf-8"))
+_parser.add_argument("--live-onto-source", type=Path, help="Verify current ONTO source separately from the frozen report")
+args = _parser.parse_args()
+report = json.loads(args.report.read_text(encoding="utf-8"))
 published = json.loads((here / "wave-profiles.json").read_text(encoding="utf-8"))
 CLASS_KEYS = {
     "edges", "incident_nodes", "multiple_sources", "sample_cycles",
@@ -59,12 +61,31 @@ require_taxontoy(report["taxontoy"])
 waves = report["waves"]
 for wave_name, wave in waves.items():
     require_tol_document(wave_name, wave)
-if report != published:
+expected = published
+if args.live_onto_source is not None:
+    # This mode is only for the explicit follow-main check. Verify the actual
+    # checked-out source, not a digest copied from the report. Do not rewrite
+    # the frozen publication or relax any other input, path, or result field.
+    try:
+        source_digest = hashlib.sha256(args.live_onto_source.read_bytes()).hexdigest()
+    except OSError as error:
+        raise SystemExit(f"ONTO source unavailable: {error}") from error
+    observed = report["taxontoy"]["onto"]["sha256"]
+    if observed != source_digest:
+        raise SystemExit("ONTO source sha256 mismatch")
+    original = published["taxontoy"]["onto"]["sha256"]
+    if original != source_digest:
+        print(f"ONTO live source: {original} -> {source_digest} (frozen report unchanged)", file=sys.stderr)
+        expected = {**published, "taxontoy": {
+            **published["taxontoy"],
+            "onto": {**published["taxontoy"]["onto"], "sha256": source_digest},
+        }}
+if report != expected:
     # The frozen report contains only public example data. Show a bounded
     # canonical diff to distinguish provenance drift from changed metrics.
     def lines(document):
         return json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2).splitlines(keepends=True)
-    changes = unified_diff(lines(published), lines(report), fromfile="published", tofile="observed")
+    changes = unified_diff(lines(expected), lines(report), fromfile="expected", tofile="observed")
     sys.stderr.writelines(islice(changes, 240))
     raise SystemExit("集計が examples/wave-profiles.json と一致しません")
 assert waves["audit"]["classes"]["dependency"]["edges"] == 13
