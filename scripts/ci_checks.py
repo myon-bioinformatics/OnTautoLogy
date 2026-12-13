@@ -180,8 +180,18 @@ def _cmd_build_pages(_args: argparse.Namespace) -> int:
     return 0
 
 
-def _build_wave_report(input_path, out_path: Path, *, env=None) -> int:
-    """Generate the report once, then run the authoritative frozen-profile gate."""
+def _check_wave_report(path: Path, *, live_onto=False) -> int:
+    argv = [sys.executable, "-S", str(ROOT / "examples/check_wave_report.py")]
+    if live_onto:
+        argv.extend(["--live-onto-source", str(ROOT / "onto/ontolib/graph_algorithms.py")])
+    result = cli_args.run_command(
+        cli_args.Command([*argv, str(path)]), cwd=ROOT, capture=False,
+    )
+    return int(result.returncode if result.returncode is not None else 1)
+
+
+def _build_wave_report(input_path, out_path: Path, *, env=None, live_onto=False) -> int:
+    """Generate once, then check the frozen or explicit follow-main contract."""
     gen_res = cli_args.run_command(
         cli_args.Command([sys.executable, "-S", str(ROOT / "examples/wave_relations.py"), str(input_path)]),
         cwd=ROOT,
@@ -194,16 +204,11 @@ def _build_wave_report(input_path, out_path: Path, *, env=None) -> int:
         return int(gen_res.returncode or 1)
     out_path.write_text(gen_res.stdout or "", encoding="utf-8")
 
-    check_res = cli_args.run_command(
-        cli_args.Command([sys.executable, "-S", str(ROOT / "examples/check_wave_report.py"), str(out_path)]),
-        cwd=ROOT,
-        capture=False,
-    )
-    return int(check_res.returncode if check_res.returncode is not None else 1)
+    return _check_wave_report(out_path, live_onto=live_onto)
 
 
 def _cmd_build_wave_report(args: argparse.Namespace) -> int:
-    return _build_wave_report(args.input, Path(args.output))
+    return _build_wave_report(args.input, Path(args.output), live_onto=True)
 
 
 def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
@@ -274,13 +279,9 @@ def _cmd_verify_wave_delta(args: argparse.Namespace) -> int:
     if report_path.read_bytes() != restored_path.read_bytes():
         raise SystemExit("restored wave report differs from original")
 
-    chk_res = cli_args.run_command(
-        cli_args.Command([sys.executable, "-S", str(ROOT / "examples/check_wave_report.py"), str(restored_path)]),
-        cwd=ROOT,
-        capture=False,
-    )
-    if chk_res.returncode != 0:
-        return int(chk_res.returncode or 1)
+    checked = _check_wave_report(restored_path, live_onto=True)
+    if checked != 0:
+        return checked
 
     if update_path.stat().st_size < report_path.stat().st_size:
         output_path = os.environ.get("GITHUB_OUTPUT")

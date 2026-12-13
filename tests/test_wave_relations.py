@@ -4,6 +4,7 @@
 check_wave_report.py が公開 JSON と完全照合する。ここはパスの切り方、
 CLI の失敗、辺数が合わないときの停止、公開 JSON の回帰を見る。
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -175,6 +176,62 @@ class CheckWaveReportTests(unittest.TestCase):
         self.assertIn("一致しません", bad.stderr + bad.stdout)
 
 
+    def test_live_onto_source_allows_only_verified_digest_drift(self):
+        script = ROOT / "examples/check_wave_report.py"
+        published = ROOT / "examples/wave-profiles.json"
+        original = published.read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "graph_algorithms.py"
+            source.write_bytes(b"# changed source for receipt regression\n")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            path = root / "report.json"
+
+            def check(report, live_source=None):
+                path.write_text(json.dumps(report), encoding="utf-8")
+                args = [str(path)]
+                if live_source is not None:
+                    args.extend(["--live-onto-source", str(live_source)])
+                result = run_cli(script, *args, python_options=("-S",))
+                self.assertEqual(published.read_bytes(), original)
+                return result
+
+            frozen = json.loads(original)
+            self.assertNotEqual(frozen["taxontoy"]["onto"]["sha256"], digest)
+            self.assertEqual(check(frozen).returncode, 0)
+            observed = json.loads(original)
+            observed["taxontoy"]["onto"]["sha256"] = digest
+            self.assertNotEqual(check(observed).returncode, 0)
+            live = check(observed, source)
+            self.assertEqual(live.returncode, 0, live.stderr)
+            self.assertIn("frozen report unchanged", live.stderr)
+            stale = check(frozen, source)
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("ONTO source sha256 mismatch", stale.stderr)
+            missing = check(observed, root / "missing.py")
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("ONTO source unavailable", missing.stderr)
+            for label, keys, value in (
+                    ("metric", ("waves", "audit", "classes", "dependency", "edges"), 0),
+                    ("path", ("taxontoy", "onto", "path"), "different.py"),
+                    ("other digest", ("waves", "audit", "provenance", "graph", "sha256"), "0" * 64)):
+                with self.subTest(label=label):
+                    changed = json.loads(json.dumps(observed))
+                    row = changed
+                    for key in keys[:-1]:
+                        row = row[key]
+                    self.assertNotEqual(row[keys[-1]], value)
+                    row[keys[-1]] = value
+                    result = check(changed, source)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("一致しません", result.stderr)
+            missing_wave = json.loads(json.dumps(observed))
+            del missing_wave["waves"]["cases"]
+            result = check(missing_wave, source)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("一致しません", result.stderr)
+
+
 class WaveTransportContract(unittest.TestCase):
     def test_delta_reads_exact_bytes_from_the_commit_it_advertises(self):
         ci = load_vendored("ontautology_ci_checks", "scripts/ci_checks.py")
@@ -232,8 +289,10 @@ class WaveTransportContract(unittest.TestCase):
                     out = Path(argv[argv.index("--output") + 1])
                     out.write_bytes(b"packet" if "encode" in argv else target)
                 else:
-                    self.assertEqual(Path(argv[-2]).name, "check_wave_report.py")
-                    self.assertEqual(Path(argv[-2]).parent.name, "examples")
+                    self.assertEqual(Path(argv[2]).name, "check_wave_report.py")
+                    self.assertEqual(Path(argv[2]).parent.name, "examples")
+                    self.assertEqual(argv[3:-1], [
+                        "--live-onto-source", str(checkout / "onto/ontolib/graph_algorithms.py")])
                     self.assertEqual(Path(argv[-1]).read_bytes(), target)
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
