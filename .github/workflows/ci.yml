@@ -80,11 +80,11 @@ jobs:
             /vendor/
             /docs/evidence/pr97-layout/source.pptx
           sparse-checkout-cone-mode: false
-      - name: Verify Ironmate lineage on Python 3.12
+      - name: Verify Ironmate lineage and dependency cover on Python 3.12
         if: steps.paths.outputs.docs_only != 'true'
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
-        run: uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py --junitxml=reports/ironmate-py3.12.xml
+        run: uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests --junitxml=reports/ironmate-py3.12.xml
       - name: Preserve Ironmate lineage JUnit (including failed tests)
         if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

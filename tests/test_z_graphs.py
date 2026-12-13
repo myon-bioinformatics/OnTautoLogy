@@ -491,6 +491,24 @@ class CoverTests(unittest.TestCase):
         past_limit = graphs.set_cover_min(universe, padded)
         self.assertEqual((past_limit["method"], past_limit["cover"]), ("greedy", ["A", "B", "C"]))
 
+    def test_partial_dependency_cover_preserves_unobserved_evidence_at_limit(self):
+        sets = {"A": ["import", "vendor"], "B": ["import", "vendor"]}
+        sets.update({f"irrelevant{i:02d}": ["other"] for i in range(16)})
+        payload = {"universe": ["import", "vendor", "runtime"], "sets": sets}
+        raw = json.dumps(payload).encode("utf-8")
+        code, out, err = invoke(["cover", "-", "--json"], raw)
+        self.assertEqual(code, 0, err)
+        receipt = json.loads(out)
+        result = receipt["result"]
+        self.assertEqual(result["method"], "exact")
+        self.assertEqual(result["cover"], ["A"])
+        self.assertEqual(result["size"], 1)
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["uncovered"], ["runtime"])
+        self.assertEqual(result["unique"], dict.fromkeys(sets, []))
+        self.assertEqual(receipt["provenance"]["parameters"], {"limit": "18"})
+        self.assertEqual(receipt["provenance"]["inputs"][0]["sha256"], hashlib.sha256(raw).hexdigest())
+
     def test_bad_cover_inputs_are_refused(self):
         samples = [
             (("ab", {}), "universe must be a list"),
