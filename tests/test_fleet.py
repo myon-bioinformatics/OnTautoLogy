@@ -143,7 +143,7 @@ class NodeEntry(unittest.TestCase):
 class SharedJUnitHandoffTests(unittest.TestCase):
     def _assert_lineage_handoff(self, job):
         # Match the producer command and artifact contract, not display labels.
-        command = "uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests --junitxml=reports/ironmate-py3.12.xml"
+        command = "uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests tests/test_wave_relations.py::CheckWaveReportTests tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises --junitxml=reports/ironmate-py3.12.xml"
         steps = job.split("\n      - ")
         producers = [step for step in steps if "        run: " + command in step.splitlines()]
         uploads = [step for step in steps if "          name: junit-ironmate-py3.12" in step.splitlines()]
@@ -166,6 +166,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self._assert_lineage_handoff(renamed)
         for old, new in (
                 (" tests/test_z_graphs.py::CoverTests", ""),
+                (" tests/test_wave_relations.py::CheckWaveReportTests", ""),
+                (" tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises", ""),
                 ("path: reports/ironmate-py3.12.xml", "path: reports/unrelated.xml"),
                 ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}", "if: false")):
             with self.subTest(removed_contract=old):
