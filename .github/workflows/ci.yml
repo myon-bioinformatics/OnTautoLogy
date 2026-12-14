@@ -81,6 +81,7 @@ jobs:
             /docs/evidence/pr97-layout/source.pptx
           sparse-checkout-cone-mode: false
       - name: Verify supported-floor evidence contracts on Python 3.12
+        id: floor
         if: steps.paths.outputs.docs_only != 'true'
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
@@ -94,8 +95,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       # One suite, native JUnit. Existing subprocess tests exercise the actual -S runtime.
+      # A red 3.12 floor still gets the 3.15 verdict and its JUnit in the same attempt; the job stays red.
       - name: Run tests with native JUnit
-        if: steps.paths.outputs.docs_only != 'true'
+        if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' && (success() || steps.floor.outcome == 'failure') }}
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
