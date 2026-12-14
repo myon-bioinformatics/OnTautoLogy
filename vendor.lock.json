@@ -31,7 +31,7 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "adf1bf3f668f18a8b939429716689c748c91514b",
+      "commit": "a9fd2878679c403dea67675817bb3fa951a891f0",
       "source": "ontolib/ontology.py",
       "destination": "ontautology_shared/_onto/ontology.py",
       "blob_sha": "2b2a43cdad235ee2f3fba6367e1ca876e4646510",
@@ -40,7 +40,7 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "adf1bf3f668f18a8b939429716689c748c91514b",
+      "commit": "a9fd2878679c403dea67675817bb3fa951a891f0",
       "source": "ontolib/knowledgegraph.py",
       "destination": "ontautology_shared/_onto/knowledgegraph.py",
       "blob_sha": "8671b0907adc69309327a975e8d8d26dfdefb05e",
@@ -49,16 +49,16 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "adf1bf3f668f18a8b939429716689c748c91514b",
+      "commit": "a9fd2878679c403dea67675817bb3fa951a891f0",
       "source": "ontolib/graph_algorithms.py",
       "destination": "ontautology_shared/_onto/graph_algorithms.py",
-      "blob_sha": "eb5a7189251b03f64871723bca26470c7a3b47b4",
-      "sha256": "128269f7718cc6b9ba06137ee330e5cdee0be647dd352e2a8cea009df4b9ecd1"
+      "blob_sha": "1649156cf9f807fb8526b757565e3682f43b5fd1",
+      "sha256": "4470a13b3813c58dec63b06e16f7b885d18aabf8cfc0dc66fc65454844f5ba95"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "adf1bf3f668f18a8b939429716689c748c91514b",
+      "commit": "a9fd2878679c403dea67675817bb3fa951a891f0",
       "source": "LICENSE",
       "destination": "ontautology_shared/_onto/LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
@@ -130,7 +130,7 @@
     {
       "repository": "myon-bioinformatics/xprobe",
       "ref": "main",
-      "commit": "e9296621cf73a4eae6ba6fd84c4152404fd0b910",
+      "commit": "54bafcac12719440bb72f1c20b0b6874d6556056",
       "source": "scripts/branch_trace.py",
       "destination": "tests/branch_trace.py",
       "blob_sha": "cb3987c9329ffbb73a1d382b922a6d8e172c6693",
@@ -139,7 +139,7 @@
     {
       "repository": "myon-bioinformatics/xprobe",
       "ref": "main",
-      "commit": "e9296621cf73a4eae6ba6fd84c4152404fd0b910",
+      "commit": "54bafcac12719440bb72f1c20b0b6874d6556056",
       "source": "LICENSE",
       "destination": "tests/xprobe-LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
@@ -166,20 +166,20 @@
     {
       "repository": "myon-bioinformatics/xprobe",
       "ref": "main",
-      "commit": "e9296621cf73a4eae6ba6fd84c4152404fd0b910",
+      "commit": "54bafcac12719440bb72f1c20b0b6874d6556056",
       "source": "xprobe.py",
       "destination": "ontautology_shared/xprobe.py",
-      "blob_sha": "2fba6ad7c52d1eb212656c8c853fb82da62fdb43",
-      "sha256": "efd9b1a9011b4d88605b6b18709dbad7f6934ac1b0d737c6150f19db333ce786"
+      "blob_sha": "8dafdbdcb6476a7a9041e29c0065b18308753f9e",
+      "sha256": "ad76d929a10dc3c0c7f8a51065a43cc2649499f9b683da8ca02facaab3849ed7"
     },
     {
       "repository": "myon-bioinformatics/gh_identity",
       "ref": "main",
-      "commit": "d71ed2a1563a0af814b9b7d72b1b69d01eb63671",
+      "commit": "c7297759c0167e5e5f772384629a1fe311ee8c4c",
       "source": "gh_identity.py",
       "destination": "ontautology_shared/gh_identity.py",
-      "blob_sha": "293275166a709e0f5c25c775152ebe2ae153c60b",
-      "sha256": "0b378a465e299f960b904eaffa04f39d9daf440d88f8ddcb95e76897a7db4f39"
+      "blob_sha": "fdb312b0bb50f045b29a7b7c6d2bf1a30ccb57cc",
+      "sha256": "2f49b9cad9d1b6859fa07432a7f4923d0aa96024e2da780c60e0ca244ef068c6"
     }
   ]
 }
