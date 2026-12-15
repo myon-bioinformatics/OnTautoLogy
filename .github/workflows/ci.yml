@@ -14,16 +14,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
-    if: github.event_name == 'push'
+    # Pushes and PRs classify paths once here, so the test and graph-exchange lanes start together.
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main
+    with:
+      # Unknown or unclassifiable paths fail open (run_all=true). Renames are
+      # checked on both sides by the shared classifier.
+      suite_paths: >-
+        {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","ontautology_shared/","tautolib/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts.jsonl","examples/K001-night-db.ttl","tools/tautology.py","scripts/atlas.py","tautolib/gh_audit.py","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","tautolib/ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","tautolib/","ontautology_shared/","vendor/","tautolib/ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes"]}
 
   test:
     needs: [changes, follow-main]
-    outputs:
-      # The existing PR path classifier controls the expensive DB round trips.
-      exchange_changed: ${{ steps.paths.outputs.run_all == 'true' || contains(steps.paths.outputs.selected_suites, '"graph-exchange"') }}
-      docs_only: ${{ steps.paths.outputs.docs_only }}
-    # PRs classify paths on the test runner to avoid queuing a second job.
     if: ${{ !cancelled() && ((github.event_name == 'pull_request' || (github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))) && github.event.schedule != '39 0-20,22-23 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -37,7 +38,6 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - name: Reject missing or mismatched scheduled checkout
         if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
         run: exit 1
@@ -46,29 +46,21 @@ jobs:
         env:
           EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
         run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
-      - id: paths
-        if: github.event_name == 'pull_request'
-        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/classify-changes@main
-        with:
-          # Unknown or unclassifiable paths fail open (run_all=true). Renames are
-          # checked on both sides by the shared classifier.
-          suite_paths: >-
-            {"graph-exchange":[".github/workflows/ci.yml","ontautology.py","ontautology_shared/","tautolib/","pyproject.toml","vendor.lock.json","vendor/cli_args.py","tests/test_exchange.py","tests/test_exchange_contract.py","tests/test_fleet.py","examples/concepts.jsonl","examples/K001-night-db.ttl","tools/tautology.py","scripts/atlas.py","tautolib/gh_audit.py","examples/reversi.py","examples/relation_holdout.py","examples/detail_propositions.py","site/concepts/bot.ttl","site/concepts/bot.mmd","tautolib/ontautology_graphs.py"],"other":[".github/","docs/","examples/","site/","scripts/","tests/","tools/","tautolib/","ontautology_shared/","vendor/","tautolib/ontautology_graphs.py","README.md","LICENSE",".gitignore",".gitattributes"]}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.15.0'
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           version: latest
           enable-cache: true
           python-version: ${{ matrix.python }}
       - name: Exercise installed shared API from outside the checkout
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         run: uv run --no-project python -S scripts/ci_checks.py verify-installed-wheel --temp-dir "${{ runner.temp }}"
       - name: Check out verified Ironmate native duplication provider
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/Ironmate
@@ -81,12 +73,12 @@ jobs:
             /docs/evidence/pr97-layout/source.pptx
           sparse-checkout-cone-mode: false
       - name: Verify supported-floor evidence contracts on Python 3.12
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
         run: uv run --no-project --python 3.12 --with pytest==9.1.1 python -m pytest -q tests/test_ironmate_tracking.py tests/test_z_graphs.py::CoverTests tests/test_wave_relations.py::CheckWaveReportTests tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises --junitxml=reports/ironmate-py3.12.xml
       - name: Preserve Ironmate lineage JUnit (including failed tests)
-        if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-ironmate-py3.12
@@ -95,26 +87,26 @@ jobs:
           retention-days: 14
       # One suite, native JUnit. Existing subprocess tests exercise the actual -S runtime.
       - name: Run tests with native JUnit
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         env:
           OTL_IRONMATE_ROOT: ${{ github.workspace }}/.test-deps/ironmate
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - run: uv run --no-project python -S tautolib/gh_audit.py audit examples/audit-20261114.json -o /tmp/graph.json
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
       - name: Compare the audit graph with the Python 3.15 result
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main
         with:
           case: >-
             {"script":"tautolib/gh_audit.py","args":["audit","examples/audit-20261114.json"]}
       - run: uv run --no-project python -S tautolib/gh_audit.py check /tmp/graph.json
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
       # plan exits 2 when something is blocked; that is an answer about the snapshot, not a failure of the tool
       - run: uv run --no-project python -S scripts/ci_checks.py audit-plan --graph /tmp/graph.json
-        if: steps.paths.outputs.docs_only != 'true'
+        if: needs.changes.outputs.docs_only != 'true'
 
       - name: Preserve raw JUnit (including failed tests)
-        if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-py3.15
@@ -174,10 +166,11 @@ jobs:
           retention-days: 14
 
   graph-exchange:
-    needs: [changes, test, follow-main]
+    needs: [changes, follow-main]
     # On PRs, run real Neo4j/ArcadeDB round trips only for exchange-related
-    # changes. Keep the existing non-docs main gate and artifact evidence.
-    if: ${{ !cancelled() && (( (github.event_name == 'pull_request' && needs.test.result == 'success' && needs.test.outputs.exchange_changed == 'true') || (github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true') )) && github.event.schedule != '39 0-20,22-23 * * *' }}
+    # changes, beside the test lane instead of after it. Keep the existing
+    # non-docs main gate and artifact evidence.
+    if: ${{ !cancelled() && (( (github.event_name == 'pull_request' && needs.changes.result == 'success' && (needs.changes.outputs.run_all == 'true' || contains(needs.changes.outputs.selected_suites, '"graph-exchange"'))) || (github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true') )) && github.event.schedule != '39 0-20,22-23 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -260,7 +253,7 @@ jobs:
 
   failure-identity:
     needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]
-    if: ${{ !cancelled() && (((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule') && github.event.schedule != '39 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}
+    if: ${{ !cancelled() && (((github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule') && github.event.schedule != '39 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read

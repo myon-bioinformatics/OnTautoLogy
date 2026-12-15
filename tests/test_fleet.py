@@ -150,8 +150,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertEqual(len(producers), 1, "expected one Python 3.12 JUnit producer")
         self.assertEqual(len(uploads), 1, "expected one Python 3.12 JUnit upload")
         self.assertLess(steps.index(producers[0]), steps.index(uploads[0]))
-        self.assertIn("if: steps.paths.outputs.docs_only != 'true'", producers[0])
-        for expected in ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}",
+        self.assertIn("if: needs.changes.outputs.docs_only != 'true'", producers[0])
+        for expected in ("if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}",
                          "name: junit-ironmate-py3.12", "path: reports/ironmate-py3.12.xml",
                          "if-no-files-found: error", "retention-days: 14"):
             self.assertIn(expected, uploads[0])
@@ -169,7 +169,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 (" tests/test_wave_relations.py::CheckWaveReportTests", ""),
                 (" tests/test_wave_relations.py::WaveTransportContract::test_delta_reads_exact_bytes_from_the_commit_it_advertises", ""),
                 ("path: reports/ironmate-py3.12.xml", "path: reports/unrelated.xml"),
-                ("if: ${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}", "if: false")):
+                ("if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}", "if: false")):
             with self.subTest(removed_contract=old):
                 mutated = renamed.replace(old, new)
                 self.assertNotEqual(renamed, mutated)
@@ -178,7 +178,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
 
     def test_junit_preserves_source_redis_graph_and_intentional_skips(self):
         for job_id, command, artifact, path, upload_gate in (
-            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() && steps.paths.outputs.docs_only != 'true' }}"),
+            ("test", "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-py3.15", "reports/junit.xml", "${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}"),
             ("redis", "uv run --no-project --with redis --with pytest==9.1.1 python -m pytest -q tests/test_tools.py -k RedisCrossCheck --junitxml=reports/redis.xml", "junit-redis", "reports/redis.xml", "${{ !cancelled() }}"),
             ("graph-exchange", "uv run --extra exchange --with pytest==9.1.1 python -m pytest -q tests/test_exchange.py --junitxml=reports/graph-exchange.xml", "junit-graph-exchange-py${{ matrix.python }}", "reports/graph-exchange.xml", "${{ !cancelled() }}"),
         ):
@@ -191,20 +191,31 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                     self.assertIn("name: Run tests with native JUnit", job)
                     self.assertIn("verify-installed-wheel", job)
                     self.assertIn("python -S tautolib/gh_audit.py", job)
-                    self.assertIn("if: steps.paths.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
+                    self.assertIn("if: needs.changes.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
                 self.assertNotIn("continue-on-error: true", job)
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, upload)
         self._assert_lineage_handoff(fleet.workflow_job(ROOT, "test"))
-        self.assertIn("docs_only: ${{ steps.paths.outputs.docs_only }}", fleet.workflow_job(ROOT, "test"))
+        # One classification in `changes` feeds both lanes, so graph-exchange starts beside test, not after it.
+        test = fleet.workflow_job(ROOT, "test")
+        self.assertIn("    needs: [changes, follow-main]", test.splitlines())
+        self.assertNotIn("classify-changes", test)
+        self.assertNotIn("\n    outputs:\n", test)
+        changes = fleet.workflow_job(ROOT, "changes")
+        self.assertIn("if: github.event_name == 'push' || github.event_name == 'pull_request'", changes)
+        self.assertEqual(changes.count('suite_paths: >-\n        {"graph-exchange":['), 1)
         graph = fleet.workflow_job(ROOT, "graph-exchange")
+        self.assertIn("    needs: [changes, follow-main]", graph.splitlines())
+        self.assertNotIn("needs.test.", graph)
+        self.assertIn("(github.event_name == 'pull_request' && needs.changes.result == 'success' && (needs.changes.outputs.run_all == 'true' || contains(needs.changes.outputs.selected_suites, '\"graph-exchange\"')))", graph)
+        self.assertIn("(github.event_name == 'push' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true')", graph)
         self.assertIn("OTL_EXPORT_DIR: graph-exports", graph)
         self.assertEqual(graph.count("OTL_EXPORT_DIR:"), 1)
         self.assertNotIn("graph-junit-exports", graph)
         self.assertIn("Save both database round trips", graph)
         collector = fleet.workflow_job(ROOT, "failure-identity")
-        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() && (((github.event_name == 'pull_request' && needs.test.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule') && github.event.schedule != '39 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}",
+        for expected in ("needs: [changes, test, redis, graph-exchange, follow-main, wave-after-follow, actionlint]", "if: ${{ !cancelled() && (((github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true') || (github.event_name == 'push' && needs.changes.outputs.docs_only != 'true') || github.event_name == 'schedule') && github.event.schedule != '39 0-20,22-23 * * *' || contains(needs.*.result, 'failure')) }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || format('[\"junit-py3.15/junit.xml\",\"junit-ironmate-py3.12/ironmate-py3.12.xml\"{0}{1}]', needs.redis.result != 'skipped' && ',\"junit-redis/redis.xml\"' || '', needs.graph-exchange.result != 'skipped' && ',\"junit-graph-exchange-py3.12/graph-exchange.xml\",\"junit-graph-exchange-py3.15/graph-exchange.xml\"' || '') }}",
                          "commit-sha: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}",
                          "log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}", "contents: read", "actions: read",
@@ -226,7 +237,7 @@ class ScheduledRevisionTests(unittest.TestCase):
                 self.assertIn("needs.follow-main.outputs.result-tree-sha == ''", block)
                 self.assertIn("EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
                 self.assertIn("""git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'""", block)
-        self.assertIn("if: github.event_name == 'push'", fleet.workflow_job(ROOT, "changes"))
+        self.assertIn("if: github.event_name == 'push' || github.event_name == 'pull_request'", fleet.workflow_job(ROOT, "changes"))
 
     def test_wave_check_reuses_existing_workflow_after_update(self):
         block = fleet.workflow_job(ROOT, "wave-after-follow")
