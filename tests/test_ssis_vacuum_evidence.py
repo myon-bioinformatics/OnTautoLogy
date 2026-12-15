@@ -52,6 +52,9 @@ class EvidenceTests(unittest.TestCase):
             lambda x: x.update(source_sha256="bad"),
             lambda x: x["final"].update(parameters_sha256="c"*64),
             lambda x: x.update(status="gradient-converged", converged=False),
+            lambda x: x.update(status=[]),
+            lambda x: x.update(status={}),
+            lambda x: x.update(initial_energy_kj_mol=10**400),
             lambda x: x["trajectory"][1].update(step=0),
             lambda x: x["trajectory"][1].update(energy_kj_mol=5),
             lambda x: x["trajectory"][1].update(energy_kj_mol=float("nan")),
@@ -74,6 +77,9 @@ class EvidenceTests(unittest.TestCase):
             for invalid, reason in (
                 (raw[:-1] + ', "schema":"aoi-ssis-vacuum-relaxation/1"}', "duplicate JSON key"),
                 (raw[:-1] + ', "extra":1e9999}', "nonfinite JSON"),
+                (json.dumps(dict(fixture(), status=[])), "unknown optimizer status"),
+                (json.dumps(dict(fixture(), status={})), "unknown optimizer status"),
+                (json.dumps(dict(fixture(), initial_energy_kj_mol=10**400)), "initial_energy must be finite"),
             ):
                 source.write_text(invalid, encoding="utf-8")
                 completed = subprocess.run([sys.executable, "-I", "-S", str(script), str(source),

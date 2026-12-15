@@ -27,7 +27,11 @@ STATUSES = {"gradient-converged", "energy-plateau", "line-search-stalled", "max-
 
 
 def _finite(value, name, *, minimum=None):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    try:
+        finite = type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        finite = False
+    if not finite:
         raise ValueError(f"{name} must be finite")
     if minimum is not None and value < minimum:
         raise ValueError(f"{name} must be >= {minimum}")
@@ -58,7 +62,7 @@ def evidence_graph(report):
     source = ot.require_sha256(report.get("source_sha256"), "source_sha256")
     parameters = ot.require_sha256(report.get("parameters_sha256"), "parameters_sha256")
     status = report.get("status")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise ValueError("unknown optimizer status")
     if type(report.get("converged")) is not bool or report["converged"] != (status == "gradient-converged"):
         raise ValueError("optimizer convergence claim disagrees with status")
