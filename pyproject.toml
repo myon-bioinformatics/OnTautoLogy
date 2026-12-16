@@ -10,6 +10,11 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
 
+
+# Source-checkout entry points for OLNM; does not install or package this repository.
+[project.entry-points."olnm.checkout"]
+ontautology = "ontautology:main"
+
 [project.optional-dependencies]
 exchange = ["rdflib>=7", "neo4j>=5"]
 
