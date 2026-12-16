@@ -23,7 +23,7 @@
     "ok": true,
     "onto": {
       "path": "onto/ontolib/graph_algorithms.py",
-      "sha256": "2d3b064205f4661148077ddf28cf20d3d69351fd02cf883e7e7c66e9103670ba"
+      "sha256": "b5c4d6cff8f56b24219b898c260ac93ee23835358b34138a42fa45e0a701453a"
     },
     "tool": "taxontoy",
     "version": "0.6.0",
