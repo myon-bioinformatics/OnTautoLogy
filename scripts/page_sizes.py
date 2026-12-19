@@ -13,9 +13,14 @@ for _ in range(12):
     total = other_bytes + sum(sizes.values())
     rendered = {}
     for path, original in pages.items():
-        footer = ('<!-- page-sizes --><footer aria-label="配信容量" style="padding:1rem;font-size:.8rem;overflow-wrap:anywhere">'
-                  f'このHTML {sizes[path]:,} bytes · サイト全体 {total:,} bytes（TTL・JSONを含む非圧縮サイズ）'
-                  '</footer><!-- /page-sizes -->')
+        # One footer landmark per page: join the page's own footer, or bring one where it has none.
+        note = ('<p style="margin:0;font-size:.8rem;overflow-wrap:anywhere">'
+                f'このHTML {sizes[path]:,} bytes · サイト全体 {total:,} bytes（TTL・JSONを含む非圧縮サイズ）</p>')
+        if '</footer>' in original:
+            head, end, tail = original.rpartition('</footer>')
+            rendered[path] = f'{head}<!-- page-sizes -->{note}<!-- /page-sizes -->{end}{tail}'
+            continue
+        footer = f'<!-- page-sizes --><footer style="padding:1rem">{note}</footer><!-- /page-sizes -->'
         end = '</body>' if '</body>' in original else '</html>'
         rendered[path] = original.replace(end, footer + end, 1) if end in original else original + footer
     updated = {p: len(content.encode()) for p, content in rendered.items()}

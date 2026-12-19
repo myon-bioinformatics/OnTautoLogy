@@ -1074,5 +1074,38 @@ class RedisCrossCheck(unittest.TestCase):
                     self.assertEqual(ontology.key_report(items, [fields])["+".join(fields)]["verdict"], self.redis_verdict(items, fields))
 
 
+class PublishedPageMarkup(unittest.TestCase):
+    """Every button says what it does to a form, and each published page keeps a single footer landmark."""
+
+    def test_every_button_has_a_type(self):
+        design = ROOT / "site/third-design"
+        for path in (design / "index.html", design / "app.js"):
+            tags = re.findall(r"<button\b[^>]*>", path.read_text(encoding="utf-8"))
+            self.assertTrue(tags, path)
+            self.assertEqual([t for t in tags if not re.search(r"\btype=", t)], [], path)
+        for path in design.rglob("*.js"):
+            source = path.read_text(encoding="utf-8")
+            for name in re.findall(r"(\w+)\s*=\s*document\.createElement\(\s*[\"']button[\"']\s*\)", source):
+                self.assertIn(f"{name}.type=", source.replace(" ", ""), path)
+
+    def test_size_note_joins_one_footer_per_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copytree(ROOT / "site", Path(folder) / "site")
+            (Path(folder) / "scripts").mkdir()
+            shutil.copy(ROOT / "scripts/page_sizes.py", Path(folder) / "scripts")
+            for _ in range(2):  # a rebuild replaces the note instead of stacking a second one
+                result = subprocess.run([sys.executable, "-S", "scripts/page_sizes.py"], cwd=folder,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            pages = list((Path(folder) / "site").rglob("*.html"))
+            self.assertTrue(pages)
+            for page in pages:
+                html = page.read_text(encoding="utf-8")
+                self.assertEqual(len(re.findall(r"<footer\b", html)), 1, page)
+                self.assertEqual(html.count("このHTML"), 1, page)
+                note = re.search(r"<footer\b.*?</footer>", html, re.S).group(0)
+                self.assertIn("サイト全体", note, page)
+
+
 if __name__ == "__main__":
     unittest.main()
