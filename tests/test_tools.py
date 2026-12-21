@@ -1093,11 +1093,16 @@ class PublishedPageMarkup(unittest.TestCase):
             shutil.copytree(ROOT / "site", Path(folder) / "site")
             (Path(folder) / "scripts").mkdir()
             shutil.copy(ROOT / "scripts/page_sizes.py", Path(folder) / "scripts")
+            guide = Path(folder) / "site/index.html"   # 📦 the guide PySaiyanWeBoo writes keeps its own foot as its model has it
+            guide.write_text('<body><footer class="ui-door-foot"><p class="ui-door-extras"><span class="ui-door-size" '
+                             'data-page-size title="HTML" data-t="size">📦 188 KB</span></p></footer></body>', encoding="utf-8")
+            kept = guide.read_text(encoding="utf-8")
             for _ in range(2):  # a rebuild replaces the note instead of stacking a second one
                 result = subprocess.run([sys.executable, "-S", "scripts/page_sizes.py"], cwd=folder,
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
-            pages = list((Path(folder) / "site").rglob("*.html"))
+            self.assertEqual(guide.read_text(encoding="utf-8"), kept)
+            pages = [p for p in (Path(folder) / "site").rglob("*.html") if p != guide]
             self.assertTrue(pages)
             for page in pages:
                 html = page.read_text(encoding="utf-8")
