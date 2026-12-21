@@ -483,5 +483,15 @@ class ConceptCliTests(unittest.TestCase):
                          {"concept:C004-energy-drink", "concept:カクテル", "concept:コーヒー"})
 
 
+class ConceptsPageTests(unittest.TestCase):
+    def test_page_shares_the_atlas_stylesheet_and_reserves_the_async_figure(self):
+        site = Path(__file__).resolve().parent.parent / "site"
+        page = (site / "concepts/index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="stylesheet" href="../atlas/atlas.css">', page)
+        self.assertTrue((site / "atlas/atlas.css").is_file())
+        # The Mermaid figure is filled after a fetch: reserve its height so the links below do not jump.
+        self.assertRegex(page, r"figure\s*\{[^}]*min-height:\s*\d")
+
+
 if __name__ == "__main__":
     unittest.main()
