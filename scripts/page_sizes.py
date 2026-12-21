@@ -13,6 +13,9 @@ for _ in range(12):
     total = other_bytes + sum(sizes.values())
     rendered = {}
     for path, original in pages.items():
+        if 'data-page-size' in original:   # 📦 a PySaiyanWeBoo page (the guide) already sizes itself in its foot
+            rendered[path] = original
+            continue
         # One footer landmark per page: join the page's own footer, or bring one where it has none.
         note = ('<p style="margin:0;font-size:.8rem;overflow-wrap:anywhere">'
                 f'このHTML {sizes[path]:,} bytes · サイト全体 {total:,} bytes（TTL・JSONを含む非圧縮サイズ）</p>')
