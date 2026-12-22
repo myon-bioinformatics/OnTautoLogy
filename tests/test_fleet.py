@@ -191,7 +191,9 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                     self.assertIn("name: Run tests with native JUnit", job)
                     self.assertIn("verify-installed-wheel", job)
                     self.assertIn("python -S tautolib/gh_audit.py", job)
-                    self.assertIn("if: needs.changes.outputs.docs_only != 'true'", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
+                    # a red 3.12 floor (and only the floor) still lets the 3.15 suite and its JUnit run
+                    self.assertIn("if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (success() || steps.floor.outcome == 'failure') }}", job.split("name: Run tests with native JUnit", 1)[1].split("      - ", 1)[0])
+                    self.assertIn("id: floor", job.split("name: Verify supported-floor evidence contracts on Python 3.12", 1)[1].split("      - ", 1)[0])
                 self.assertNotIn("continue-on-error: true", job)
                 upload = job.split("name: Preserve raw JUnit (including failed tests)", 1)[1]
                 for expected in (f"if: {upload_gate}", f"name: {artifact}", f"path: {path}", "if-no-files-found: error", "retention-days: 14"):
