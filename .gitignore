@@ -3,6 +3,7 @@ __pycache__/
 build/
 dist/
 .venv/
+.test-deps/
 
 /site/shared/mermaid.js
 /examples/tol-export/
