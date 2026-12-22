@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     p_sum.add_argument("--graph", required=True)
     p_sum.set_defaults(func=_cmd_append_summary)
 
-    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json from pinned TOO/TOL")
+    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json from TOO/TOL/ONTO main")
     p_rw.set_defaults(func=_cmd_rebuild_wave_profiles)
 
     p_pg = sub.add_parser("build-pages", help="Build atlas, relations page, and syntax-check site JS using uv")
