@@ -1,39 +1,39 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "pages.gif",
-  "bytes": 263239,
-  "sha256": "5550d593d883a531a9fadc36ae26589be782bfac708c097de993a0ba30bfd56b",
+  "bytes": 288157,
+  "sha256": "cfc4a68705956d7f8ae8401d21b6d3173742456bdf6e63de2b82c4934c2dbb90",
   "frames": 13,
   "canvas": "720x512",
-  "browser": "chromium 153.0.8010.12",
+  "browser": "chromium 159.0.8154.58",
   "executable": {
-    "source": "given",
-    "path": "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
+    "source": "system",
+    "path": "/usr/bin/google-chrome"
   },
-  "recorded": "2026-11-24",
-  "commit": "b13f8378616536075c37c1d59dcc5485be8b4f3e",
+  "recorded": "2026-12-22",
+  "commit": "70242b4459200125faa6699c13ac4b37453893df",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "bbe5c0b0087f40ff3fffd53bec5111c2ba2d747d",
-    "bytes": 263239,
+    "web_ui": "4b6941e2f15202cf3ed59780a35fa8de8de29512",
+    "bytes": 288157,
     "frames": 13,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
     "stored": 13,
     "merged": 0,
-    "buckets": 1644,
+    "buckets": 14412,
     "overBudget": false,
-    "encodeMs": 180,
+    "encodeMs": 133,
     "images": 8,
     "reused": 5,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 15.4
+    "capture_s": 14.8
   },
   "limits": {
     "colors": 255,
@@ -43,15 +43,15 @@
   },
   "transfer": {
     "screenshots": 13,
-    "png_bytes": 1311293,
+    "png_bytes": 1388890,
     "identical": 5,
     "patches": 0,
     "calls": 6,
-    "sent_bytes": 1118840,
-    "gif_bytes": 263239
+    "sent_bytes": 1171000,
+    "gif_bytes": 288157
   },
   "mapped": [
-    "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/"
+    "https://cdn.jsdelivr.net/npm/"
   ],
   "summary": {
     "pass": 6,
@@ -70,7 +70,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     },
     {
       "label": "🔎 1つのグラフを開く",
@@ -83,7 +84,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     },
     {
       "label": "📊 TOO の分類で見た構造集計",
@@ -96,7 +98,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     },
     {
       "label": "🤖 第二弾 AI搭載botの関係候補",
@@ -109,7 +112,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     },
     {
       "label": "🧭 第三弾 設計・評価ワークボード",
@@ -122,7 +126,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     },
     {
       "label": "📱 図鑑（スマホ幅）",
@@ -135,7 +140,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": null
+      "generator": null,
+      "overlay": null
     }
   ],
   "plan": [
