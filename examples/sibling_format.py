@@ -1,15 +1,16 @@
 """OTL のグラフを TaxOntOy の分類表と TopOntoLogy の集計へ渡す境界。
 
-両方のCLIは wave-relations.yml に記載したコミットを使います。
+両方のCLIは wave-relations.yml どおり main を使います。
 
-- TOO ``9cb231880486815666b9eea0098c5301b8cfcdb0``（版 0.6.0）の ``taxontoy.py``。
-  ``taxonomy.py`` は無い。表は ``taxontoy-relations/3`` で、``/2`` と ``/1`` も読む。
+- TOO main（版 0.6.0）の ``taxontoy.py``。
+  ``taxonomy.py`` は無い。表は ``taxontoy-relations/3`` で、``/2`` も読む。
   ``audit`` / ``concepts`` / ``cases`` が「関係名 → 分類名」、``direction`` が向き、
   ``excluded`` がその弾では数えない関係です。``/2`` と ``/3`` は ``properties`` を足す。
   ``/3`` の ``excluded`` は関係名の配列ではなく、``relation`` / ``kind`` / ``since`` /
   ``reason`` を持つオブジェクトの配列です。任意の ``repos`` プロファイルも持てます。
   ``properties.classes`` は ``transitive`` / ``symmetric`` / ``acyclic``、
-  ``properties.relations`` はそれらに ``inverse_of`` と ``disjoint_with`` を足した宣言です。
+  ``properties.relations`` はそれらに ``inverse_of`` と ``disjoint_with`` を足し、
+  任意で ``domain`` / ``range`` の型宣言も持てます。
   各宣言は ``since``（ASCII の YYYY-MM-DD）と ``reason`` を持ち、相手を指す宣言は ``relation`` も持つ。
   版ごとの必須トップレベルキーは過不足なく一致し、``/3`` だけ ``repos`` を足せる。
   未知の schema は一行で失敗する。
@@ -17,7 +18,7 @@
   ``taxontoy coverage`` は分類済み・除外・未分類・表にあってグラフに無い名前が
   重ならず全体を覆うことを見ます。``taxontoy candidates`` は畳まずに候補を出します。
   CLI の JSON には版と入力の sha256 が入ります。
-- TOL ``ac4a8ca98296278140eea911a1a998ea5616e380``（版 0.9.0）の ``topontology.py``。
+- TOL main（版 0.9.0）の ``topontology.py``。
   OTL の正規パッケージ ``tautolib.ontautology_graphs`` を checkout ルートから読む。
   ``graph["edges"]`` の各要素は ``source`` と ``target`` を持つ。
   関係名は ``kind`` があればそれ、無ければ ``relation``。
