@@ -1,0 +1,12 @@
+[5]:
+  - source: ontautology.py
+    cli[1]:
+      - [0]:
+  - source: tautolib/ontautology_graphs.py
+  - source: tautolib/gh_audit.py
+    cli[1]:
+      - [0]:
+  - source: tools/tautology.py
+    cli[1]:
+      - [0]:
+  - source: ontautology_shared/_onto/ontology.py

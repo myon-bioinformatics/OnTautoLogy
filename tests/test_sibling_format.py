@@ -176,7 +176,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn("1,688", html)
         self.assertIn("K002-share-only", html)
         self.assertIn("食い違い", html)
-        self.assertIn('"href": "./relations/"', (ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))
+        self.assertIn(',./relations/', (ROOT / "docs/guide.page.toon").read_text(encoding="utf-8"))
 
     def test_adapter_stays_out_of_the_core_and_siblings_follow_main(self):
         for path in [ROOT / "ontautology.py", *(ROOT / "tools").glob("*.py"), *(ROOT / "tautolib").glob("*.py")]:

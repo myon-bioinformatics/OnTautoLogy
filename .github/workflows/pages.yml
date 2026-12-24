@@ -4,8 +4,8 @@ on:
     branches: [main]
   pull_request:
     paths:
-      - "docs/guide.page.json"
-      - "docs/guide.features.json"
+      - "docs/guide.page.toon"
+      - "docs/guide.features.toon"
       - "docs/pages.gif"
       - "examples/wave-profiles.json"
       - "examples/sibling_format.py"
@@ -29,8 +29,8 @@ jobs:
     with:
       artifact_path: site
       # 📘 site/index.html is the usage guide (🎞 GIF demo / 🧭 examples / 📚 feature reference), rendered from data by the pinned renderer.
-      guide_page: docs/guide.page.json
-      guide_features_config: docs/guide.features.json
+      guide_page: docs/guide.page.toon
+      guide_features_config: docs/guide.features.toon
       guide_assets: docs/pages.gif=demos/pages.gif
       guide_brand: OnTautoLogy   # ♻️ icon and favicon from CaChereCyCle (OnTautoLogy.icon / OnTautoLogy.favicon)
       build: python3 -S scripts/ci_checks.py build-pages
