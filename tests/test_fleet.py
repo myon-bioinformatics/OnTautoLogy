@@ -59,7 +59,14 @@ class FleetContracts(unittest.TestCase):
             "ontautology_shared/xprobe.py": ("myon-bioinformatics/xprobe", "xprobe.py"),
             "ontautology_shared/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
         }
+        # 📜 Ironmate's strict JSON/TOON reader with its pinned codec (TaxOntOy's table is a TOON original).
+        codec_sources = {f"vendor/toon_format/{name}": ("toon-format/toon-python", f"src/toon_format/{name}")
+                         for name in ("__init__.py", "_api.py", "_decoder.py", "_encoder.py", "_errors.py", "_text.py")}
+        codec_sources["vendor/toon_format/LICENSE"] = ("toon-format/toon-python", "LICENSE")
         rows = fleet.check_lock(ROOT, sources={
+            **codec_sources,
+            "vendor/json_structure.py": ("myon-bioinformatics/Ironmate", "ironlib/json_structure.py"),
+            "vendor/Ironmate-LICENSE": ("myon-bioinformatics/Ironmate", "LICENSE"),
             **onto_sources,
             **trace_sources,
             **observation_sources,
@@ -74,7 +81,7 @@ class FleetContracts(unittest.TestCase):
             "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
             "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
         })
-        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - set(observation_sources) - {shared_conditions, toolchain, "AGENTS.md"}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
+        self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - set(observation_sources) - set(codec_sources) - {shared_conditions, toolchain, "AGENTS.md"}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))
 
     def test_generic_onto_functions_are_not_reexported_or_copied(self):
@@ -306,7 +313,7 @@ class ScheduledRevisionTests(unittest.TestCase):
         wave = fleet.workflow_job(ROOT, "examples", "wave-relations.yml")
         self.assertIn("steps.checkout.outputs.commit != inputs.checkout-ref", wave)
         self.assertIn("EXPECTED_TREE: ${{ inputs.checkout-tree }}", wave)
-        self.assertIn("build-wave-report --input too/otl-relations.json --output report.json", wave)
+        self.assertIn("build-wave-report --input too/otl-relations.toon --output report.json", wave)
         follow = fleet.workflow_job(ROOT, "follow-main")
         self.assertEqual(follow.count("-m unittest discover -s tests"), 1)
 
@@ -364,14 +371,14 @@ class DeclarativeHelperTests(unittest.TestCase):
             target = Path(directory) / "report.json"
             with patch.object(helper.cli_args, "run_command",
                               side_effect=[SimpleNamespace(returncode=5, stdout="", stderr="")]) as run:
-                self.assertEqual(helper._build_wave_report("too/otl-relations.json", target), 5)
+                self.assertEqual(helper._build_wave_report("too/otl-relations.toon", target), 5)
                 self.assertEqual(run.call_count, 1)
                 self.assertFalse(target.exists())
             env = {"ONTO_ROOT": "ontautology_shared/_onto", "OTL_ROOT": "."}
             with patch.object(helper.cli_args, "run_command", side_effect=[
                     SimpleNamespace(returncode=0, stdout='{"ok":true}\n', stderr=""),
                     SimpleNamespace(returncode=9)]) as run:
-                self.assertEqual(helper._build_wave_report("too/otl-relations.json", target, env=env), 9)
+                self.assertEqual(helper._build_wave_report("too/otl-relations.toon", target, env=env), 9)
                 self.assertEqual(run.call_count, 2)
                 self.assertEqual(run.call_args_list[0].kwargs["env"], env)
                 self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"ok": True})

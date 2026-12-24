@@ -232,10 +232,10 @@ Python からは `collapse_reciprocal`、`cycle_basis`、`directed_cycle_witness
 
 ONTO の共通実装は vendor.lock.json に固定された `ontautology_shared/_onto/` を直接利用します。外部 checkout の探索や pytest 時の sys.path 切り替えは行いません。
 
-構造集計は既存 CI と同じ固定コミットの TaxOntOy を `too/`、TopOntoLogy を `tol/` に配置して実行します。隣の checkout や旧環境変数にはフォールバックしません。分類表は引数で指定できます（省略時は `too/otl-relations.json`）。
+構造集計は既存 CI と同じ固定コミットの TaxOntOy を `too/`、TopOntoLogy を `tol/` に配置して実行します。隣の checkout や旧環境変数にはフォールバックしません。分類表は引数で指定できます（省略時は `too/otl-relations.toon`）。
 
 ```sh
-python -S examples/wave_relations.py too/otl-relations.json
+python -S examples/wave_relations.py too/otl-relations.toon
 ```
 
 `OTL_ROOTS`、`OTL_GIT_REPO`、`OTL_GIT_REF`、`OTL_GIT_SHA` はグラフ CLI の設定、`OTL_LIVE` と `OTL_EXPORT_DIR` はデータベース連携テストの設定です。標準ライブラリの unittest と pytest は同じ tests/ を使います。
