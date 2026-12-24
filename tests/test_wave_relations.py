@@ -34,7 +34,7 @@ class WaveRelationTests(unittest.TestCase):
         with patch.object(wr, "report", return_value={"ok": True}) as report:
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(wr.main([]), 0)
-            report.assert_called_once_with("too/otl-relations.json")
+            report.assert_called_once_with("too/otl-relations.toon")
         stdout, stderr = io.StringIO(), io.StringIO()
         with patch.object(wr, "report", side_effect=ValueError("分類表がない")):
             with redirect_stdout(stdout), redirect_stderr(stderr):
@@ -78,7 +78,7 @@ class WaveRelationTests(unittest.TestCase):
                         wr.checkout_script(short, script, base=folder)
 
     def test_paths_stay_relative_inside_the_checkout(self):
-        self.assertEqual(wr.as_relative("too/otl-relations.json"), Path("too/otl-relations.json"))
+        self.assertEqual(wr.as_relative("too/otl-relations.toon"), Path("too/otl-relations.toon"))
         self.assertEqual(wr.as_relative((ROOT / "README.md").resolve()), Path("README.md"))
         outside = Path(tempfile.gettempdir()).resolve()
         self.assertEqual(wr.as_relative(outside), outside)
@@ -109,10 +109,10 @@ class WaveRelationTests(unittest.TestCase):
         script = ROOT / "too/taxontoy.py"
         with patch.object(wr, "checkout_script", return_value=script) as checkout, \
                 patch.object(wr, "run_cli", return_value={"ok": True}) as run:
-            self.assertEqual(wr.coverage_cli(Path("too/otl-relations.json")), {"ok": True})
+            self.assertEqual(wr.coverage_cli(Path("too/otl-relations.toon")), {"ok": True})
             checkout.assert_called_once_with("too", "taxontoy.py")
             run.assert_called_once_with([
-                str(script), "coverage", "too/otl-relations.json",
+                str(script), "coverage", "too/otl-relations.toon",
                 "--onto-root", wr.ONTO.as_posix(), "--strict", "--format", "json",
                 *[arg for profile in wr.PROFILES for arg in
                   ("--graph", f"{profile}={(wr.EXPORTS / (profile + '.json')).as_posix()}")],
@@ -124,11 +124,11 @@ class WaveRelationTests(unittest.TestCase):
                 patch.object(wr, "run_cli", return_value={"ok": True}) as run:
             for profile in wr.PROFILES:
                 with self.subTest(profile=profile):
-                    self.assertEqual(wr.summarize_cli(Path("too/otl-relations.json"), profile), {"ok": True})
+                    self.assertEqual(wr.summarize_cli(Path("too/otl-relations.toon"), profile), {"ok": True})
                     checkout.assert_called_with("tol", "topontology.py")
                     run.assert_called_with([
                         str(script), (wr.EXPORTS / f"{profile}.json").as_posix(),
-                        profile, "--classification", "too/otl-relations.json",
+                        profile, "--classification", "too/otl-relations.toon",
                     ])
             self.assertEqual(run.call_count, len(wr.PROFILES))
 
@@ -138,9 +138,16 @@ class WaveRelationTests(unittest.TestCase):
             "concepts": {"narrower": "hierarchy"},
             "cases": {"candidate": "hypothesis"},
         }
+        # 📜 TaxOntOy's original is TOON; a JSON table reads the same.
+        for name, text in (("table.toon", wr.json_structure.dump_toon(table)), ("table.json", json.dumps(table))):
+            with self.subTest(name):
+                self._report_from(table, name, text)
+
+    def _report_from(self, table, name, text):
         with tempfile.TemporaryDirectory() as directory, patch.object(wr, "EXPORTS", Path(directory) / "exports"):
-            path = Path(directory) / "table.json"
-            path.write_text(json.dumps(table), encoding="utf-8")
+            path = Path(directory) / name
+            path.write_text(text, encoding="utf-8")
+            self.assertEqual(wr.read_table(path), table)
 
             def matching(classification_path, profile):
                 graph = json.loads((ROOT / wr.EXPORTS / f"{profile}.json").read_text(encoding="utf-8"))
@@ -353,7 +360,7 @@ class WaveTransportContract(unittest.TestCase):
         self.assertIn("repository: myon-bioinformatics/TalkCompress\n          ref: main", workflow)
         self.assertIn("repository: myon-bioinformatics/TalkCompress", workflow)
         self.assertIn("talkcompress.py\n            RulePeerCodec/snapshot_delta.py", workflow)
-        self.assertIn("scripts/ci_checks.py build-wave-report --input too/otl-relations.json --output report.json", workflow)
+        self.assertIn("scripts/ci_checks.py build-wave-report --input too/otl-relations.toon --output report.json", workflow)
         self.assertIn("scripts/ci_checks.py verify-wave-delta --report report.json --talkcompress .test-deps/TalkCompress/talkcompress.py", workflow)
         self.assertLess(workflow.index("build-wave-report"), workflow.index("Verify optional relation-profile delta"))
         self.assertEqual(helper.count('"snapshot", "--mode"'), 2)

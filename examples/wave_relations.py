@@ -17,6 +17,7 @@ from tools.tautology import cases
 from tautolib import load_vendored
 
 cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
+json_structure = load_vendored("ontautology_json_structure", "vendor/json_structure.py")
 
 EXPORTS = Path("examples/tol-export")
 ONTO = Path("onto")  # ONTO main checkout, like too/ and tol/
@@ -25,6 +26,11 @@ ONTO = Path("onto")  # ONTO main checkout, like too/ and tol/
 def read(path):
     from ontautology import _read_json
     return _read_json(path)
+
+
+def read_table(path):
+    """📜 TaxOntOy's classification table: TOON (its original) or JSON, read by Ironmate's parse_json_or_toon."""
+    return json_structure.parse_json_or_toon(Path(path).read_bytes())
 
 
 def as_relative(path):
@@ -84,7 +90,7 @@ def summarize_cli(classification_path, profile):
 def report(classification_path):
     classification_path = as_relative(classification_path)
     source = ROOT / classification_path if not Path(classification_path).is_absolute() else Path(classification_path)
-    document = read(source)
+    document = read_table(source)
     table = classification(document)
     directions = document.get("direction") if isinstance(document.get("direction"), dict) else None
     examples = ROOT / "examples"
@@ -114,7 +120,7 @@ def report(classification_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("target", nargs="?", default="too/otl-relations.json", help="classification to read (default: too/otl-relations.json)")
+    parser.add_argument("target", nargs="?", default="too/otl-relations.toon", help="classification to read (default: too/otl-relations.toon)")
     args = parser.parse_args(argv)
     try:
         print(json.dumps(report(args.target), indent=2, ensure_ascii=False))

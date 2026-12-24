@@ -53,7 +53,7 @@ jobs:
           path: onto
           persist-credentials: false
       - name: Generate and verify relation profiles report
-        run: python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.json --output report.json
+        run: python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.toon --output report.json
         env:
           ONTO_ROOT: onto
           OTL_ROOT: "."

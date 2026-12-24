@@ -140,7 +140,7 @@ class ProjectionTests(unittest.TestCase):
             "tool": {"name": "topontology", "version": "0.1.0"},
             "provenance": {
                 "graph": {"path": "examples/tol-export/audit.json", "sha256": "ab" * 32},
-                "classification": {"path": "too/otl-relations.json", "sha256": "cd" * 32},
+                "classification": {"path": "too/otl-relations.toon", "sha256": "cd" * 32},
                 "profile": "audit",
             },
             "unclassified_edges": 4,
