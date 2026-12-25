@@ -885,11 +885,13 @@ class ConceptNames:
     def __init__(self, corpus):
         self._names = corpus.get("names", {})
         self.claims = {}
-        for name in corpus.get("concepts", {}):
+        raw = corpus.get("concepts", {})  # either corpus shape: {name: spec} or [{"id": name, ...}]
+        known = [entry["id"] for entry in raw] if isinstance(raw, list) else list(raw)
+        for name in known:
             self.claims.setdefault(self.key(name), []).append((name, "", -1))
         own = set(self.claims)
         for concept, names in self._names.items():
-            if concept not in corpus.get("concepts", {}):
+            if concept not in known:
                 continue
             for full, _, alias in (name.partition(":") for name in names):
                 kind, _, basis = full.partition("/")
