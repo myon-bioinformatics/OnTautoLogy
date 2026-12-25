@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import ontautology as ot  # noqa: E402
 from tautolib import gh_audit as ga  # noqa: E402
+from ontautology_shared import relation_mermaid  # noqa: E402
 from ontautology_shared._onto import graph_algorithms, knowledgegraph, ontology  # noqa: E402
 from tools import tautology  # noqa: E402
 
@@ -938,7 +939,7 @@ class CasesTests(unittest.TestCase):
         self.assertEqual(audit.returncode, 0, audit.stderr)
         first = run_cli(diagram, "mermaid", "-", "--focus", "repo:myon-bioinformatics/Aoi", data=audit.stdout.decode())
         second = run_cli(diagram, "mermaid", str(corpus), "--focus", "elem:連絡")
-        expected = knowledgegraph.graph_mermaid(ot.concept_edges(ot._read_json(corpus)), focus="elem:連絡")
+        expected = relation_mermaid.graph_mermaid(ot.concept_edges(ot._read_json(corpus)), focus="elem:連絡")
         self.assertEqual(second.stdout.decode(), expected)
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / "diagram.md"
