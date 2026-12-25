@@ -296,10 +296,9 @@ class ScheduledRevisionTests(unittest.TestCase):
                 self.assertIn("follow-main", next(line for line in block.splitlines() if "needs:" in line))
                 self.assertIn("github.event_name == 'schedule' && needs.follow-main.result == 'success'", block)
                 self.assertIn("ref: " + ref, block)
-                self.assertIn("steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha", block)
-                self.assertIn("needs.follow-main.outputs.result-tree-sha == ''", block)
-                self.assertIn("EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
-                self.assertIn("""git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'""", block)
+                self.assertIn("uses: myon-bioinformatics/myon-bioinformatics/.github/actions/scheduled-checkout@main", block)  # 🕒 the parent's shared commit/tree check
+                self.assertIn("commit-sha: ${{ needs.follow-main.outputs.result-commit-sha }}", block)
+                self.assertIn("tree-sha: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
         self.assertIn("if: github.event_name == 'push' || github.event_name == 'pull_request'", fleet.workflow_job(ROOT, "changes"))
 
     def test_wave_check_reuses_existing_workflow_after_update(self):
@@ -310,8 +309,9 @@ class ScheduledRevisionTests(unittest.TestCase):
         self.assertIn("checkout-ref: ${{ needs.follow-main.outputs.result-commit-sha }}", block)
         self.assertIn("checkout-tree: ${{ needs.follow-main.outputs.result-tree-sha }}", block)
         wave = fleet.workflow_job(ROOT, "examples", "wave-relations.yml")
-        self.assertIn("steps.checkout.outputs.commit != inputs.checkout-ref", wave)
-        self.assertIn("EXPECTED_TREE: ${{ inputs.checkout-tree }}", wave)
+        self.assertIn("uses: myon-bioinformatics/myon-bioinformatics/.github/actions/scheduled-checkout@main", wave)
+        self.assertIn("commit-sha: ${{ inputs.checkout-ref }}", wave)
+        self.assertIn("tree-sha: ${{ inputs.checkout-tree }}", wave)
         self.assertIn("build-wave-report --input too/otl-relations.toon --output report.json", wave)
         follow = fleet.workflow_job(ROOT, "follow-main")
         self.assertEqual(follow.count("-m unittest discover -s tests"), 1)
