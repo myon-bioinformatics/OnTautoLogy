@@ -28,6 +28,11 @@ packages = ["tautolib", "ontautology_shared", "ontautology_shared._onto"]
 [tool.setuptools.package-data]
 "ontautology_shared._onto" = ["LICENSE"]
 
+# Ship the exact locked provider bytes and their licenses with the wheel.
+[tool.setuptools.data-files]
+"share/ontautology/vendor" = ["vendor/cli_args.py", "vendor/cli_args-LICENSE", "vendor/json_structure.py", "vendor/Ironmate-LICENSE"]
+"share/ontautology/vendor/toon_format" = ["vendor/toon_format/*.py", "vendor/toon_format/LICENSE"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

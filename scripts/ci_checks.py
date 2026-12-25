@@ -63,12 +63,15 @@ def _cmd_verify_installed_wheel(args: argparse.Namespace) -> int:
     if install_res.returncode != 0:
         return int(install_res.returncode or 1)
 
-    smoke_res = cli_args.run_command(
-        cli_args.Command([str(consumer_py), "-I", str(ROOT / "examples/shared_taxonomy.py")]),
-        cwd=temp_dir,
-        capture=False,
-    )
-    return int(smoke_res.returncode if smoke_res.returncode is not None else 1)
+    for smoke in ("examples/shared_taxonomy.py", "tests/installed_wheel_consumer.py"):
+        smoke_res = cli_args.run_command(
+            cli_args.Command([str(consumer_py), "-I", str(ROOT / smoke)]),
+            cwd=temp_dir,
+            capture=False,
+        )
+        if smoke_res.returncode != 0:
+            return int(smoke_res.returncode or 1)
+    return 0
 
 
 def _cmd_audit_plan(args: argparse.Namespace) -> int:
