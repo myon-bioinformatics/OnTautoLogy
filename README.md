@@ -990,7 +990,7 @@ Actions の `graph-exports` Artifact に保存する。保持期間はリポジ�
 uv run --extra exchange python ontautology.py mermaid examples/K001-night-db.ttl > graph.md
 ```
 
-ONTO の `rdf_graph_mermaid` は RDF の主語・目的語をノード、述語を矢印に写す。
+DRAgoWing の `rdf_graph_mermaid`（`ontautology_shared/relation_mermaid.py` に固定版）は RDF の主語・目的語をノード、述語を矢印に写す。
 図表をまとめた HTML レポートや SVG 出力は DRAgoWing の担当とする。
 
 読み込み（import、SPARQL 照会、Mermaid 表示）は Turtle (`.ttl`)、N-Triples
@@ -1004,7 +1004,7 @@ ID と述語は RDF の N3 表記を使い、リテラルの型と言語を保�
 
 #### 第一弾〜第三弾を同じ表示器で見る
 
-`ontautology.py mermaid` は保存したグラフを固定版 ONTO に渡して Mermaid Markdown を返す。
+`ontautology.py mermaid` は保存したグラフを固定版の DRAgoWing `relation_mermaid` に渡して Mermaid Markdown を返す。
 JSON の表示は Python 標準ライブラリだけで動く。`--focus` にノード ID を渡すと、
 そのノードと直接つながる辺だけが図に入る。以下は checkout のルートで実行する。
 
@@ -1028,21 +1028,22 @@ python -S ontautology.py mermaid cases.json > cases.md
 #### TOO・TOL・ONTO など外部から使う Python API
 
 OTL をインストールした Python から次の入口を使う。TOO などの利用側が語彙・概念 ID・関係の向きを決め、
-[ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py`・`ontolib/knowledgegraph.py`・`ontolib/graph_algorithms.py` が共通実装の正本。構造演算は graph_algorithms、辞書形式・描画は knowledgegraph を利用します。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
+[ONTO](https://github.com/myon-bioinformatics/ONTO) の `ontolib/ontology.py`・`ontolib/knowledgegraph.py`・`ontolib/graph_algorithms.py` が共通実装の正本。構造演算は graph_algorithms、辞書形式は knowledgegraph を利用します。Mermaid の描画は [DRAgoWing](https://github.com/myon-bioinformatics/DRAgoWing) の `dragolib/relation_mermaid.py`（`ontautology_shared/relation_mermaid.py` に固定版）。OTL は vendor.lock.json のコミットに固定した実装を同梱する。ONTO の索引には、参照したデータとその版を記録できる。
 
 ```python
-from ontautology_shared._onto import ontology, knowledgegraph, graph_algorithms
+from ontautology_shared import relation_mermaid
+from ontautology_shared._onto import ontology, graph_algorithms
 
 findings = ontology.violations(graph, vocabulary)
 cycles = graph_algorithms.relation_cycles(graph["edges"])
-diagram = knowledgegraph.graph_mermaid(graph, focus="A")
+diagram = relation_mermaid.graph_mermaid(graph, focus="A")
 ```
 
 [実行例](examples/shared_taxonomy.py) は親 B・C から子 A への分類を定義し、同じデータで
 語彙と循環を検査して Mermaid 図を作る。追加の Python 依存は不要。CI は wheel をクリーンな環境に
 インストールしてこの例を実行する。TOO・TOL で共通 API のみを使う場合は ONTO の版を指定し、
 `import ontology` と `import knowledgegraph` で直接利用できる。
-OTL 固有の概念データは本体の `concept_edges` で投影し、JSON・RDF 描画は固定版 ONTO を直接利用する。独立した描画アダプターは廃止した。
+OTL 固有の概念データは本体の `concept_edges` で投影し、JSON・RDF 描画は固定版 DRAgoWing を直接利用する。独立した描画アダプターは廃止した。
 
 ### 弾別のTurtleと関係図
 

@@ -58,6 +58,8 @@ class FleetContracts(unittest.TestCase):
         observation_sources = {
             "ontautology_shared/xprobe.py": ("myon-bioinformatics/xprobe", "xprobe.py"),
             "ontautology_shared/gh_identity.py": ("myon-bioinformatics/gh_identity", "gh_identity.py"),
+            # 🕸️ DRAgoWing's Mermaid relation diagrams (ontautology.py mermaid, scripts/atlas.py)
+            "ontautology_shared/relation_mermaid.py": ("myon-bioinformatics/DRAgoWing", "dragolib/relation_mermaid.py"),
         }
         # 📜 Ironmate's strict JSON/TOON reader with its pinned codec (TaxOntOy's table is a TOON original).
         codec_sources = {f"vendor/toon_format/{name}": ("toon-format/toon-python", f"src/toon_format/{name}")
@@ -80,6 +82,7 @@ class FleetContracts(unittest.TestCase):
             "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
             "vendor/cli_args.py": ("myon-bioinformatics/cli_args", "cli_args.py"),
             "vendor/cli_args-LICENSE": ("myon-bioinformatics/cli_args", "LICENSE"),
+            "vendor/DRAgoWing-LICENSE": ("myon-bioinformatics/DRAgoWing", "LICENSE"),
         })
         self.assertEqual(sorted(set(rows) - set(onto_sources) - set(trace_sources) - set(observation_sources) - set(codec_sources) - {shared_conditions, toolchain, "AGENTS.md"}), sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT / "vendor").iterdir()
                                               if p.is_file()))

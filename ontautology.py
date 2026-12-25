@@ -1197,15 +1197,15 @@ def main(argv=None, *, commands=(), load=None):
         elif args.command == "graph":
             answer = ontautology_graphs.execute(args, read_evidence_input)
         elif args.command == "mermaid":
-            from ontautology_shared._onto import knowledgegraph
+            from ontautology_shared import relation_mermaid  # 🕸️ DRAgoWing's, pinned in vendor.lock.json
             if args.file.suffix.lower() == ".json" or ".jsonl#" in str(args.file) or str(args.file) == "-":
                 data = _read_json(args.file)
                 if data.get("schema") == CONCEPT_SCHEMA:
                     data = concept_edges(data)
-                answer = knowledgegraph.graph_mermaid(data, focus=args.focus)
+                answer = relation_mermaid.graph_mermaid(data, focus=args.focus)
             else:
                 from ontautology_shared._onto.ontology import read_graph
-                answer = knowledgegraph.rdf_graph_mermaid(read_graph(args.file), focus=args.focus)
+                answer = relation_mermaid.rdf_graph_mermaid(read_graph(args.file), focus=args.focus)
         elif args.command == "entails":
             data = _read_json(args.input)
             answer = entailment(data["premises"], data["conclusion"])

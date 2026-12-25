@@ -19,7 +19,8 @@ run_cli = load_vendored("ontautology_cli_args", "vendor/cli_args.py").run_cli
 try:
     from rdflib import BNode, Graph, Literal, Namespace, RDF
     from rdflib.compare import isomorphic
-    from ontautology_shared._onto import graph_query, knowledgegraph, ontology
+    from ontautology_shared import relation_mermaid
+    from ontautology_shared._onto import graph_query, ontology
     from ontautology_shared._onto.graph_query import arcade
     from ontautology_shared._onto.ontology import statements
     from ontautology import _read_json, exchange, main as command_cli
@@ -129,7 +130,7 @@ class Exchange(unittest.TestCase):
         self.assertEqual(statements(original), statements(copy))
         snapshot = ROOT / "examples/K001-night-db.ttl"
         self.assertTrue(isomorphic(original, Graph().parse(snapshot, format="turtle")))
-        diagram = knowledgegraph.rdf_graph_mermaid(ontology.read_graph(snapshot))
+        diagram = relation_mermaid.rdf_graph_mermaid(ontology.read_graph(snapshot))
         self.assertEqual(diagram.count(" -->|"), len(original))
         self.assertIn("K001-night-db", diagram)
         copy.add((BNode(), RDF.type, OTL.Case))
@@ -267,7 +268,7 @@ class Exchange(unittest.TestCase):
                     path = Path(directory) / ("case" + extension)
                     graph.serialize(destination=path, format=syntax, encoding="utf-8")
                     self.assertTrue(isomorphic(graph, read_graph(path)))
-                    expected = knowledgegraph.rdf_graph_mermaid(read_graph(path))
+                    expected = relation_mermaid.rdf_graph_mermaid(read_graph(path))
                     self.assertEqual(expected.count(" -->|"), len(graph))
                     output = StringIO()
                     with redirect_stdout(output):
@@ -311,7 +312,7 @@ class PagesGraph(unittest.TestCase):
 
         root = ROOT / "site" / "concepts"
         diagram = (root / "bot.mmd").read_text(encoding="utf-8")
-        self.assertEqual(knowledgegraph.rdf_graph_mermaid(ontology.read_graph(root / "bot.ttl")),
+        self.assertEqual(relation_mermaid.rdf_graph_mermaid(ontology.read_graph(root / "bot.ttl")),
                          f"```mermaid\n{diagram}```\n")
 
 
