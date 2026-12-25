@@ -120,7 +120,7 @@ def run(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", nargs="?", type=Path, default=Path(__file__).with_name("detail-propositions.json"))
+    parser.add_argument("input", nargs="?", type=Path, default=Path(__file__).with_name("detail-propositions.toon"))
     report = run(parser.parse_args().input)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     raise SystemExit(2 if report["mismatches"] else 0)

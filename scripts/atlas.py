@@ -128,7 +128,7 @@ def datasets():
     source = sources["concepts-20261120"]
     yield 2, "bot-replay", "未登録語と手掛かりごとの判定", source, replay(
         corpora["concepts-20261120"], "AI搭載bot", ["用途:自動応答", "入力から出力を推論"])
-    source = "examples/detail-propositions.json"
+    source = "examples/detail-propositions.toon"
     yield 2, "detail-propositions", "同じ命題を異なる条件で検証", source, detail_propositions.run(ROOT / source)
     source = "examples/lexical-gender.toon"
     data = read(source)

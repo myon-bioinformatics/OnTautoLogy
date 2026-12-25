@@ -385,7 +385,7 @@ python -I -S tools/tautology.py narrate examples/pokedex-editions.toon C003-pika
 python -I -S tools/tautology.py narrate examples/pokedex-editions.toon C012-porygon2 --sources
 ```
 
-[既存語の命題ケース](examples/detail-propositions.json)では、同じ問いを複数の資料・条件で判定します。
+[既存語の命題ケース](examples/detail-propositions.toon)では、同じ問いを複数の資料・条件で判定します。
 木の実の調理、惑星開発、ベースの調弦、iPhoneの転送仕様、botの応答方式の5題材です。
 
 ```sh
