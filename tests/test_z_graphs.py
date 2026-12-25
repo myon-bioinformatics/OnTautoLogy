@@ -809,8 +809,8 @@ class CliTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()):
                 ot.main(["graph", "basis"])
         for bad, message in ((b'{"edges":[],"edges":[]}', "duplicate JSON key"),
-                             (b'{"edges":[],"x":NaN}', "non-finite JSON number"),
-                             (b'{"edges":[],"x":1e999}', "non-finite JSON number")):
+                             (b'{"edges":[],"x":NaN}', "nonfinite JSON value"),
+                             (b'{"edges":[],"x":1e999}', "nonfinite JSON value")):
             with self.subTest(message=message):
                 code, out, err = invoke(["basis", "-", "--json"], bad)
                 self.assertEqual((code, out), (1, ""))

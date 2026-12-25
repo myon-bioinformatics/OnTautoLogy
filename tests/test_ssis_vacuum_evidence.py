@@ -76,7 +76,7 @@ class EvidenceTests(unittest.TestCase):
             raw = json.dumps(fixture(), ensure_ascii=False)
             for invalid, reason in (
                 (raw[:-1] + ', "schema":"aoi-ssis-vacuum-relaxation/1"}', "duplicate JSON key"),
-                (raw[:-1] + ', "extra":1e9999}', "non-finite JSON"),
+                (raw[:-1] + ', "extra":1e9999}', "nonfinite JSON"),
                 (json.dumps(dict(fixture(), status=[])), "unknown optimizer status"),
                 (json.dumps(dict(fixture(), status={})), "unknown optimizer status"),
                 (json.dumps(dict(fixture(), initial_energy_kj_mol=10**400)), "initial_energy must be finite"),
