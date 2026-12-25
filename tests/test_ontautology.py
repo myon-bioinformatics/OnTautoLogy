@@ -47,10 +47,10 @@ class EvidenceInput(unittest.TestCase):
                 ot.require_sha256(value)
         for raw, reason in (
             ('{"x":{"y":1,"y":2}}', "duplicate JSON key"),
-            ('{"x":NaN}', "nonfinite JSON"),
-            ('{"x":Infinity}', "nonfinite JSON"),
-            ('{"x":-Infinity}', "nonfinite JSON"),
-            ('{"x":1e9999}', "nonfinite JSON"),
+            ('{"x":NaN}', "non-finite JSON"),
+            ('{"x":Infinity}', "non-finite JSON"),
+            ('{"x":-Infinity}', "non-finite JSON"),
+            ('{"x":1e9999}', "non-finite JSON"),
         ):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 ot.parse_evidence_json(raw)
