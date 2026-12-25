@@ -34,3 +34,29 @@ def load_vendored(name, relpath):
     source = root / "vendor/cli_args.py"
     load = getattr(sys.modules.get("ontautology_cli_args"), "load_vendored", None) or runpy.run_path(str(source))["load_vendored"]
     return load("ontautology_cli_args", source).load_vendored(name, root / relpath)
+
+
+def embedded_sources() -> dict[str, str]:
+    """Return the exact UTF-8 sources for the standalone embedded evidence reader.
+
+    The caller already provides ontautology.py. These are its required
+    support files and licenses, not an arbitrary repository/file export.
+    """
+    root = _source_root()
+    paths = (
+        "vendor/cli_args.py",
+        "vendor/cli_args-LICENSE",
+        "vendor/json_structure.py",
+        "vendor/Ironmate-LICENSE",
+        "vendor/toon_format/__init__.py",
+        "vendor/toon_format/_api.py",
+        "vendor/toon_format/_decoder.py",
+        "vendor/toon_format/_encoder.py",
+        "vendor/toon_format/_errors.py",
+        "vendor/toon_format/_text.py",
+        "vendor/toon_format/LICENSE",
+    )
+    return {
+        "tautolib/__init__.py": Path(__file__).read_bytes().decode("utf-8"),
+        **{path: (root / path).read_bytes().decode("utf-8") for path in paths},
+    }
