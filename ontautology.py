@@ -59,12 +59,32 @@ def require_sha256(value, label="SHA-256"):
 
 
 def parse_evidence_json(text):
-    """Decode a receipt with Ironmate's strict ``parse_json``: no repeated keys, non-finite numbers or lone surrogates.
+    """Decode a receipt without ambiguous keys or nonfinite numbers.
 
     The evidence producer/adapter owns its own size and schema limits.
     """
-    from tautolib import load_vendored
-    return load_vendored("ontautology_json_structure", "vendor/json_structure.py").parse_json(text)
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError(f"nonfinite JSON value: {value}")
+
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            reject_constant(value)
+        return number
+
+    try:
+        return json.loads(text, object_pairs_hook=unique,
+                          parse_constant=reject_constant, parse_float=finite_float)
+    except RecursionError as exc:
+        raise ValueError("receipt nesting limit") from exc
 
 
 def _read_json_document(path, role):
