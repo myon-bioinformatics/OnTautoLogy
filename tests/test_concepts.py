@@ -89,6 +89,17 @@ class ConceptLedgerTests(unittest.TestCase):
         self.assertEqual(ot.roundtrip_elements(corpus, ["shared"])["matched"], [])
         self.assertFalse(any(edge["kind"] == "similarTo" for edge in ot.concept_edges(corpus)["edges"]))
 
+    def test_name_claims_read_the_list_shape_of_concepts(self):
+        # The same corpus with concepts as [{"id": ...}] rows (TalkCompress's shorthand concepts use this shape).
+        corpus = {"schema": ot.CONCEPT_SCHEMA, "concepts": [{"id": "c-idk", "note": ""}, {"id": "c-gg", "note": ""}],
+                  "names": {"c-idk": ["英名:I don't know", "英名:i don't know", "略語:idk"],
+                            "c-gg": ["英名:got it", "略語:gg"]}}
+        names = ot.ConceptNames(corpus)
+        self.assertEqual(names.winner(names.lookup("I DON'T KNOW")), "c-idk")
+        self.assertEqual(names.winner(names.lookup("c-gg")), "c-gg")
+        self.assertEqual(names.lookup("idk"), [])  # 略語 is no name claim: a short form may stand for several concepts
+        self.assertEqual({edge["kind"] for edge in ot.concept_edges(corpus)["edges"]}, {"hasName"})
+
     def test_view_rejects_ambiguous_cross_corpus_identity_and_metadata(self):
         first = {"schema": ot.CONCEPT_SCHEMA, "concepts": {"A": ["x"]}, "broader": {"x": ["parent"]}}
         cases = (
