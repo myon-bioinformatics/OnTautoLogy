@@ -95,6 +95,13 @@ class TrackingTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
             self.assertFalse(output.exists())
+            second.write_bytes(receipt("b"*64, "a"*64)[:-1] + br', "extra":"\ud800"}')
+            errors = io.StringIO()
+            with redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+                main(args)
+            self.assertEqual(failure.exception.code, 2)
+            self.assertIn("unpaired surrogate", errors.getvalue())
+            self.assertFalse(output.exists())
 
 
 

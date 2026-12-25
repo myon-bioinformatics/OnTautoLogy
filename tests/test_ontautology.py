@@ -41,16 +41,20 @@ class EvidenceInput(unittest.TestCase):
     def test_strict_evidence_json_and_reported_sha(self):
         self.assertEqual(ot.parse_evidence_json('{"x":[1,0.25,"日本語",null]}'),
                          {"x": [1, 0.25, "日本語", None]})
+        self.assertEqual(ot.parse_evidence_json(r'{"\uD83D\uDE00":["\uD83D\uDE00"]}'),
+                         {"😀": ["😀"]})
         self.assertEqual(ot.require_sha256("a0" * 32), "a0" * 32)
         for value in (None, True, "A" * 64, "g" * 64, "a" * 63, "a" * 65):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "SHA-256"):
                 ot.require_sha256(value)
         for raw, reason in (
             ('{"x":{"y":1,"y":2}}', "duplicate JSON key"),
-            ('{"x":NaN}', "nonfinite JSON"),
-            ('{"x":Infinity}', "nonfinite JSON"),
-            ('{"x":-Infinity}', "nonfinite JSON"),
-            ('{"x":1e9999}', "nonfinite JSON"),
+            ('{"x":NaN}', "non-finite JSON"),
+            ('{"x":Infinity}', "non-finite JSON"),
+            ('{"x":-Infinity}', "non-finite JSON"),
+            ('{"x":1e9999}', "non-finite JSON"),
+            (r'{"\ud800":1}', "unpaired surrogate"),
+            (r'{"x":[{"y":"\udfff"}]}', "unpaired surrogate"),
         ):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 ot.parse_evidence_json(raw)
