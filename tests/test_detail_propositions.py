@@ -1,4 +1,3 @@
-import json
 import unittest
 
 from examples.detail_propositions import ROOT, argument_variants, replay, run
@@ -7,14 +6,14 @@ import ontautology as ot
 
 class DetailPropositions(unittest.TestCase):
     def test_wave_two_matrix(self):
-        report = run(ROOT / "examples/detail-propositions.json")
+        report = run(ROOT / "examples/detail-propositions.toon")
         self.assertFalse(report["mismatches"])
         self.assertGreaterEqual(len(report["questions"]), 16)
         self.assertEqual(report["questions"]["berry-projection"]["logical_form"], "tautology")
         self.assertEqual(report["questions"]["bass-note-names"]["logical_form"], "contingent")
 
     def test_substitution_keeps_source_and_other_arguments_fixed(self):
-        patterns = run(ROOT / "examples/detail-propositions.json")["argument_patterns"]
+        patterns = run(ROOT / "examples/detail-propositions.toon")["argument_patterns"]
         pika = patterns["ピカチュウが働きかける対象と手段"]
         self.assertIsNone(pika["baseline_markers"]["during"])
         rows = pika["variants"]
@@ -29,10 +28,10 @@ class DetailPropositions(unittest.TestCase):
         self.assertEqual([o["verdict"] for o in bass[-1]["observations"]], ["violated", "holds"])
 
     def test_wave_two_variants_preserve_sources_and_change_exactly_one_slot(self):
-        groups = json.loads((ROOT / "examples/detail-propositions.json").read_text(encoding="utf-8"))
+        groups = ot._read_json(ROOT / "examples/detail-propositions.toon")
         editions = ot._read_json(ROOT / "examples/pokedex-editions.toon")
         by_name = {entry["name"]: entry["editions"] for entry in editions.values()}
-        for topic, pattern in run(ROOT / "examples/detail-propositions.json")["argument_patterns"].items():
+        for topic, pattern in run(ROOT / "examples/detail-propositions.toon")["argument_patterns"].items():
             group = groups[topic]
             slots = group["argument_pattern"]["slots"]
             base = tuple(slot["values"][0] for slot in slots)
@@ -54,7 +53,7 @@ class DetailPropositions(unittest.TestCase):
                     self.assertCountEqual([(o["id"], o["source"]) for o in row["observations"]], sources.items())
 
     def test_same_source_distinguishes_unmapped_from_missing_evidence(self):
-        patterns = run(ROOT / "examples/detail-propositions.json")["argument_patterns"]
+        patterns = run(ROOT / "examples/detail-propositions.toon")["argument_patterns"]
         rows = {row["values"]: row for row in patterns["ピカチュウが働きかける対象と手段"]["variants"]}
         for values, mapped, rule in [
             (("弱った仲間", "電気"), True, "revive"),
