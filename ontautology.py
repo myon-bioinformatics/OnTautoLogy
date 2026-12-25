@@ -956,10 +956,13 @@ def distinguishing_element(corpus, names, asked=()):
 
 
 def _read_json(path):
-    """Read one JSON document, stdin, or an explicit .jsonl#corpus-id selection."""
+    """Read one JSON document, a 📜 .toon original (Ironmate's strict parse_toon), stdin, or a .jsonl#corpus-id selection."""
     text = str(path)
     if text == "-":
         return _read_json_document(path, "input")[0]
+    if Path(path).suffix.lower() == ".toon":
+        from tautolib import load_vendored
+        return load_vendored("ontautology_json_structure", "vendor/json_structure.py").parse_toon(Path(path).read_bytes())
     filename, separator, ident = text.rpartition("#")
     if separator and Path(filename).suffix.lower() == ".jsonl":
         corpora = read_concept_corpora(filename)

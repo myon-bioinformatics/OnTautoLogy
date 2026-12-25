@@ -2,6 +2,7 @@ import json
 import unittest
 
 from examples.detail_propositions import ROOT, argument_variants, replay, run
+import ontautology as ot
 
 
 class DetailPropositions(unittest.TestCase):
@@ -29,7 +30,7 @@ class DetailPropositions(unittest.TestCase):
 
     def test_wave_two_variants_preserve_sources_and_change_exactly_one_slot(self):
         groups = json.loads((ROOT / "examples/detail-propositions.json").read_text(encoding="utf-8"))
-        editions = json.loads((ROOT / "examples/pokedex-editions.json").read_text(encoding="utf-8"))
+        editions = ot._read_json(ROOT / "examples/pokedex-editions.toon")
         by_name = {entry["name"]: entry["editions"] for entry in editions.values()}
         for topic, pattern in run(ROOT / "examples/detail-propositions.json")["argument_patterns"].items():
             group = groups[topic]

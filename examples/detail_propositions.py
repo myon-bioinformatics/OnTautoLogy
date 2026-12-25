@@ -115,7 +115,7 @@ def run(path):
             if name in concepts:
                 raise ValueError(f"ambiguous concept: {name}")
             concepts[name] = (f"examples/concepts.jsonl#{ident}", meta[name].get("id", name), elements[name])
-    return replay(ot._read_json(path), concepts, ot._read_json(ROOT / "examples/pokedex-editions.json"))
+    return replay(ot._read_json(path), concepts, ot._read_json(ROOT / "examples/pokedex-editions.toon"))
 
 
 if __name__ == "__main__":
