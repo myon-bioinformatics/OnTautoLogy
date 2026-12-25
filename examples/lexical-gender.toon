@@ -1,0 +1,16 @@
+note: 名詞の人を指す語義に限定。各語から参照できる人間の概念は第二弾と同じID。文法性の比較対象はドイツ語・スペイン語・フランス語・ヒンディー語・ポルトガル語。
+selection: 母語・第二言語を合算した総話者数が1億人以上の言語から選んだ5例。
+selection_source: "https://d1.awsstatic.com/onedam/marketing-channels/website/aws/en_US/events/approved/reinvent-2025/reinvent/2024/slides/dev/DEV340_Build-LLMs-for-low-resource-languages-with-SageMaker-HyperPod-clusters.pdf"
+nodes[11]: "concept:C013-human","grammar:de:neuter","grammar:es:feminine","grammar:fr:feminine","grammar:hi:masculine","grammar:pt:feminine","lex:de:Mädchen","lex:es:persona","lex:fr:personne","lex:hi:व्यक्ति","lex:pt:pessoa"
+edges[10]{source,kind,target,lock,basis}:
+  "lex:de:Mädchen",grammaticalGender,"grammar:de:neuter","https://www.duden.de/rechtschreibung/Maedchen",observed
+  "lex:de:Mädchen",canReferTo,"concept:C013-human","https://www.duden.de/rechtschreibung/Maedchen",derived
+  "lex:es:persona",grammaticalGender,"grammar:es:feminine","https://revistas.rae.es/bilrae/article/download/397/879",observed
+  "lex:es:persona",canReferTo,"concept:C013-human","https://revistas.rae.es/bilrae/article/download/397/879",derived
+  "lex:fr:personne",grammaticalGender,"grammar:fr:feminine","https://www.dictionnaire-academie.fr/article/A9P1711",observed
+  "lex:fr:personne",canReferTo,"concept:C013-human","https://www.dictionnaire-academie.fr/article/A9P1711",derived
+  "lex:hi:व्यक्ति",grammaticalGender,"grammar:hi:masculine","https://www.hindwi.org/hindi-dictionary/meaning-of-vyakti",observed
+  "lex:hi:व्यक्ति",canReferTo,"concept:C013-human","https://www.hindwi.org/hindi-dictionary/meaning-of-vyakti",derived
+  "lex:pt:pessoa",grammaticalGender,"grammar:pt:feminine","https://dicionario.priberam.org/pessoa",observed
+  "lex:pt:pessoa",canReferTo,"concept:C013-human","https://dicionario.priberam.org/pessoa",derived
+portuguese_speaker_source: "https://www.unesco.org/en/days/portuguese-language"

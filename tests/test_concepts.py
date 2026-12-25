@@ -181,7 +181,7 @@ class ConceptDefinitionTests(unittest.TestCase):
                 self.assertEqual(ot.roundtrip_elements(corpus, query)["matched"], sorted(expected))
 
     def test_grammatical_gender_stays_on_language_specific_words(self):
-        graph = json.loads(EXAMPLE_PATH.with_name("lexical-gender.json").read_text(encoding="utf-8"))
+        graph = ot._read_json(Path(__file__).resolve().parent.parent / "examples/lexical-gender.toon")
         corpus = ot._read_json(EXAMPLE_PATH.with_name("concepts.jsonl#concepts-20261120"))
         human = "concept:" + corpus["concepts"]["人間"]["id"]
         self.assertEqual(ot.check(graph["edges"], graph["nodes"]), [])

@@ -30,7 +30,8 @@ CORPUS = "examples/concepts.jsonl"
 
 
 def read(path):
-    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+    from ontautology import _read_json
+    return _read_json(ROOT / path)
 
 
 def key(value):
@@ -129,7 +130,7 @@ def datasets():
         corpora["concepts-20261120"], "AI搭載bot", ["用途:自動応答", "入力から出力を推論"])
     source = "examples/detail-propositions.json"
     yield 2, "detail-propositions", "同じ命題を異なる条件で検証", source, detail_propositions.run(ROOT / source)
-    source = "examples/lexical-gender.json"
+    source = "examples/lexical-gender.toon"
     data = read(source)
     graph = domain_graph(data)
     record(graph, resource("lexical-gender"), {k:v for k,v in data.items() if k not in ("nodes","edges")})

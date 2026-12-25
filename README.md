@@ -373,7 +373,7 @@ python -I -S ontautology.py roundtrip examples/concepts.jsonl#concepts-20261120 
 図鑑名の完全一致と進化関係、人型と人数・展示物・機器の助数詞、AIの手法と実行基盤を個別に検査します。定型応答botとAI搭載botはどちらも自動応答し、上の2条件ではAI搭載botに絞れます。助数詞は教材で指定した場面の属性照合です。
 
 
-[作品別の図鑑教材](examples/pokedex-editions.json)は、国内本編の『赤・緑』から『LEGENDS Z-A』まで全39版の通常の姿を比較します。
+[作品別の図鑑教材](examples/pokedex-editions.toon)（📜 TOON 原本。`.toon` の入力は Ironmate の `parse_toon` で読みます）は、国内本編の『赤・緑』から『LEGENDS Z-A』まで全39版の通常の姿を比較します。
 ピカチュウは39版、ポリゴン２は33版に説明があります。残る6版は初登場前と未収録に分け、
 `--sources` の `no_entry` に掲載しています。リメイクと対になる作品は別々に数え、
 移植・再配信・機種別エディションは同名作品にまとめています。DLCの図鑑は本編に含めます。
@@ -381,8 +381,8 @@ python -I -S ontautology.py roundtrip examples/concepts.jsonl#concepts-20261120 
 条件や頻度まで一致する部分だけに共通IDを使います。各命題を載せた作品と参照URLは `--sources` で確認できます。
 
 ```sh
-python -I -S tools/tautology.py narrate examples/pokedex-editions.json C003-pikachu
-python -I -S tools/tautology.py narrate examples/pokedex-editions.json C012-porygon2 --sources
+python -I -S tools/tautology.py narrate examples/pokedex-editions.toon C003-pikachu
+python -I -S tools/tautology.py narrate examples/pokedex-editions.toon C012-porygon2 --sources
 ```
 
 [既存語の命題ケース](examples/detail-propositions.json)では、同じ問いを複数の資料・条件で判定します。
@@ -408,7 +408,7 @@ python -I -S examples/detail_propositions.py
 `bindings` には根拠として使える命題だけを登録します。役割の値が `null` の場合も未確定です。
 `mapped: false` は命題との対応が未登録、`mapped: true` での `unknown` は、その出典では判定材料が足りないことを示します。
 
-[文法性の比較教材](examples/lexical-gender.json) ではドイツ語・スペイン語・フランス語・ヒンディー語・ポルトガル語の5言語の語例を人間の共通概念に結びます。`python -I -S ontautology.py reach examples/lexical-gender.json lex:fr:personne` で、語から文法性と参照先を確認できます。人物の性別は推論しません。 日英の変換は別のテストで、11概念すべてについて日本語名と英語名の両方向から同じIDと対応語に戻ることを確認します。対象は登録した語義のラベルです。
+[文法性の比較教材](examples/lexical-gender.toon) ではドイツ語・スペイン語・フランス語・ヒンディー語・ポルトガル語の5言語の語例を人間の共通概念に結びます。`python -I -S ontautology.py reach examples/lexical-gender.toon lex:fr:personne` で、語から文法性と参照先を確認できます。人物の性別は推論しません。 日英の変換は別のテストで、11概念すべてについて日本語名と英語名の両方向から同じIDと対応語に戻ることを確認します。対象は登録した語義のラベルです。
 
 第二弾の未知語の検証例。登録された語を一つ隠し、後続の引数を順番に観測として与えます。
 

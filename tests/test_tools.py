@@ -45,7 +45,7 @@ def random_graph(seed, nodes=12, edges=24):
 
 class EditionNarrative(unittest.TestCase):
     def setUp(self):
-        self.subjects = json.loads((ROOT / "examples/pokedex-editions.json").read_text(encoding="utf-8"))
+        self.subjects = ot._read_json(ROOT / "examples/pokedex-editions.toon")
 
     def test_partial_overlap_keeps_the_two_different_conditions(self):
         subject = self.subjects["C003-pikachu"]
