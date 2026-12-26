@@ -142,8 +142,6 @@ flowchart LR
 ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。汎用循環検出とキー判定は固定 ONTO ソースを使用）
 tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ グラフ証拠アダプター（ONTO演算・論理的反例・報告）
-
-利用側がこの 1 ファイルだけを固定の写しとして持つ場合（`ontautology_shared` パッケージが無い環境）は、同じ 4 つの提供元を元のモジュール名（`ontolib.graph_algorithms`・`gh_identity`・`pythlib.conditions`・`xprobe`）で読みます。
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
 tools/
@@ -207,6 +205,8 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 辺の畳み込み、独立閉路、有向閉路の反例、推移性の反例、単一障害点、最小集合被覆、近い識別子、first-parent の遅れの証拠・CLI境界は `tautolib/ontautology_graphs.py` にあります。閉路基底、最短有向閉路、直接支配点・被支配集合、関節点は [ONTO #93](https://github.com/myon-bioinformatics/ONTO/pull/93) の正規演算を[ONTO #97](https://github.com/myon-bioinformatics/ONTO/pull/97) で移管された正規提供元 `ontautology_shared/_onto/graph_algorithms.py` から呼びます。[ONTO #94](https://github.com/myon-bioinformatics/ONTO/pull/94) の相互辺畳み込み・推移辺欠落探索も同じ提供元に委譲し、元の辺出現・順序キー・メタデータは保持します。最小集合被覆は [PythDRagoras #139](https://github.com/myon-bioinformatics/PythDRagoras/pull/139) の `ontautology_shared/pyth_conditions.py` に固定した `set_cover_min` を直接利用し、OTL の探索実装は削除しました。近似重複候補は [xprobe #157](https://github.com/myon-bioinformatics/xprobe/pull/157) の `identifier_collision_groups`、first-parent の履歴・遅れは [gh_identity #189](https://github.com/myon-bioinformatics/gh_identity/pull/189) の `first_parent_lag` / `load_first_parent` に委譲します。両提供元は `ontautology_shared/` にバイト一致で固定し、MIT LICENSE は両者と同一の既存ルート LICENSE を保持します。分類ごとの集計や語彙表の被覆は呼び出し側に残します。このファイルは標準ライブラリだけで、取得も書き込みもマージもしません。入力は引数か環境変数だけです。
 
 グラフ用の実行入口は `ontautology.py graph` に集約しました。旧 `tautolib/ontautology_graphs.py` の直接 CLI は廃止し、同ファイルは証拠アダプターとして利用します。JSON 入力は本体の厳格な証拠パーサーに統一し、重複キー・非有限数値を拒否します。各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
+
+利用側がこの 1 ファイルだけを固定の写しとして持つ場合（`ontautology_shared` パッケージが無い環境）は、同じ 4 つの提供元を元のモジュール名（`ontolib.graph_algorithms`・`gh_identity`・`pythlib.conditions`・`xprobe`）で読みます。
 
 ```sh
 python -S ontautology.py graph collapse graph.json directions.json
