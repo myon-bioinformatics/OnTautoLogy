@@ -186,7 +186,8 @@ def _cmd_build_pages(_args: argparse.Namespace) -> int:
 def _check_wave_report(path: Path, *, live_onto=False) -> int:
     argv = [sys.executable, "-S", str(ROOT / "examples/check_wave_report.py")]
     if live_onto:
-        argv.extend(["--live-onto-source", str(ROOT / "onto/ontolib/graph_algorithms.py")])
+        # 📦 TaxOntOy runs on its pinned copy of ONTO's graph procedures; that file is the source its report names.
+        argv.extend(["--live-onto-source", str(ROOT / "too/taxolib/graph_algorithms.py")])
     result = cli_args.run_command(
         cli_args.Command([*argv, str(path)]), cwd=ROOT, capture=False,
     )
