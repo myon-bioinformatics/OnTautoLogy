@@ -155,6 +155,12 @@
         },
         {
           "scroll": 600
+        },
+        {
+          "frame": {
+            "selector": "#wave-2 ul",
+            "label": "グラフごとのtriplesと出典"
+          }
         }
       ]
     },
@@ -165,6 +171,12 @@
       "steps": [
         {
           "wait": 3000
+        },
+        {
+          "frame": {
+            "selector": "#diagram",
+            "label": "ノードの関係図"
+          }
         }
       ]
     },
@@ -175,6 +187,12 @@
       "steps": [
         {
           "scroll": 500
+        },
+        {
+          "frame": {
+            "selector": "#audit table",
+            "label": "TOLが返した分類ごとの構造"
+          }
         }
       ]
     },
@@ -185,6 +203,12 @@
       "steps": [
         {
           "wait": 1500
+        },
+        {
+          "frame": {
+            "selector": "#graph",
+            "label": "botの関係候補の図"
+          }
         }
       ]
     },
@@ -195,6 +219,12 @@
       "steps": [
         {
           "wait": 800
+        },
+        {
+          "frame": {
+            "selector": ".metrics",
+            "label": "固定した評価の指標値"
+          }
         }
       ]
     },
