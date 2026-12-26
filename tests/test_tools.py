@@ -97,9 +97,19 @@ class OneWayDependency(unittest.TestCase):
                                  "from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
                                  "from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min",
                                  "from ontautology_shared.xprobe import identifier_collision_groups")
-                    for provider in providers:
-                        self.assertEqual(imports.splitlines().count(provider), 1)
-                        imports = imports.replace(provider, "")
+                    # They sit in one try block; its fallback names the same four owners by their own module
+                    # names, for a consumer that vendors this single file (ontolib, gh_identity, pythlib, xprobe).
+                    source = path.read_text(encoding="utf-8")
+                    fallback = ("from ontolib import graph_algorithms as shared",
+                                "from gh_identity import first_parent_lag, GitInspectionError, load_first_parent",
+                                "from pythlib.conditions import EXACT_COVER_LIMIT, set_cover_min",
+                                "from xprobe import identifier_collision_groups")
+                    block = ("try:\n" + "".join(f"    {line}\n" for line in providers)
+                             + "except ModuleNotFoundError as missing:\n"
+                               '    if missing.name != "ontautology_shared":\n        raise\n')
+                    self.assertEqual(source.count(block), 1)
+                    for line in (*providers, *fallback):
+                        self.assertEqual(source.count(f"    {line}\n"), 1, line)
                     self.assertNotRegex(imports, r"\b(?:ontautology(?:_shared)?|tautolib)\b")
                 elif path == ROOT / "tautolib/approval.py":
                     # Approval uses the packaged providers independently of the CLI core.

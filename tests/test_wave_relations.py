@@ -105,7 +105,8 @@ class WaveRelationTests(unittest.TestCase):
             with self.assertRaises(json.JSONDecodeError):
                 wr.run_cli([str(malformed)])
 
-    def test_coverage_uses_explicit_onto_root(self):
+    def test_coverage_names_no_onto_root(self):
+        # 📦 TaxOntOy runs on its pinned copy of ONTO's graph procedures; there is no ONTO root to pass.
         script = ROOT / "too/taxontoy.py"
         with patch.object(wr, "checkout_script", return_value=script) as checkout, \
                 patch.object(wr, "run_cli", return_value={"ok": True}) as run:
@@ -113,7 +114,7 @@ class WaveRelationTests(unittest.TestCase):
             checkout.assert_called_once_with("too", "taxontoy.py")
             run.assert_called_once_with([
                 str(script), "coverage", "too/otl-relations.toon",
-                "--onto-root", wr.ONTO.as_posix(), "--strict", "--format", "json",
+                "--strict", "--format", "json",
                 *[arg for profile in wr.PROFILES for arg in
                   ("--graph", f"{profile}={(wr.EXPORTS / (profile + '.json')).as_posix()}")],
             ])
@@ -299,7 +300,7 @@ class WaveTransportContract(unittest.TestCase):
                     self.assertEqual(Path(argv[2]).name, "check_wave_report.py")
                     self.assertEqual(Path(argv[2]).parent.name, "examples")
                     self.assertEqual(argv[3:-1], [
-                        "--live-onto-source", str(checkout / "onto/ontolib/graph_algorithms.py")])
+                        "--live-onto-source", str(checkout / "too/taxolib/graph_algorithms.py")])
                     self.assertEqual(Path(argv[-1]).read_bytes(), target)
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 

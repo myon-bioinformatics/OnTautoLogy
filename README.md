@@ -206,6 +206,8 @@ node vendor/py_launch.cjs --call equivalent -- tools/tautology.py '["NOR","a","b
 
 グラフ用の実行入口は `ontautology.py graph` に集約しました。旧 `tautolib/ontautology_graphs.py` の直接 CLI は廃止し、同ファイルは証拠アダプターとして利用します。JSON 入力は本体の厳格な証拠パーサーに統一し、重複キー・非有限数値を拒否します。各サブコマンドは `--format text` または `--format json` で出します。`--json` は `--format json` と同じです。JSON もテキストも、ツール名 `ontautology-graphs` と版、入力パス、そのバイト列の sha256 を含みます。同じ入力なら出力は同じです。
 
+利用側がこの 1 ファイルだけを固定の写しとして持つ場合（`ontautology_shared` パッケージが無い環境）は、同じ 4 つの提供元を元のモジュール名（`ontolib.graph_algorithms`・`gh_identity`・`pythlib.conditions`・`xprobe`）で読みます。
+
 ```sh
 python -S ontautology.py graph collapse graph.json directions.json
 python -S ontautology.py graph basis graph.json --json

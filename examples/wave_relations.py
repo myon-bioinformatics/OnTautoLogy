@@ -20,7 +20,6 @@ cli_args = load_vendored("ontautology_cli_args", "vendor/cli_args.py")
 json_structure = load_vendored("ontautology_json_structure", "vendor/json_structure.py")
 
 EXPORTS = Path("examples/tol-export")
-ONTO = Path("onto")  # ONTO main checkout, like too/ and tol/
 
 
 def read(path):
@@ -72,7 +71,7 @@ def coverage_cli(classification_path):
     argv = [
         str(checkout_script("too", "taxontoy.py")), "coverage",
         Path(classification_path).as_posix(),
-        "--onto-root", ONTO.as_posix(), "--strict", "--format", "json",
+        "--strict", "--format", "json",
     ]
     for profile in PROFILES:
         argv.extend(["--graph", f"{profile}={(EXPORTS / (profile + '.json')).as_posix()}"])
