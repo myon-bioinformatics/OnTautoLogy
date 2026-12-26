@@ -4,17 +4,15 @@ OTL の固定事例を `examples/sibling_format.py` で `otl-tol-graph/1` に写
 
 ## 現行の main 追従検査
 
-[CI と同じ手順](../.github/workflows/wave-relations.yml)では、OTL のルート配下に TOO (TaxOntOy) を `too/`、TOL (TopOntoLogy) を `tol/`、ONTO を `onto/` として、それぞれの main を checkout する。新しい作業ディレクトリで実行し、既存の checkout がある場合は内容・版を確認してから使う。現行の分類表は `too/otl-relations.toon`（`taxontoy-relations/3`）で、TOO/TOL を通す入力は `/2` と `/3` に対応する。旧 `/1` は OTL の過去資料の読取り用であり、現行 TOO の入力とはしない。
+[CI と同じ手順](../.github/workflows/wave-relations.yml)では、OTL のルート配下に TOO (TaxOntOy) を `too/`、TOL (TopOntoLogy) を `tol/` として、それぞれの main を checkout する。新しい作業ディレクトリで実行し、既存の checkout がある場合は内容・版を確認してから使う。現行の分類表は `too/otl-relations.toon`（`taxontoy-relations/3`）で、TOO/TOL を通す入力は `/2` と `/3` に対応する。旧 `/1` は OTL の過去資料の読取り用であり、現行 TOO の入力とはしない。
 
 ```sh
 git clone --depth 1 --branch main https://github.com/myon-bioinformatics/TaxOntOy too
 git clone --depth 1 --branch main https://github.com/myon-bioinformatics/TopOntoLogy tol
-git clone --depth 1 --branch main https://github.com/myon-bioinformatics/ONTO onto
 git rev-parse HEAD
 git -C too rev-parse HEAD
 git -C tol rev-parse HEAD
-git -C onto rev-parse HEAD
-ONTO_ROOT=onto OTL_ROOT=. python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.toon --output report.json
+python3 -S scripts/ci_checks.py build-wave-report --input too/otl-relations.toon --output report.json
 ```
 
 この入口は3弾の投影を作成し、既存の照合を行う。下の個別出力は内容を観察するための例であり、報告生成の前提ではない。出力先 `report.json` は必要に応じて別名にできる。既存 checkout を削除して作り直す再生成手順とは区別する。

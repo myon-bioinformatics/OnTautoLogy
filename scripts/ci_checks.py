@@ -132,7 +132,8 @@ def _cmd_append_summary(args: argparse.Namespace) -> int:
 
 
 def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
-    clones = [("too", "TaxOntOy"), ("tol", "TopOntoLogy"), ("onto", "ONTO")]  # all at main, like CI
+    # 📦 Both tools run on their own pinned provider copies: no ONTO checkout and no provider root beside them.
+    clones = [("too", "TaxOntOy"), ("tol", "TopOntoLogy")]  # both at main, like CI
     try:
         for dirname, repo in clones:
             dest = ROOT / dirname
@@ -144,10 +145,7 @@ def _cmd_rebuild_wave_profiles(_args: argparse.Namespace) -> int:
             if res.returncode != 0:
                 return int(res.returncode or 1)
 
-        env = dict(os.environ)
-        env["ONTO_ROOT"] = "onto"
-        env["OTL_ROOT"] = "."
-        return _build_wave_report("too/otl-relations.toon", ROOT / "examples/wave-profiles.json", env=env)
+        return _build_wave_report("too/otl-relations.toon", ROOT / "examples/wave-profiles.json")
     finally:
         for dirname, _ in clones:
             target = ROOT / dirname
@@ -320,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     p_sum.add_argument("--graph", required=True)
     p_sum.set_defaults(func=_cmd_append_summary)
 
-    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json from TOO/TOL/ONTO main")
+    p_rw = sub.add_parser("rebuild-wave-profiles", help="Rebuild wave-profiles.json from TOO/TOL main")
     p_rw.set_defaults(func=_cmd_rebuild_wave_profiles)
 
     p_pg = sub.add_parser("build-pages", help="Build atlas, relations page, and syntax-check site JS using uv")
