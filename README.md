@@ -142,6 +142,8 @@ flowchart LR
 ontautology.py          🧠🧩 本体（観測・根拠・順序・命題。汎用循環検出とキー判定は固定 ONTO ソースを使用）
 tautolib/               📦 内部サブ機能モジュール群
   ontautology_graphs.py 🕸️ グラフ証拠アダプター（ONTO演算・論理的反例・報告）
+
+利用側がこの 1 ファイルだけを固定の写しとして持つ場合（`ontautology_shared` パッケージが無い環境）は、同じ 4 つの提供元を元のモジュール名（`ontolib.graph_algorithms`・`gh_identity`・`pythlib.conditions`・`xprobe`）で読みます。
   gh_audit.py           🔭 第一弾: GitHub 監査（PR 監査・plan・diff・Turtle・Flutter 移管台帳）
 ontautology_shared/_onto/ 📦 ONTO・QueRyu の固定版（vendor.lock.json）
 tools/

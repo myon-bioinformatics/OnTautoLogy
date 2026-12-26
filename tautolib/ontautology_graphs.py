@@ -15,10 +15,19 @@ from __future__ import annotations
 import json, os
 from pathlib import Path
 
-from ontautology_shared._onto import graph_algorithms as shared
-from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent
-from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
-from ontautology_shared.xprobe import identifier_collision_groups
+try:
+    from ontautology_shared._onto import graph_algorithms as shared
+    from ontautology_shared.gh_identity import first_parent_lag, GitInspectionError, load_first_parent
+    from ontautology_shared.pyth_conditions import EXACT_COVER_LIMIT, set_cover_min
+    from ontautology_shared.xprobe import identifier_collision_groups
+except ModuleNotFoundError as missing:
+    if missing.name != "ontautology_shared":
+        raise
+    # 📦 A consumer's pinned copy of this one file: the same four owners, under their own module names.
+    from ontolib import graph_algorithms as shared
+    from gh_identity import first_parent_lag, GitInspectionError, load_first_parent
+    from pythlib.conditions import EXACT_COVER_LIMIT, set_cover_min
+    from xprobe import identifier_collision_groups
 
 __version__ = "0.1.0"
 TOOL_NAME = "ontautology-graphs"

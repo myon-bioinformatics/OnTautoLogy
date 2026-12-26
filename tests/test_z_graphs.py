@@ -1110,6 +1110,57 @@ print(" ".join(lines))
         self.assertIn("witness: none", out)
 
 
+class ConsumerCopyTests(unittest.TestCase):
+    def test_a_vendored_copy_reads_the_same_owners_under_their_own_names(self):
+        """📦 A consumer ships this one file beside ONTO, gh_identity, PythDRagoras and xprobe: no ontautology_shared."""
+        import types
+        from unittest.mock import patch
+
+        source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
+        ontolib, pythlib = types.ModuleType("ontolib"), types.ModuleType("pythlib")
+        ontolib.graph_algorithms, pythlib.conditions = graphs.shared, pyth_conditions
+        owners = {"ontolib": ontolib, "ontolib.graph_algorithms": graphs.shared, "gh_identity": gh_identity, "pythlib": pythlib,
+                  "pythlib.conditions": pyth_conditions, "xprobe": xprobe}
+
+        class Absent:
+            """The consumer has no ontautology_shared package: the import system itself reports it missing."""
+
+            def __init__(self, *names):
+                self.names = names
+
+            def find_spec(self, name, path=None, target=None):
+                if name in self.names or name.split(".")[0] in self.names:
+                    raise ModuleNotFoundError(f"No module named {name!r}", name=name)
+
+        def load(modules, *absent):
+            namespace = {"__name__": "ontautology_graphs_copy", "__file__": _TARGET}
+            with patch.dict(sys.modules, modules), patch.object(sys, "meta_path", [Absent(*absent), *sys.meta_path]):
+                for name in [name for name in sys.modules if name in absent or name.split(".")[0] in absent]:
+                    del sys.modules[name]
+                # Compiled under the real file name, so the branch trace counts these lines.
+                exec(compile(source, _TARGET, "exec"), namespace)  # noqa: S102
+            return namespace
+
+        copy = load(owners, "ontautology_shared")
+        self.assertIs(copy["shared"], graphs.shared)
+        self.assertIs(copy["set_cover_min"], pyth_conditions.set_cover_min)
+        self.assertIs(copy["first_parent_lag"], gh_identity.first_parent_lag)
+        self.assertIs(copy["identifier_collision_groups"], xprobe.identifier_collision_groups)
+        edges = [{"source": "a", "kind": "r", "target": "b"}, {"source": "b", "kind": "r", "target": "a"}]
+        self.assertEqual(copy["directed_cycle_witness"]({"edges": edges}), graphs.directed_cycle_witness({"edges": edges}))
+        # Only a missing ontautology_shared selects the owners' names: any other missing module is still an error.
+        with self.assertRaises(ModuleNotFoundError) as raised:
+            load(owners, "ontautology_shared.xprobe")
+        self.assertEqual(raised.exception.name, "ontautology_shared.xprobe")
+        with self.assertRaises(ModuleNotFoundError) as raised:
+            load({key: value for key, value in owners.items() if key != "gh_identity"}, "ontautology_shared", "gh_identity")
+        self.assertEqual(raised.exception.name, "gh_identity")
+        # A provider that is present but lacks a name is a different failure (ImportError): it is never swallowed.
+        with self.assertRaises(ImportError) as raised:
+            load({**owners, "ontautology_shared.xprobe": types.ModuleType("ontautology_shared.xprobe")})
+        self.assertNotIsInstance(raised.exception, ModuleNotFoundError)
+
+
 class MutationTests(unittest.TestCase):
     def test_handwritten_mutations_are_killed_by_the_functional_checks(self):
         source = (ROOT / "tautolib/ontautology_graphs.py").read_text(encoding="utf-8")
