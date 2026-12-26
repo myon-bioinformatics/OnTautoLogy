@@ -185,11 +185,12 @@ class ProjectionTests(unittest.TestCase):
         pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
         ci_helper = (ROOT / "scripts/ci_checks.py").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        for repo in ("TaxOntOy", "TopOntoLogy", "ONTO"):
+        for repo in ("TaxOntOy", "TopOntoLogy"):
             self.assertIn(f"repository: myon-bioinformatics/{repo}\n          ref: main", workflow)
-        self.assertIn("ONTO_ROOT: onto", workflow)
-        self.assertIn('OTL_ROOT: "."', workflow)
-        self.assertIn('env["OTL_ROOT"] = "."', ci_helper)
+        # 📦 TOO and TOL run on their own pinned provider copies: no ONTO checkout and no provider root is passed.
+        for retired in ("repository: myon-bioinformatics/ONTO", "ONTO_ROOT", "OTL_ROOT"):
+            self.assertNotIn(retired, workflow)
+            self.assertNotIn(retired, ci_helper)
         self.assertNotIn("5c138352", workflow)
         self.assertNotIn("1d5ad6c", workflow)
         self.assertNotIn("workflow_dispatch", workflow)

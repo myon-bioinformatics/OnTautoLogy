@@ -1062,9 +1062,9 @@ OTL から TOO の分類表と TOL の構造集計へ渡す処理は `examples/s
 監査グラフの `relation` と、概念・事例グラフの `kind` を、TOL が読む `source`・`target`・`kind` だけにそろえて `otl-tol-graph/1` として書き出します。
 向きと ID は保存されたグラフのままで、芯の `edges_of` が行う反転はかけません。
 分類表は TOO main の `too/otl-relations.toon`（`taxontoy-relations/3`）である。現行 TOO/TOL の組合せでは `taxontoy-relations/2` と `/3` を扱う。旧 `/1` は OTL の過去資料の読取り用であり、現行 TOO には渡さない。入口は `taxontoy.py` で、`taxonomy.py` はありません。`audit`・`concepts`・`cases` が「関係名 → 分類名」、`direction` が向き、`excluded` がその弾では数えない関係です（`/3` では理由付きオブジェクト）。`/2` と `/3` は同じキーに `properties` を足し、`/3` は任意で `repos` も持てます。`properties.classes` は `transitive`・`symmetric`・`acyclic`、`properties.relations` はそれらに `inverse_of` と `disjoint_with` を足した宣言で、各宣言に `since`（ASCII の YYYY-MM-DD）と `reason` があり、相手を指す宣言は `relation` も持ちます。版ごとのトップレベルキーは過不足なく一致させ、未知の schema は一行のエラーにします。`taxontoy coverage` は分類済み・除外・未分類・表にあってグラフに無い名前が重ならず全体を覆うことを見ます。`taxontoy candidates` は畳まずに候補を出します。固定例に `holds false` の辺は無いので、否定は表に入っていません。
-集計そのものは TOL main の `topontology.py` に任せます（ONTO も main を `onto/` に置きます）。OTL は TOO/TOL ともに正規 CLI を呼び、版と入力の sha256 を結果に残します。分類ごとの次数・弱連結成分・独立閉路・深さは、従来の辺数と一緒に Pages へ出します。OTL が自分で数えるのは辺の本数だけで、`mutual` / `undirected` は TOL と同じく往復を畳んでから数え、CI では `edges` と `unclassified_edges` を突き合わせます。TOL も `taxontoy-relations/3` を読む。閉路検出は再実装しません。
+集計そのものは TOL main の `topontology.py` に任せます（TOO・TOL はそれぞれが持つ ONTO の固定の写しで動くので、ONTO の checkout は置きません）。OTL は TOO/TOL ともに正規 CLI を呼び、版と入力の sha256 を結果に残します。分類ごとの次数・弱連結成分・独立閉路・深さは、従来の辺数と一緒に Pages へ出します。OTL が自分で数えるのは辺の本数だけで、`mutual` / `undirected` は TOL と同じく往復を畳んでから数え、CI では `edges` と `unclassified_edges` を突き合わせます。TOL も `taxontoy-relations/3` を読む。閉路検出は再実装しません。
 
-実行は [関係集計の手引き](examples/wave-relations.md#現行の-main-追従検査) の checkout と `build-wave-report` を用いる。現行 CI の `too/`・`tol/`・`onto/` を明示し、成果物は `report.json` に書き出して既存の集計検査に渡す。保存済みの公開 JSON は書き換えない。
+実行は [関係集計の手引き](examples/wave-relations.md#現行の-main-追従検査) の checkout と `build-wave-report` を用いる。現行 CI の `too/`・`tol/` を明示し、成果物は `report.json` に書き出して既存の集計検査に渡す。保存済みの公開 JSON は書き換えない。
 
 ### KG-P01-v1 比較台帳の再現
 
