@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ontautology as ot  # noqa: E402
@@ -677,40 +676,9 @@ def edges_of(graph):
 
 
 def turtle(graph):
+    """🐢 The audit graph as RDF/Turtle, by ONTO's writer: evidence-bearing assertions are reified, so history never becomes a timeless triple."""
     validate(graph)
-    uri = lambda ident: "<urn:ontautology:" + quote(ident, safe="") + ">"
-    def literal(value):
-        # Collections are JSON text literals, not invalid Turtle array/object syntax.
-        if isinstance(value, (list, dict)):
-            value = json.dumps(value, ensure_ascii=False, sort_keys=True)
-        return json.dumps(value, ensure_ascii=False)
-    lines = [f"@prefix ot: <{NAMESPACE}> .", "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .",
-             "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .", ""]
-    for kind in ontology.classes(RELATIONS):
-        lines.append(f"ot:{kind} a rdfs:Class .")
-    for relation, (domains, range_type) in RELATIONS.items():
-        lines.append(f"ot:{relation} a rdf:Property ; rdfs:range ot:{range_type} .")
-        if len(domains) == 1:
-            lines.append(f"ot:{relation} rdfs:domain ot:{domains[0]} .")
-    for node in graph["nodes"]:
-        lines.append(f"{uri(node['id'])} a ot:{node['type']} .")
-        for key, value in node.items():
-            if key not in ("id", "type") and value is not None:
-                lines.append(f"{uri(node['id'])} ot:{key} {literal(value)} .")
-    for edge in graph["edges"]:
-        source, relation, target = uri(edge["source"]), "ot:" + edge["relation"], uri(edge["target"])
-        # Reify evidence-bearing assertions: history must not become timeless triples.
-        attrs = {k: v for k, v in edge.items() if k not in ("source", "relation", "target")}
-        if not attrs:
-            lines.append(f"{source} {relation} {target} .")
-        else:
-            claim = uri("claim:" + digest(edge))
-            lines.append(f"{claim} a rdf:Statement ; rdf:subject {source} ; rdf:predicate {relation} ; rdf:object {target} .")
-            for key, value in attrs.items():
-                if value is not None:
-                    obj = uri(value) if key in ("observation", "file") else literal(value)
-                    lines.append(f"{claim} ot:{key} {obj} .")
-    return "\n".join(lines) + "\n"
+    return ontology.turtle(graph, prefix="ot", vocabulary=NAMESPACE, resources="urn:ontautology:", relations=RELATIONS, references=("observation", "file"))
 
 
 # ---------------------------------------------------------------- command line
