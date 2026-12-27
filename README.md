@@ -152,7 +152,7 @@ tests/                  🧪 unittest（Redis の答え合わせは任意）
 docs/                   🖼️ 概念図（repository-concept.png）、📝 方針メモ（policy-rules.md）。♻️ アイコン・ファビコンは CaChereCyCle（OnTautoLogy.icon / .favicon）
 ```
 
-| 🖼️ アイコン（512×512） | ファビコン（32×32、16×16 でも見分けられる） |
+| 🖼️ アイコン（512×512 px） | ファビコン（32×32 px、16×16 px でも見分けられる） |
 | :---: | :---: |
 | <img src="https://myon-bioinformatics.github.io/OnTautoLogy/icon.png" alt="アイコン" width="96"> | <img src="https://myon-bioinformatics.github.io/OnTautoLogy/favicon.png" alt="ファビコン" width="32"> |
 
