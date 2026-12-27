@@ -31,34 +31,34 @@
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "437eb2b0adde7644576a7a07ff03236a19ca8ad1",
+      "commit": "41d1400cb9a75762343408e4e7e5077f8abc2f67",
       "source": "ontolib/ontology.py",
       "destination": "ontautology_shared/_onto/ontology.py",
-      "blob_sha": "2b2a43cdad235ee2f3fba6367e1ca876e4646510",
-      "sha256": "30a31fb7e9a580603517fc705ae3443737f0482cd83d869b91c3ba4221282a23"
+      "blob_sha": "cc921e477839c13273f686955df5d1c0861b75d2",
+      "sha256": "420b6e0ddd32b691c1da0e572b49b66bd7972fd871ede81910ebac54d671fb4f"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "437eb2b0adde7644576a7a07ff03236a19ca8ad1",
+      "commit": "41d1400cb9a75762343408e4e7e5077f8abc2f67",
       "source": "ontolib/knowledgegraph.py",
       "destination": "ontautology_shared/_onto/knowledgegraph.py",
-      "blob_sha": "c68d3c8af089dc5c9adbbebdb8c169dcec1a2b6b",
-      "sha256": "d32011eef0acb6df43348e4f6c0b0a6a72b246bceb9137621dc12083f42b6ac4"
+      "blob_sha": "049a1237e6028f830642ad382173758f07944c56",
+      "sha256": "9c1b3e4c689cec50fa7c8bac43164f81b7f246a2cd8b91d8736ba09d8aafe43b"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "437eb2b0adde7644576a7a07ff03236a19ca8ad1",
+      "commit": "41d1400cb9a75762343408e4e7e5077f8abc2f67",
       "source": "ontolib/graph_algorithms.py",
       "destination": "ontautology_shared/_onto/graph_algorithms.py",
-      "blob_sha": "92e3660e46b676de0584d5edc43cfd7b4a8fb716",
-      "sha256": "9a9d63950719f546ed500a808cb7bbbe5ed10939a2099731955ffce01d6ba65d"
+      "blob_sha": "d0c6d2f81e209258ed8fb1ba65e7e7e72b73b64c",
+      "sha256": "687207de774a7857f6250f744bfbd64ad72c3dc2e18b4c05c36851796d29ca9a"
     },
     {
       "repository": "myon-bioinformatics/ONTO",
       "ref": "main",
-      "commit": "437eb2b0adde7644576a7a07ff03236a19ca8ad1",
+      "commit": "41d1400cb9a75762343408e4e7e5077f8abc2f67",
       "source": "LICENSE",
       "destination": "ontautology_shared/_onto/LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",

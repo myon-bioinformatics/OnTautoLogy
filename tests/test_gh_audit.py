@@ -129,7 +129,7 @@ class OpenInventoryTests(unittest.TestCase):
         doc = self.doc(None, complete=False)
         graph = ga.audit([doc])
         line = next(line for line in ga.turtle(graph).splitlines() if " ot:open_pr_inventory " in line)
-        literal = line.split(" ot:open_pr_inventory ", 1)[1].removesuffix(" .")
+        literal = line.split(" ot:open_pr_inventory ", 1)[1].split("^^rdf:JSON")[0]
         self.assertEqual(json.loads(json.loads(literal)), doc["open_pr_inventory"])
         p = run_cli_command(AuditTransport.script, "plan", "-",
                             python_options=("-S",), stdin=json.dumps(graph))
