@@ -1,39 +1,39 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "pages.gif",
-  "bytes": 288157,
-  "sha256": "cfc4a68705956d7f8ae8401d21b6d3173742456bdf6e63de2b82c4934c2dbb90",
-  "frames": 13,
+  "bytes": 304800,
+  "sha256": "4ca90e3b2e3632ca08491e9a0701cf1d26b02a0a44fb42b160010589ab28bd87",
+  "frames": 18,
   "canvas": "720x512",
   "browser": "chromium 159.0.8154.58",
   "executable": {
     "source": "system",
     "path": "/usr/bin/google-chrome"
   },
-  "recorded": "2026-12-22",
-  "commit": "70242b4459200125faa6699c13ac4b37453893df",
+  "recorded": "2026-12-29",
+  "commit": "5d67f870b0def637621d44e2a40c19a11a269fe5",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "4b6941e2f15202cf3ed59780a35fa8de8de29512",
-    "bytes": 288157,
-    "frames": 13,
+    "web_ui": "300955a68e2949980ed8a2efaec943840d9481c3",
+    "bytes": 304800,
+    "frames": 18,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
-    "stored": 13,
+    "stored": 18,
     "merged": 0,
-    "buckets": 14412,
+    "buckets": 14580,
     "overBudget": false,
-    "encodeMs": 133,
-    "images": 8,
+    "encodeMs": 219,
+    "images": 13,
     "reused": 5,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 14.8
+    "capture_s": 16.3
   },
   "limits": {
     "colors": 255,
@@ -42,13 +42,13 @@
     "last_hold_ms": 2000
   },
   "transfer": {
-    "screenshots": 13,
-    "png_bytes": 1388890,
+    "screenshots": 18,
+    "png_bytes": 1981597,
     "identical": 5,
     "patches": 0,
     "calls": 6,
-    "sent_bytes": 1171000,
-    "gif_bytes": 288157
+    "sent_bytes": 1961196,
+    "gif_bytes": 304800
   },
   "mapped": [
     "https://cdn.jsdelivr.net/npm/"
@@ -64,7 +64,8 @@
       "viewport": "1280x800",
       "steps": [
         "wait 1500",
-        "scroll 600"
+        "scroll 600",
+        "🔲 グラフごとのtriplesと出典"
       ],
       "status": "pass",
       "errors": [],
@@ -78,7 +79,8 @@
       "url": "/atlas/view.html?set=audit-20261114",
       "viewport": "1280x800",
       "steps": [
-        "wait 3000"
+        "wait 3000",
+        "🔲 ノードの関係図"
       ],
       "status": "pass",
       "errors": [],
@@ -92,7 +94,8 @@
       "url": "/relations/",
       "viewport": "1280x800",
       "steps": [
-        "scroll 500"
+        "scroll 500",
+        "🔲 TOLが返した分類ごとの構造"
       ],
       "status": "pass",
       "errors": [],
@@ -106,7 +109,8 @@
       "url": "/concepts/",
       "viewport": "1280x800",
       "steps": [
-        "wait 1500"
+        "wait 1500",
+        "🔲 botの関係候補の図"
       ],
       "status": "pass",
       "errors": [],
@@ -120,7 +124,8 @@
       "url": "/third-design/",
       "viewport": "1280x800",
       "steps": [
-        "wait 800"
+        "wait 800",
+        "🔲 固定した評価の指標値"
       ],
       "status": "pass",
       "errors": [],
