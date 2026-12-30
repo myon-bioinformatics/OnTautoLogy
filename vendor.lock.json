@@ -157,11 +157,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "ad06637fa52366d806e6ee9068b619ef782065a9",
+      "commit": "7e54e4706820ea51c261e76d0cf33007533d257f",
       "source": "templates/agents/OnTautoLogy.md",
       "destination": "AGENTS.md",
-      "blob_sha": "bb0e4e4d84725ffae4aa0b17287ff8b4339dd1dc",
-      "sha256": "602d07af4db3b812176c43520b93f0d835f5151355ac73f905f6f98e4d7eb3ea"
+      "blob_sha": "ed3c9c8c594b92078df78a4d7b0a8d3a1b0d1c4e",
+      "sha256": "42cf7055c1f2ff34aac4423b30d785192cf5e25f4ed38b98ec0a5c704dfd7e8b"
     },
     {
       "repository": "myon-bioinformatics/xprobe",
