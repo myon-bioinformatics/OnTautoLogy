@@ -18,27 +18,27 @@ blocks[3]:
               output,"git clone https://github.com/myon-bioinformatics/OnTautoLogy.git\ncd OnTautoLogy"
           - type: section
             title: ▶️ 実行
-            blocks[4]:
-              - type: card
-                title: 🧪 グラフを検査
-                text: 形・参照・根拠・重複を確かめます。 ここでは同梱の例を指定するので、自分の主張や記録は不要です。入力ファイル名と検査結果を対で残してください。このファイルが検査を通ることと、個々の主張を現実に観測したことは別です。
-                blocks[1]{type,text}:
-                  output,python -S ontautology.py check examples/concepts.jsonl#concepts-20261120
-              - type: card
-                title: 💥 変更の届く先 / 🔎 根拠
-                text: ノードを変えると何に届くか、何に支えられているか。
-                blocks[1]{type,text}:
-                  output,"python -S ontautology.py reach --help\npython -S ontautology.py why --help"
-              - type: card
-                title: 🔁 循環 · 🪜 順序 · 🔑 鍵
-                text: 代表的な循環、根拠の段ごとの順序、主キーになれる項目の組。
-                blocks[1]{type,text}:
-                  output,"python -S ontautology.py cycles --help\npython -S ontautology.py order --help\npython -S ontautology.py keys --help"
-              - type: card
-                title: 🧩 類似から定義
-                text: 「〇〇は🔳🔳の類似」を集め、共通項と見分けから定義を作ります（第二弾）。
-                blocks[1]{type,text}:
-                  output,python -S ontautology.py define --help
+            blocks[1]:
+              - type: gallery
+                label: 実行の例
+                look: wide
+                items[4]:
+                  - title: 🧪 グラフを検査
+                    note: 形・参照・根拠・重複を確かめます。 ここでは同梱の例を指定するので、自分の主張や記録は不要です。入力ファイル名と検査結果を対で残してください。このファイルが検査を通ることと、個々の主張を現実に観測したことは別です。
+                    blocks[1]{type,text}:
+                      output,python -S ontautology.py check examples/concepts.jsonl#concepts-20261120
+                  - title: 💥 変更の届く先 / 🔎 根拠
+                    note: ノードを変えると何に届くか、何に支えられているか。
+                    blocks[1]{type,text}:
+                      output,"python -S ontautology.py reach --help\npython -S ontautology.py why --help"
+                  - title: 🔁 循環 · 🪜 順序 · 🔑 鍵
+                    note: 代表的な循環、根拠の段ごとの順序、主キーになれる項目の組。
+                    blocks[1]{type,text}:
+                      output,"python -S ontautology.py cycles --help\npython -S ontautology.py order --help\npython -S ontautology.py keys --help"
+                  - title: 🧩 類似から定義
+                    note: 「〇〇は🔳🔳の類似」を集め、共通項と見分けから定義を作ります（第二弾）。
+                    blocks[1]{type,text}:
+                      output,python -S ontautology.py define --help
           - type: section
             title: 🧭 ブラウザで開く
             blocks[1]:
