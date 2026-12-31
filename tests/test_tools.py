@@ -870,6 +870,61 @@ class WobbleTests(unittest.TestCase):
                 self.assertEqual(tautology.guess(corpus, seed), tautology.guess(without, seed))
 
 
+class CandidateReportTests(unittest.TestCase):
+    """🤖 External model candidates (basis=hypothesis) vs wobble / guess on the same queries (#182)."""
+
+    def doc(self, queries):
+        return {"schema": "candidate-json/1", "model": {"name": "fixture-bert", "version": "0"},
+                "threshold": 0.5, "source": {"corpus_sha": "test"}, "queries": queries}
+
+    def test_salmon_variants_first_same_metrics_and_no_auto_merge(self):
+        corpus = concepts()
+        doc = self.doc([
+            {"query": "salmon", "expected": "鮭", "candidates": [
+                {"concept": "鮭", "id": "C006-salmon", "basis": "hypothesis", "score": 0.9},
+                {"concept": "サクラマス", "basis": "hypothesis", "score": 0.6}]},
+            {"query": "シャケ", "expected": "鮭", "candidates": [
+                {"concept": "鮭", "id": "C006-salmon", "basis": "hypothesis", "score": 0.4}]},  # below threshold
+            {"query": "Lachs", "expected": "鮭", "candidates": [
+                {"concept": "鮭", "id": "C006-salmon", "basis": "hypothesis", "score": 0.8}]}])
+        found = tautology.candidate_report(corpus, doc)
+        self.assertEqual((found["basis"], found["merged"]), ("hypothesis", False))
+        self.assertEqual(found["summary"]["model"],
+                         {"games": 3, "reached": 2, "rate": 0.6667, "accuracy": 0.6667,
+                          "mean_questions": 0, "max_questions": 0, "false_merges": 1, "missed": ["鮭"]})
+        # wobble on the same words: salmon / シャケ fold back, the German word does not
+        self.assertEqual((found["summary"]["wobble"]["reached"], found["summary"]["wobble"]["false_merges"]), (2, 0))
+        honest = tautology.guess_report(corpus, ["鮭"])["summary"]["honest"]
+        self.assertEqual(found["summary"]["guess"]["mean_questions"], honest["mean_questions"])
+        self.assertEqual(found["summary"]["guess"]["max_questions"], honest["max_questions"])
+        self.assertEqual(found["queries"][0]["expected_id"], "C006-salmon")
+
+    def test_contract_rejects_anything_that_could_auto_merge_or_hide_provenance(self):
+        corpus = concepts()
+        good = [{"query": "salmon", "expected": "鮭", "candidates": [
+            {"concept": "鮭", "id": "C006-salmon", "basis": "hypothesis", "score": 0.9}]}]
+        bad_docs = [{**self.doc(good), "schema": "x"},
+                    {**self.doc(good), "model": {"name": "m"}},
+                    {**self.doc(good), "threshold": 2},
+                    {**self.doc(good), "source": {}},
+                    self.doc([{**good[0], "candidates": [{**good[0]["candidates"][0], "basis": "proof"}]}]),
+                    self.doc([{**good[0], "candidates": [{**good[0]["candidates"][0], "id": "C999"}]}]),
+                    self.doc([{**good[0], "expected": "存在しない"}]),
+                    self.doc([{**good[0], "candidates": [{**good[0]["candidates"][0], "score": True}]}])]
+        for doc in bad_docs:
+            with self.subTest(doc=doc), self.assertRaises(ValueError):
+                tautology.candidate_report(corpus, doc)
+
+    def test_command_line_candidates(self):
+        from test_ontautology import run_cli
+        script, corpus_path = ROOT / "tools/tautology.py", str(ROOT / "examples/concepts.jsonl#concepts-20261115")
+        doc = self.doc([{"query": "salmon", "expected": "鮭", "candidates": [
+            {"concept": "鮭", "id": "C006-salmon", "basis": "hypothesis", "score": 0.9}]}])
+        done = run_cli(script, "candidates", corpus_path, "-", data=json.dumps(doc, ensure_ascii=False))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)["summary"]["model"]["accuracy"], 1.0)
+
+
 class CasesTests(unittest.TestCase):
     """📋 Observed cases (who said what, in which role) and the judgments people made, kept apart (#19)."""
 

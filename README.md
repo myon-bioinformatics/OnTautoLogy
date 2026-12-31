@@ -171,6 +171,7 @@ python -S tools/tautology.py equivalent '["NOR", "a", "b"]' '["AND", ["NOT", "a"
 python -S tools/tautology.py holdout examples/concepts.jsonl#concepts-20261115           # 🙈 初見・🎭 マスクで定義を測る
 python -S tools/tautology.py guess examples/concepts.jsonl#concepts-20261115 --lies 1 --sure 1  # 🎯 当てっこ（食い違いを1回まで許し、確信度1まで確かめる）
 python -S tools/tautology.py wobble examples/concepts.jsonl#concepts-20261115 シャケ るいじ  # 🔤 名前を揺らす（語も引く）
+python -S tools/tautology.py candidates examples/concepts.jsonl#concepts-20261115 candidates.json  # 🤖 外部モデル候補（hypothesis）を wobble / guess と同じ指標で比べる
 python -S ontautology.py define examples/concepts.jsonl#concepts-20261115 ギター ピカチュウ 鮭 iPhone エナジードリンク ルイージ   # 🧩 類と種差
 python -S ontautology.py roundtrip examples/concepts.jsonl#concepts-20261115 カフェイン含有 飲料                     # 🔁 要素 → 語の往復
 
@@ -342,7 +343,7 @@ flowchart TD
 
 | ファイル | 関数 | 🧩 第二弾で | 🔭 第一弾（`tautolib/gh_audit.py`）で |
 | --- | --- | --- | --- |
-| ⚖️ `tautology.py` | `holds` `judge` `rules` `holdout` `guess` `guess_report` `wobble` `cases` `equivalent` | 規則での判定・定義・初見とマスクでの評価・当てっこ・名前の表記揺れ・観測した事例と判断・真理値表（CLI あり） | ➖ |
+| ⚖️ `tautology.py` | `holds` `judge` `rules` `holdout` `guess` `guess_report` `wobble` `candidate_report` `cases` `equivalent` | 規則での判定・定義・初見とマスクでの評価・当てっこ・名前の表記揺れ・観測した事例と判断・真理値表（CLI あり） | ➖ |
 | ✅ `tautology.py` | `standing` `gaps` `entailed` | 定義が立つ段・証明未満の辺 | 監査の辺が立つ段・証明未満の辺 |
 | 📚 `ontology.py` | `classes` `violations` `identity` | 鍵に昇格できる属性の組（種差と同じ考え方） | 語彙の検査（`validate` が使う）・クラス一覧 |
 | 🕸️ `graph_algorithms.py` | `relation_cycles` `topological_order` | ➖ | 親の `fleet_records` / `vendor_fleet_plan` と同じ名前・形 |
@@ -744,6 +745,7 @@ PR ごとに最新の観測を選び、`contained_in_main=true` の依存先を�
 | 🙈 `holdout CORPUS [CONCEPT...]` | 類似コーパス | 🙈 初見（概念を隠して作り直す）と 🎭 マスク（要素を隠す）での誤り。初見の誤りがあれば終了コード 2 |
 | 🎯 `guess CORPUS [CONCEPT...] [--lies N] [--sure S] [--binary] [--confirm-name]` | 類似コーパス | 当てっこ: 何問で当たるか（正直・1つ忘れる・知らない相手）。1人に絞れたら確信度 S（既定 1）まで確かめる。正直に答えて当たらない〇〇があれば終了コード 2 |
 | 🔤 `wobble CORPUS [WORD...]` | 類似コーパス | 名前を揺らす: 1文字違いの組・割れる名前・もの側に紛れた名前、語を引く（厳密・表記ゆれ・1文字違い、当たりに ID）、わざと揺らして戻るか（表記ゆれ・打ち間違いごとの戻った率と、別の概念に当たった数）。もの側に名前が紛れていれば終了コード 2 |
+| 🤖 `candidates CORPUS CANDIDATES.json` | 類似コーパス＋候補JSON（`candidate-json/1`: モデル名・版・閾値・入力出典、`basis: hypothesis` の候補） | 外部（BERT型など）モデルの候補を自動統合せず、同じ語で `wobble`・`guess` と同じ形（accuracy / rate / mean・max questions）＋誤統合数で比べる。モデルが全問当たらなければ終了コード 2 |
 | 📋 `cases CORPUS [--sure S]` | 類似コーパス | 観測した事例を概念に当てた候補（hypothesis）・読めない要素（`to_model`）・6W1H の空き・人の判断との照合（確定・食い違い・人が決めた・未判断）。食い違いがあれば終了コード 2 |
 | `classify RULE` | 命題式1本（最大16変数） | 恒真・矛盾・条件次第を判定し、真・偽になる割当例を返す |
 | ✅ `equivalent RULE RULE` | 規則2本 | 全通りで同じか（`proof`）、違う場合の反例 |
