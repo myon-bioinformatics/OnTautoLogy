@@ -1,0 +1,281 @@
+{
+  "schema": "candidate-json/1",
+  "model": {
+    "name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "version": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42 onnx/model_quint8_avx2.onnx"
+  },
+  "threshold": 0.5,
+  "source": {
+    "corpus": "otl/examples/concepts.jsonl",
+    "corpus_sha256": "ee0f616ddeb774ffea2e33379fca0891abfaec9fbd51a4007c69e1ff3f280071",
+    "concept_representation": "concept name only",
+    "top": 3,
+    "score": "cosine similarity clipped to [0,1]"
+  },
+  "queries": [
+    {
+      "query": "Guitar",
+      "expected": "ギター",
+      "candidates": [
+        {
+          "concept": "ギター",
+          "id": "C005-guitar",
+          "basis": "hypothesis",
+          "score": 0.9671
+        },
+        {
+          "concept": "バイオリン",
+          "id": "バイオリン",
+          "basis": "hypothesis",
+          "score": 0.5055
+        },
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.4293
+        }
+      ]
+    },
+    {
+      "query": "Pikachu",
+      "expected": "ピカチュウ",
+      "candidates": [
+        {
+          "concept": "ピカチュウ",
+          "id": "C003-pikachu",
+          "basis": "hypothesis",
+          "score": 0.6463
+        },
+        {
+          "concept": "パチリス",
+          "id": "パチリス",
+          "basis": "hypothesis",
+          "score": 0.4967
+        },
+        {
+          "concept": "ワリオ",
+          "id": "ワリオ",
+          "basis": "hypothesis",
+          "score": 0.4814
+        }
+      ]
+    },
+    {
+      "query": "Salmon",
+      "expected": "鮭",
+      "candidates": [
+        {
+          "concept": "鮭",
+          "id": "C006-salmon",
+          "basis": "hypothesis",
+          "score": 0.9415
+        },
+        {
+          "concept": "ピチュー",
+          "id": "ピチュー",
+          "basis": "hypothesis",
+          "score": 0.4362
+        },
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.3923
+        }
+      ]
+    },
+    {
+      "query": "iPhone",
+      "expected": "iPhone",
+      "candidates": [
+        {
+          "concept": "iPhone",
+          "id": "C001-iphone",
+          "basis": "hypothesis",
+          "score": 1.0
+        },
+        {
+          "concept": "iPad",
+          "id": "iPad",
+          "basis": "hypothesis",
+          "score": 0.7743
+        },
+        {
+          "concept": "Android",
+          "id": "Android",
+          "basis": "hypothesis",
+          "score": 0.4682
+        }
+      ]
+    },
+    {
+      "query": "Energy drink",
+      "expected": "エナジードリンク",
+      "candidates": [
+        {
+          "concept": "エナジードリンク",
+          "id": "C004-energy-drink",
+          "basis": "hypothesis",
+          "score": 0.6767
+        },
+        {
+          "concept": "コーヒー",
+          "id": "コーヒー",
+          "basis": "hypothesis",
+          "score": 0.4877
+        },
+        {
+          "concept": "エスカレーション",
+          "id": "C011-escalation",
+          "basis": "hypothesis",
+          "score": 0.3166
+        }
+      ]
+    },
+    {
+      "query": "Luigi",
+      "expected": "ルイージ",
+      "candidates": [
+        {
+          "concept": "ワリオ",
+          "id": "ワリオ",
+          "basis": "hypothesis",
+          "score": 0.7244
+        },
+        {
+          "concept": "マリオ",
+          "id": "マリオ",
+          "basis": "hypothesis",
+          "score": 0.6712
+        },
+        {
+          "concept": "パチリス",
+          "id": "パチリス",
+          "basis": "hypothesis",
+          "score": 0.6313
+        }
+      ]
+    },
+    {
+      "query": "Spider-Man",
+      "expected": "スパイダーマン",
+      "candidates": [
+        {
+          "concept": "スパイダーマン",
+          "id": "C007-spider-man",
+          "basis": "hypothesis",
+          "score": 0.8681
+        },
+        {
+          "concept": "スーパーマン",
+          "id": "スーパーマン",
+          "basis": "hypothesis",
+          "score": 0.5625
+        },
+        {
+          "concept": "バットマン",
+          "id": "バットマン",
+          "basis": "hypothesis",
+          "score": 0.4877
+        }
+      ]
+    },
+    {
+      "query": "AI agent",
+      "expected": "AIエージェント",
+      "candidates": [
+        {
+          "concept": "AIエージェント",
+          "id": "C008-ai-agent",
+          "basis": "hypothesis",
+          "score": 0.8542
+        },
+        {
+          "concept": "チャットボット",
+          "id": "チャットボット",
+          "basis": "hypothesis",
+          "score": 0.5273
+        },
+        {
+          "concept": "検索ボット",
+          "id": "検索ボット",
+          "basis": "hypothesis",
+          "score": 0.4746
+        }
+      ]
+    },
+    {
+      "query": "incident",
+      "expected": "インシデント",
+      "candidates": [
+        {
+          "concept": "状況報告",
+          "id": "状況報告",
+          "basis": "hypothesis",
+          "score": 0.7407
+        },
+        {
+          "concept": "原因調査",
+          "id": "原因調査",
+          "basis": "hypothesis",
+          "score": 0.5942
+        },
+        {
+          "concept": "インシデント",
+          "id": "C009-incident",
+          "basis": "hypothesis",
+          "score": 0.568
+        }
+      ]
+    },
+    {
+      "query": "anxiety",
+      "expected": "不安",
+      "candidates": [
+        {
+          "concept": "不安",
+          "id": "C010-anxiety",
+          "basis": "hypothesis",
+          "score": 0.8185
+        },
+        {
+          "concept": "恐怖",
+          "id": "恐怖",
+          "basis": "hypothesis",
+          "score": 0.5893
+        },
+        {
+          "concept": "怒り",
+          "id": "怒り",
+          "basis": "hypothesis",
+          "score": 0.4916
+        }
+      ]
+    },
+    {
+      "query": "escalation",
+      "expected": "エスカレーション",
+      "candidates": [
+        {
+          "concept": "エスカレーション",
+          "id": "C011-escalation",
+          "basis": "hypothesis",
+          "score": 0.5583
+        },
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.3657
+        },
+        {
+          "concept": "インシデント",
+          "id": "C009-incident",
+          "basis": "hypothesis",
+          "score": 0.363
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "schema": "candidate-json/1",
+  "model": {
+    "name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "version": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42 onnx/model_quint8_avx2.onnx"
+  },
+  "threshold": 0.5,
+  "source": {
+    "corpus": "otl/examples/concepts.jsonl",
+    "corpus_sha256": "ee0f616ddeb774ffea2e33379fca0891abfaec9fbd51a4007c69e1ff3f280071",
+    "concept_representation": "concept name only",
+    "top": 3,
+    "score": "cosine similarity clipped to [0,1]"
+  },
+  "queries": [
+    {
+      "query": "salmon",
+      "expected": "鮭",
+      "candidates": [
+        {
+          "concept": "鮭",
+          "id": "C006-salmon",
+          "basis": "hypothesis",
+          "score": 0.9327
+        },
+        {
+          "concept": "ピチュー",
+          "id": "ピチュー",
+          "basis": "hypothesis",
+          "score": 0.3472
+        },
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.3047
+        }
+      ]
+    },
+    {
+      "query": "シャケ",
+      "expected": "鮭",
+      "candidates": [
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.8657
+        },
+        {
+          "concept": "ワルイージ",
+          "id": "ワルイージ",
+          "basis": "hypothesis",
+          "score": 0.8547
+        },
+        {
+          "concept": "ライチュウ",
+          "id": "ライチュウ",
+          "basis": "hypothesis",
+          "score": 0.8511
+        }
+      ]
+    },
+    {
+      "query": "Lachs",
+      "expected": "鮭",
+      "candidates": [
+        {
+          "concept": "カクテル",
+          "id": "カクテル",
+          "basis": "hypothesis",
+          "score": 0.684
+        },
+        {
+          "concept": "ピチュー",
+          "id": "ピチュー",
+          "basis": "hypothesis",
+          "score": 0.6367
+        },
+        {
+          "concept": "プラスル",
+          "id": "プラスル",
+          "basis": "hypothesis",
+          "score": 0.636
+        }
+      ]
+    }
+  ]
+}
