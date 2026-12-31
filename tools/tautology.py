@@ -41,7 +41,7 @@ from tautolib import load_vendored
 
 classification_metrics = load_vendored("ontautology_pythdragoras", "vendor/pythdragoras.py").classification_metrics
 
-__all__ = ["standing", "gaps", "entailed", "holds", "atoms", "judge", "rules", "holdout", "guess", "guess_report", "wobble", "cases", "edition_narrative", "equivalent", "classify", "evaluate_nodes", "main"]
+__all__ = ["standing", "gaps", "entailed", "holds", "atoms", "judge", "rules", "holdout", "guess", "guess_report", "wobble", "candidate_report", "cases", "edition_narrative", "equivalent", "classify", "evaluate_nodes", "main"]
 
 
 def judge(corpus, concept, rule):
@@ -344,6 +344,99 @@ def wobble(corpus, words=()):
                         "false_merges": shaken["notation"]["false_merges"] + shaken["typo"]["false_merges"]}}
 
 
+def candidate_report(corpus, doc):
+    """🤖 Compare an external model's candidate JSON with the conventional ways, on the same queries (#182).
+
+    The model stays outside: this file only reads its output, so the core keeps no model dependency.
+    Contract (``candidate-json/1``)::
+
+        {"schema": "candidate-json/1",
+         "model": {"name": "…", "version": "…"}, "threshold": 0.5,
+         "source": {"corpus_sha": "…"},                      # where the input came from, for reproduction
+         "queries": [{"query": "salmon", "expected": "鮭",
+                      "candidates": [{"concept": "鮭", "id": "C006-salmon",
+                                      "basis": "hypothesis", "score": 0.9}]}]}
+
+    A candidate is only a hypothesis: it is never merged into the corpus or confirmed as the same concept.
+    Candidates below ``threshold`` are dropped here too, so the threshold in the file is the one judged.
+    The first kept candidate is the model's answer; every other kept concept is a false merge, counted
+    the way ``wobble`` counts a hit on another concept. ``summary`` gives model / wobble / guess in the
+    ``guess_report`` shape (games, reached, rate, mean_questions, max_questions, missed) plus ``accuracy``
+    (reached per game) and ``false_merges``. Model and wobble ask no questions, so their question counts
+    are 0; guess is the honest scene for the expected concepts, which does ask. Start with one concept's
+    multilingual variants (鮭), then widen to the seeds: the queries in the file decide the scope.
+    """
+    concepts, meta, _, _ = ot._normalize_corpus(corpus)
+    if not isinstance(doc, dict) or doc.get("schema") != "candidate-json/1":
+        raise ValueError("expected candidate-json/1")
+    model = doc.get("model")
+    if not isinstance(model, dict) or not all(isinstance(model.get(k), str) and model[k].strip()
+                                              for k in ("name", "version")):
+        raise ValueError("model.name and model.version are required")
+    threshold = doc.get("threshold")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1:
+        raise ValueError("threshold must be a number in [0, 1]")
+    if not isinstance(doc.get("source"), dict) or not doc["source"]:
+        raise ValueError("source (input provenance, e.g. corpus_sha) is required")
+    queries = doc.get("queries")
+    if not isinstance(queries, list) or not queries:
+        raise ValueError("queries must be a nonempty list")
+    rows = []
+    for entry in queries:
+        if not isinstance(entry, dict):
+            raise ValueError("each query is an object")
+        query, expected = entry.get("query"), entry.get("expected")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a nonempty string")
+        if expected not in concepts:
+            raise ValueError(f"unknown expected concept: {expected!r}")
+        if not isinstance(entry.get("candidates"), list):
+            raise ValueError(f"{query}: candidates must be a list")
+        kept = []
+        for cand in entry["candidates"]:
+            if not isinstance(cand, dict) or cand.get("concept") not in concepts:
+                raise ValueError(f"{query}: candidate names a known concept")
+            if cand.get("basis") != "hypothesis":
+                raise ValueError(f"{query}: candidate basis must be hypothesis (never auto-merged)")
+            score = cand.get("score")
+            if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1:
+                raise ValueError(f"{query}: score must be a number in [0, 1]")
+            cid = meta[cand["concept"]].get("id", cand["concept"])
+            if cand.get("id", cid) != cid:
+                raise ValueError(f"{query}: id {cand.get('id')!r} is not {cand['concept']}'s id {cid!r}")
+            if score >= threshold and cand["concept"] not in [row["concept"] for row in kept]:
+                kept.append({"concept": cand["concept"], "id": cid, "basis": "hypothesis", "score": score})
+        answer = kept[0]["concept"] if kept else None
+        rows.append({"query": query, "expected": expected, "expected_id": meta[expected].get("id", expected),
+                     "model": {"answer": answer, "candidates": kept, "reached": answer == expected,
+                               "false_merges": len({row["concept"] for row in kept} - {expected})},
+                     "merged": False})
+    looked = wobble(corpus, [row["query"] for row in rows])["words"]
+    for row in rows:
+        tiers = looked[row["query"]]
+        tier = next((name for name in ("exact", "notation", "near") if tiers[name]), None)
+        hits = [hit["concept"] for hit in tiers[tier]] if tier else []
+        row["wobble"] = {"tier": tier, "hits": hits, "reached": row["expected"] in hits,
+                         "false_merges": len(set(hits) - {row["expected"]})}
+    def tally(part, questions):
+        reached = [row for row in rows if row[part]["reached"]]
+        return {"games": len(rows), "reached": len(reached),
+                "rate": round(len(reached) / len(rows), 4), "accuracy": round(len(reached) / len(rows), 4),
+                "mean_questions": questions[0], "max_questions": questions[1],
+                "false_merges": sum(row[part]["false_merges"] for row in rows),
+                "missed": sorted({row["expected"] for row in rows if not row[part]["reached"]})}
+    expected = list(dict.fromkeys(row["expected"] for row in rows))
+    honest = guess_report(corpus, expected)["summary"]["honest"]
+    guess_row = {"games": honest["games"], "reached": honest["reached"], "rate": honest["rate"],
+                 "accuracy": honest["rate"], "mean_questions": honest["mean_questions"],
+                 "max_questions": honest["max_questions"],
+                 "false_merges": honest["games"] - honest["reached"], "missed": honest["missed"]}
+    return {"schema": "candidate-report/1", "model": model, "threshold": threshold, "source": doc["source"],
+            "basis": "hypothesis", "merged": False, "queries": rows,
+            "summary": {"model": tally("model", (0, 0)), "wobble": tally("wobble", (0, 0)), "guess": guess_row}}
+
+
+
 def cases(corpus, *, sure=1, require_markers=False):
     """📋 Observed cases (who said what, in which role) read against the concepts, apart from what people judged.
 
@@ -602,6 +695,16 @@ def _wobble_arguments(parser):
     parser.add_argument("words", nargs="*", help="words to look up by their names: exact, notation folded, one character apart")
 
 
+def _candidates_arguments(parser):
+    _corpus(parser)
+    parser.add_argument("candidates", type=Path, help="candidate-json/1 from an external model script, or - for stdin")
+
+
+def _candidates(args):
+    found = candidate_report(ot._read_json(args.graph), ot._read_json(args.candidates))
+    return found, found["summary"]["model"]["reached"] < found["summary"]["model"]["games"]
+
+
 def _wobble(args):
     found = wobble(ot._read_json(args.graph), args.words)
     return found, bool(found["rephrase"])
@@ -713,6 +816,7 @@ def main(argv=None):
         ("equivalent", "🧩 第二弾 · ✅ two rules on every truth assignment (proof) or a counterexample", _equivalent_arguments, _equivalent),
         ("holdout", "🧩 第二弾 · 🙈 unseen concepts and 🎭 masked elements: how definitions hold on what they were not built from", _rules_arguments, _holdout),
         ("guess", "🧩 第二弾 · 🎯 guessing game: questions to reach each concept, honest / forgetting / unseen", _guess_arguments, _guess),
+        ("candidates", "🤖 external model candidate JSON (basis=hypothesis) vs wobble / guess, same queries and metrics", _candidates_arguments, _candidates),
         ("wobble", "🧩 第二弾 · 🔤 shake the names: near names, a name that splits, names inside the thing side, shaken names coming back", _wobble_arguments, _wobble),
         ("cases", "🧩 第三弾 · 📋 observed cases read against the concepts, apart from the judgments people made", _cases_arguments, _cases)))
 
