@@ -1,1 +1,17 @@
 examples/kg-p01.json text eol=lf
+# vendor.lock.json pins sha256 of exact bytes; never convert line endings (Windows core.autocrlf).
+vendor/** -text
+ontautology_shared/_onto/ontology.py -text
+ontautology_shared/_onto/knowledgegraph.py -text
+ontautology_shared/_onto/graph_algorithms.py -text
+ontautology_shared/_onto/LICENSE -text
+ontautology_shared/_onto/graph_query.py -text
+ontautology_shared/_onto/QueRyu-LICENSE -text
+ontautology_shared/pyth_conditions.py -text
+tests/branch_trace.py -text
+tests/xprobe-LICENSE -text
+formal/lean-toolchain -text
+AGENTS.md -text
+ontautology_shared/xprobe.py -text
+ontautology_shared/gh_identity.py -text
+ontautology_shared/relation_mermaid.py -text
